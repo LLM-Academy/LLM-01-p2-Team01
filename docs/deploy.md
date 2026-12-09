@@ -71,8 +71,13 @@ Neon Postgres 18 (Singapore)
    ```
 6. 이후엔 `main`에 머지할 때마다 자동 재배포된다.
 
+## 잠들기 방지 (keep-alive)
+- `.github/workflows/keep-alive.yml`이 한국 시간 09:00~23:59에 10분마다 `https://nopo.onrender.com/`을 호출해 Render를 깨워 둔다. 밤에는 잠든다.
+- DB를 건드리지 않는 `/`만 호출한다. Render **Health Check Path도 `/`** 로 둔다(`/api/health`는 DB를 호출하므로 Neon이 계속 깨어 있어 무료 컴퓨트 시간을 쓴다).
+- GitHub 예약 실행은 몇 분씩 늦을 수 있다. 실행 기록은 레포 **Actions** 탭에서 본다.
+
 ## 발표·시연 전 체크
-- 시작 5분 전에 배포 주소를 한 번 열어 서버를 깨운다(첫 접속 약 1분).
+- 시작 5분 전에 배포 주소를 한 번 열어 서버를 깨운다(밤·새벽이거나 예약 실행이 늦었을 때 대비, 첫 접속 약 1분).
 - Render 대시보드 **Logs**에서 에러가 없는지 확인한다.
 
 ## Neon 주소 두 개
