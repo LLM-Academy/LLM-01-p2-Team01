@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 노포 · 기획안 (중간 발표)</title>
+<!--
+  오늘의 노포 기획서 (중간 발표용, 13장)
+  - 내용 출처: README.md, 회의록_2026-12-08.md, 기획서 자료/*.md(팀원 작성), 팀 운영 계획 및 주제 선정.pdf, 사용자와의 대화
+  - Claude가 직접 찾거나 덧붙인 내용이 있는 장표는 section의 data-claude와 주석으로 기록 ("Claude" 스티커는 12/8 사용자 요청으로 화면에서 뺌)
+  - 디자인: 기획서 자료/노포맵_템플릿.html (간판 / 차림표 / 영수증 무드)
+  - 조작: ← → / 스페이스 / 클릭, F = 전체화면, 인쇄(Ctrl+P) = 슬라이드별 PDF
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Pen+Script&family=Nanum+Gothic+Coding:wght@400;700&family=Noto+Sans+KR:wght@900&display=swap">
+<style>
+/* ============================================================
+   템플릿 공통
+   ============================================================ */
+:root{
+  --blue:#1F4FB4; --red:#D8262F; --green:#17784A; --yellow:#F3C21B;
+  --white:#F6F4EE; --wall:#E7E4DC; --cement:#D3CFC6;
+  --ink:#141414; --ink-2:#3A3A3A; --sub:#6F6C66;
+  --sign:"Black Han Sans","Noto Sans KR",sans-serif;
+  --hand:"Nanum Pen Script",cursive;
+  --mono:"Nanum Gothic Coding",monospace;
+  --hanja:"Noto Sans KR",sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --brick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='56'%3E%3Crect width='64' height='56' fill='%23A2462F'/%3E%3Cpath d='M0 1.5H64M0 29.5H64M1.5 0V28M33.5 28V56' stroke='%23762F20' stroke-width='3'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#111;overflow:hidden}
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#deck{position:relative;width:1280px;height:720px;flex:none;transform-origin:center}
+.slide{position:absolute;inset:0;overflow:hidden;background:var(--wall);opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s .5s}
+.slide.active{opacity:1;visibility:visible;transition:opacity .5s ease,visibility 0s}
+
+.a{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .9s var(--ease)}
+.active .a{opacity:1;transform:none;transition-delay:calc(var(--d,0)*1s + .15s)}
+.fade{opacity:0;transition:opacity 1s ease}
+.active .fade{opacity:1;transition-delay:calc(var(--d,0)*1s + .1s)}
+.write{clip-path:inset(0 0 100% 0);transition:clip-path 1s steps(14)}
+.active .write{clip-path:inset(0 0 0 0);transition-delay:calc(var(--d,0)*1s + .3s)}
+.stk{clip-path:inset(0 100% 0 0);transition:clip-path .6s var(--ease)}
+.active .stk{clip-path:inset(0 0 0 0);transition-delay:calc(var(--d,0)*1s + .2s)}
+.swing{opacity:0;transform-origin:50% -40px;transform:rotate(-9deg) translateY(-30px)}
+.active .swing{animation:swing 1.2s var(--ease) forwards;animation-delay:calc(var(--d,0)*1s + .2s)}
+@keyframes swing{0%{opacity:0;transform:rotate(-9deg) translateY(-30px)}30%{opacity:1}55%{transform:rotate(4deg)}78%{transform:rotate(-1.5deg)}100%{opacity:1;transform:rotate(var(--r,0deg))}}
+.stamp{opacity:0}
+.active .stamp{animation:stamp .5s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:calc(var(--d,0)*1s + .4s)}
+@keyframes stamp{0%{opacity:0;transform:scale(2) rotate(-20deg)}100%{opacity:.95;transform:scale(1) rotate(-10deg)}}
+.grow{transform:scaleX(0);transform-origin:left;transition:transform 1.1s var(--ease)}
+.active .grow{transform:scaleX(1);transition-delay:calc(var(--d,0)*1s + .3s)}
+.rise{transform:scaleY(0);transform-origin:bottom;transition:transform 1s cubic-bezier(.3,1.3,.5,1)}
+.active .rise{transform:scaleY(1);transition-delay:calc(var(--d,0)*1s + .3s)}
+.drop{transform:scaleY(0);transform-origin:top;transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
+.active .drop{transform:scaleY(1);transition-delay:calc(var(--d,0)*1s + .2s)}
+.flicker{opacity:.15}
+.active .flicker{animation:flicker 1.6s linear forwards;animation-delay:calc(var(--d,0)*1s + .3s)}
+@keyframes flicker{0%,8%,14%,30%{opacity:.15}6%,12%,24%,40%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.a,.fade,.swing,.stamp,.flicker{opacity:1;transform:none}.write,.stk{clip-path:none}.grow,.rise,.drop{transform:none}}
+
+.h1{font-family:var(--sign);font-weight:400;font-size:62px;line-height:1.1;letter-spacing:-.01em}
+.h2{font-family:var(--sign);font-weight:400;font-size:26px}
+.body{font-size:15px;line-height:1.7;color:var(--ink-2)}
+.hand{font-family:var(--hand)}
+.stk{display:inline-block;background:var(--red);color:#fff;font-family:var(--sign);font-size:30px;line-height:1;padding:10px 16px 8px}
+.stk.blue{background:var(--blue)}.stk.green{background:var(--green)}.stk.ink{background:var(--ink)}.stk.y{background:var(--yellow);color:var(--ink)}
+.stk.sm{font-size:16px;padding:7px 10px 5px}
+.pg{position:absolute;right:44px;top:30px;font:40px/1 var(--hand);color:var(--red)}
+.ft{position:absolute;left:44px;right:44px;bottom:22px;display:flex;justify-content:space-between;font:12px/1 var(--mono);color:var(--sub)}
+.seal{display:grid;place-items:center;width:104px;height:104px;border:4px solid var(--red);border-radius:50%;color:var(--red);font-family:var(--sign);font-size:20px;line-height:1.05;text-align:center}
+.awning{position:absolute;left:0;right:0;height:110px;background:repeating-linear-gradient(90deg,var(--green) 0 64px,var(--white) 64px 128px);
+  -webkit-mask:radial-gradient(32px at 32px calc(100% - 32px),#000 98%,#0000) 0 100%/64px 64px repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - 32px) no-repeat;
+  mask:radial-gradient(32px at 32px calc(100% - 32px),#000 98%,#0000) 0 100%/64px 64px repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - 32px) no-repeat}
+.vert{writing-mode:vertical-rl;text-orientation:upright}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#888 70%)}
+.ttl{position:absolute;left:64px;top:48px;font-size:42px}
+.ttl em{font-style:normal;color:var(--red)}
+.who{display:inline-block;font:700 10px/1 var(--mono);padding:3px 5px 2px;border-radius:2px;color:#fff;background:var(--blue);margin-right:4px;vertical-align:1px}
+.who.ai{background:var(--red)}
+
+/* ---------- 상단 UI: 차림표 줄 · 8가지 도장 · Claude 표기 ---------- */
+.crumb{position:absolute;left:56px;top:8px;display:flex;align-items:center;gap:2px;z-index:3;padding:3px;background:rgba(253,252,248,.94);border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.12);font:12px/1 var(--mono);pointer-events:none}
+.crumb b{font-weight:400;color:var(--ink-2);padding:0 6px 0 4px}
+.crumb span{padding:5px 7px 4px;color:#9A968C;border-radius:3px}
+.crumb span.on{background:var(--red);color:#fff;font-family:var(--sign);font-size:13px;padding:5px 9px 4px}
+
+/* ============================================================
+   01 표지 · 간판
+   ============================================================ */
+.s-cover{background:var(--brick)}
+.s-cover .board{position:absolute;left:56px;top:70px;right:56px;height:320px;background:linear-gradient(#FBFAF6,#ECEAE3);border:10px solid transparent;
+  border-image:linear-gradient(180deg,#E4E6E8,#9DA1A4 50%,#D9DBDD) 1;box-shadow:0 18px 30px rgba(0,0,0,.35)}
+.s-cover .side{position:absolute;top:30px;font-family:var(--sign);font-size:38px;color:var(--red);letter-spacing:.06em}
+.s-cover .title{position:absolute;left:0;right:0;top:56px;text-align:center;font-family:var(--sign);font-weight:400;font-size:136px;line-height:1;color:var(--blue);letter-spacing:.02em}
+.s-cover .tel{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-family:var(--sign);font-size:36px;color:var(--red);letter-spacing:.06em}
+.s-cover .awning{top:390px}
+.s-cover .front{position:absolute;left:0;right:0;top:460px;bottom:0;background:linear-gradient(90deg,#9FA3A6,#D7D9DB 30%,#A9ADB0 60%,#D2D4D6)}
+.s-cover .glass{position:absolute;left:560px;right:56px;top:510px;bottom:0;background:linear-gradient(160deg,#21312C,#0E1513);border:6px solid #B5B8BA;border-bottom:0}
+.s-cover .neonwrap{position:absolute;left:30px;top:26px;z-index:2;transform:rotate(-6deg);transform-origin:50% -30px}
+.s-cover .neonwrap::before,.s-cover .neonwrap::after{content:"";position:absolute;top:-60px;width:2px;height:62px;background:#2A2A2A}
+.s-cover .neonwrap::before{left:26px}.s-cover .neonwrap::after{right:26px}
+.s-cover .neon{display:block;padding:8px 18px 5px;border:4px solid #FF8A8A;border-radius:12px;background:rgba(24,10,10,.9);font-family:var(--sign);font-size:36px;line-height:1;color:#FFE3E3;
+  text-shadow:0 0 6px #FF3B3B,0 0 18px #FF2020,0 0 42px #D8262F;box-shadow:0 0 8px #FF3030,0 0 24px #D8262F,inset 0 0 8px #FF3030}
+.s-cover .ov{position:absolute;left:598px;top:540px;width:600px;color:#E9EFEC}
+.s-cover .ov p{font-size:25px;line-height:1.5;font-weight:600}
+.s-cover .ov p b{color:#FFE08A;font-weight:700}
+.s-cover .tags{position:absolute;left:56px;top:500px}
+.s-cover .tags .stk{display:table;margin-bottom:7px}
+.s-cover .tags .stk:not(.sm){font-size:24px;padding:9px 14px 7px}
+.s-cover .meta{position:absolute;right:80px;bottom:12px;font:12px/1.6 var(--mono);color:#9FB3AA;text-align:right}
+
+/* ============================================================
+   02 목차 · 차림표
+   ============================================================ */
+.s-menu{background:#E2E0D8}
+.s-menu .cal{position:absolute;left:44px;top:96px;width:170px;height:430px;background:#FBFAF7;box-shadow:0 8px 18px rgba(0,0,0,.12);padding:18px 14px;transform:rotate(-1.5deg)}
+.s-menu .cal b{display:block;font-family:var(--sign);font-weight:400;font-size:46px;color:var(--red)}
+.s-menu .cal span{font:12px var(--mono);color:var(--sub)}
+.s-menu .cal .g{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px;margin-top:22px;text-align:center}
+.s-menu .cal .g span{font:600 26px/1 "Pretendard Variable",sans-serif;color:var(--ink)}
+.s-menu .cal .g span.on{background:var(--yellow);border-radius:50%}
+.s-menu .board{position:absolute;left:250px;top:44px;width:900px;height:640px;background:#FDFDFB;border:6px solid #C9C6BE;box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.s-menu .board .screw{top:14px}
+.s-menu .hd{position:absolute;left:0;right:0;top:26px;text-align:center;font-family:var(--sign);font-size:46px;letter-spacing:.5em;padding-left:.5em}
+.s-menu .hd i{font-style:normal;color:var(--blue);font-family:var(--hand);font-size:44px;letter-spacing:0}
+.s-menu .sub{position:absolute;left:0;right:0;top:86px;text-align:center;font:13px var(--mono);color:var(--blue)}
+.s-menu .cols{position:absolute;left:70px;right:70px;top:128px;height:390px;display:flex;justify-content:space-between}
+.s-menu .col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.s-menu .col .no{font:400 20px/1 var(--sign);color:var(--sub)}
+.s-menu .col .name{font-family:var(--hand);font-size:44px;line-height:.92;white-space:nowrap;color:var(--ink)}
+.s-menu .col .price{font-family:var(--hand);font-size:42px;line-height:.85;color:var(--red)}
+.s-menu .col.drink .name,.s-menu .col.drink .price{color:var(--blue)}
+.s-menu .col.drink{margin-top:10px}
+.s-menu .eight{position:absolute;left:40px;right:40px;bottom:26px;border-top:2px dashed #C9C6BE;padding-top:14px}
+.s-menu .eight p{font:700 12px var(--mono);color:var(--sub);margin-bottom:9px;text-align:center}
+.s-menu .eight ul{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:7px 10px}
+.s-menu .eight li{font-size:13px;line-height:1.3;background:#F3F1EA;padding:7px 10px;display:flex;justify-content:space-between;gap:6px}
+.s-menu .eight li b{font-family:var(--sign);font-weight:400;font-size:15px}
+.s-menu .eight li span{font:12px var(--mono);color:var(--red);white-space:nowrap}
+.s-menu .tag-today{position:absolute;right:52px;top:88px;transform:rotate(6deg)}
+.s-menu .fan{position:absolute;right:-60px;top:-50px;width:200px;height:200px;border-radius:50%;border:3px solid #C8C8C8;background:repeating-conic-gradient(#D9D9D9 0 4deg,transparent 4deg 12deg);opacity:.7}
+
+/* ============================================================
+   03 문제 정의 · 수요 → 쏠림 → 공급 → 단절
+   ============================================================ */
+.s-dm{background:var(--white)}
+.s-dm .ttl{top:46px;font-size:40px;line-height:1.2}
+.s-dm .photo{position:absolute;right:0;top:0;bottom:0;width:396px;background:#6B6862 url("6pg 사진.jfif") center 30%/cover}
+.s-dm .photo::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.55))}
+.s-dm .photo .cap{position:absolute;left:22px;bottom:58px}
+.s-dm .photo .cap .stk{display:table;margin-top:6px}
+.s-dm .photo small{position:absolute;left:22px;bottom:30px;font:11px var(--mono);color:rgba(255,255,255,.8)}
+.s-dm .flow{position:absolute;left:64px;top:146px;width:776px}
+.s-dm .rw{position:relative;display:grid;grid-template-columns:112px 1fr 1fr 1fr;gap:8px;align-items:stretch}
+.s-dm .rw.rw4{grid-template-columns:112px repeat(4,1fr)}
+.s-dm .rw + .rw{margin-top:16px}
+.s-dm .rw + .rw::before{content:"▼";position:absolute;left:49px;top:-15px;font-size:12px;line-height:1;color:var(--sub)}
+.s-dm .tg{color:#fff;padding:8px 10px;display:flex;flex-direction:column;justify-content:center}
+.s-dm .tg b{font:400 23px/1 var(--sign)}
+.s-dm .tg span{font-size:11px;line-height:1.3;margin-top:5px;opacity:.92}
+.s-dm .tg.t1{background:var(--blue)}.s-dm .tg.t2{background:var(--red)}.s-dm .tg.t3{background:var(--green)}.s-dm .tg.t4{background:var(--ink)}
+.s-dm .cell{background:#fff;border:2px solid var(--ink);padding:7px 10px 6px}
+.s-dm .cell .v{font:400 27px/1 var(--sign);color:var(--blue)}
+.s-dm .cell .v em{font-style:normal;font-size:14px;color:var(--ink);margin-left:2px}
+.s-dm .cell .v.r{color:var(--red)}.s-dm .cell .v.g{color:var(--green)}
+.s-dm .cell .v.k{font-size:17px;color:var(--ink);line-height:1.2}
+.s-dm .cell .v.k i{font-style:normal;color:var(--red);margin-right:4px}
+.s-dm .cell p{font-size:11.5px;line-height:1.35;color:var(--ink-2);margin-top:4px}
+.s-dm .cell.q{display:flex;flex-direction:column;justify-content:center;font:22px/1.15 var(--hand);color:var(--red)}
+.s-dm .cell.q small{font:11px var(--mono);color:var(--sub);margin-top:3px}
+.s-dm .cell.say{display:flex;align-items:center;background:#EAF3EE;border-color:var(--green);font:400 16px/1.3 var(--sign);color:var(--green)}
+.s-dm .end{position:absolute;left:64px;top:548px;width:776px;background:var(--yellow);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:12px 18px 10px;font:400 25px/1.25 var(--sign)}
+.s-dm .end em{font-style:normal;color:var(--red)}
+.s-dm .why{position:absolute;left:64px;top:630px;width:776px;font-size:12px;line-height:1.5;color:var(--ink-2)}
+.s-dm .why b{color:var(--ink)}
+.s-dm .ft{right:430px}
+
+/* ============================================================
+   05 두 손님 · 주문서
+   ============================================================ */
+.s-persona{background:var(--cement)}
+.s-persona .tickets{position:absolute;left:64px;right:64px;top:118px;display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.s-persona .ticket{position:relative;background:#FFFEFA;box-shadow:0 14px 28px rgba(0,0,0,.18)}
+.s-persona .ticket .hd{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px 16px;color:#fff;background:var(--red)}
+.s-persona .ticket.b .hd{background:var(--blue)}
+.s-persona .ticket .hd span{font:12px var(--mono);opacity:.92}
+.s-persona .ticket .hd b{display:block;font-family:var(--sign);font-weight:400;font-size:24px;margin-top:6px}
+.s-persona .ticket .hd .stk{white-space:nowrap;flex:none;margin-left:10px}
+.s-persona dl{display:grid;grid-template-columns:100px 1fr;padding:6px 22px 14px;font-size:15.5px;line-height:1.5}
+.s-persona dt{font:700 13px/1.5 var(--mono);color:var(--sub);padding:13px 0;border-bottom:1px dashed #CCC}
+.s-persona dd{padding:13px 0;border-bottom:1px dashed #CCC;color:var(--ink)}
+.s-persona dt:last-of-type,.s-persona dd:last-of-type{border-bottom:0}
+.s-persona dd b{color:var(--red)}
+.s-persona .ticket.b dd b{color:var(--blue)}
+.s-persona dd .pb{display:inline-block;font:700 11px/1 var(--mono);border:1px solid currentColor;padding:3px 5px 2px;margin-right:4px;color:var(--ink-2)}
+.s-persona .link{position:absolute;left:64px;right:64px;top:612px;font:400 26px/1.3 var(--sign);text-align:center}
+.s-persona .link em{font-style:normal;color:var(--red)}
+.s-persona .note{position:absolute;left:64px;right:64px;top:656px;font:12px var(--mono);color:var(--ink-2)}
+
+/* ============================================================
+   04 문제 · 소비자와 노포
+   ============================================================ */
+.s-pb{background:var(--wall)}
+.s-pb .grid{position:absolute;left:64px;top:122px;width:760px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.s-pb .cd{background:#fff;border:3px solid var(--ink);padding:12px 18px 12px;min-height:220px}
+.s-pb .cd .no{font:400 38px/1 var(--sign);color:var(--blue)}
+.s-pb .cd .h2{font-size:25px;margin-top:6px}
+.s-pb .cd .body{font-size:14px;line-height:1.6;margin-top:6px}
+.s-pb .cd .q{font:26px/1.2 var(--hand);color:var(--red);margin-top:8px}
+.s-pb .cd small{display:block;font:11px/1.5 var(--mono);color:var(--sub);margin-top:6px}
+.s-pb .side{position:absolute;left:848px;right:64px;top:122px;height:468px;background:var(--red);color:#fff;padding:18px 22px}
+.s-pb .side .hd{font:400 28px/1.15 var(--sign)}
+.s-pb .side .hd small{display:block;font:12px var(--mono);opacity:.85;margin-top:6px}
+.s-pb .side .it{border-top:2px solid rgba(255,255,255,.55);margin-top:16px;padding-top:12px}
+.s-pb .side .it .h2{font-size:23px}
+.s-pb .side .it p{font-size:13.5px;line-height:1.6;margin-top:4px;color:#FFE9E9}
+.s-pb .side .it p b{color:#fff}
+.s-pb .side .it small{display:block;font:11px/1.5 var(--mono);color:#FFD0D0;margin-top:4px}
+.s-pb .link{position:absolute;left:64px;right:64px;top:622px;font:400 23px/1.3 var(--sign);text-align:center}
+.s-pb .link em{font-style:normal;color:var(--red)}
+
+/* ============================================================
+   06 서비스 한 줄 소개
+   ============================================================ */
+.s-intro{background:var(--brick)}
+.s-intro::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 80% at 50% 45%,rgba(0,0,0,.05),rgba(0,0,0,.55))}
+.s-intro .kick{position:absolute;left:0;right:0;top:96px;text-align:center;font:44px/1 var(--hand);color:#FFE9C9}
+.s-intro .bd{position:absolute;left:84px;right:84px;top:162px;height:330px;text-align:center;background:linear-gradient(#FBFAF6,#ECEAE3);border:8px solid #2A2A2A;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.s-intro .bd .nm{margin-top:36px;font:400 40px/1 var(--sign);color:var(--red);letter-spacing:.08em}
+.s-intro .bd .say{margin-top:34px;font:400 56px/1.35 var(--sign);color:var(--ink)}
+.s-intro .bd .say em{font-style:normal;color:var(--blue)}
+.s-intro .bd .say em.b{color:var(--red)}
+.s-intro .steps{position:absolute;left:0;right:0;top:548px;display:flex;justify-content:center;align-items:center;gap:14px}
+.s-intro .steps b{font:400 30px/1 var(--sign);color:#fff}
+.s-intro .steps .stk{font-size:24px;padding:9px 14px 7px}
+.s-intro .ft{color:#E8C9C0}
+
+/* ============================================================
+   07 해결 목표 · 두 장의 주문서
+   ============================================================ */
+.s-goal{background:var(--white)}
+.s-goal .col{position:absolute;top:118px;height:420px;display:flex;flex-direction:column;border:4px solid var(--ink);background:#fff;box-shadow:8px 8px 0 var(--ink)}
+.s-goal .col.l{left:64px;width:672px}
+.s-goal .col.r{left:768px;right:72px}
+.s-goal .col .hd{padding:12px 18px 10px;color:#fff;background:var(--blue);font:400 25px/1.2 var(--sign)}
+.s-goal .col.r .hd{background:var(--green)}
+.s-goal .col .hd small{display:block;font:12px var(--mono);opacity:.9;margin-top:3px}
+.s-goal .row{flex:1;display:grid;grid-template-columns:96px 24px 1fr;align-items:center;padding:8px 18px;border-top:1px dashed #CCC}
+.s-goal .row:first-of-type{border-top:0}
+.s-goal .row .pb{font:400 18px/1.2 var(--sign);color:var(--sub)}
+.s-goal .row .pb small{display:block;font:11px var(--mono)}
+.s-goal .row .ar{font:26px/1 var(--hand);color:var(--red)}
+.s-goal .row .g b{display:block;font:400 21px/1.3 var(--sign)}
+.s-goal .row .g p{font-size:14px;line-height:1.5;color:var(--ink-2);margin-top:3px}
+.s-goal .col.r .row{grid-template-columns:96px 30px 1fr}
+.s-goal .scope{position:absolute;left:64px;right:64px;top:590px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.s-goal .scope p{font-size:13px;color:var(--ink-2);margin-left:6px}
+
+/* ============================================================
+   08 이렇게 씁니다 · 앱 화면 + 단계 + 역할
+   ============================================================ */
+.s-use{background:var(--blue);color:#fff}
+.s-use .ttl{color:#fff}
+.s-use .ft{color:#AFC2F0}
+.s-use .pg{color:var(--yellow)}
+.s-use .phone{position:absolute;left:64px;top:104px;width:300px;height:572px;border-radius:44px;background:#111;padding:13px;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.s-use .screen{position:relative;width:100%;height:100%;border-radius:32px;overflow:hidden;background:#F1EEE6;color:var(--ink);padding:18px 12px;font-size:11.5px;line-height:1.45}
+.s-use .bar{font:400 14px var(--sign);text-align:center;padding-bottom:8px;border-bottom:1px solid #DDD8CC;margin-bottom:10px}
+.s-use .me{margin-left:auto;max-width:86%;background:var(--yellow);border-radius:12px 12px 2px 12px;padding:7px 9px;margin-bottom:8px}
+.s-use .bot{max-width:92%;background:#fff;border-radius:12px 12px 12px 2px;padding:7px 9px;margin-bottom:8px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.s-use .bot b{font-weight:700}
+.s-use .opt{display:block;border:1.5px solid #CFC9BC;border-radius:8px;padding:4px 7px;margin-top:4px;font-size:11px}
+.s-use .opt.on{border-color:var(--red);background:#FCE7E6;color:var(--red);font-weight:700}
+.s-use .res{background:#fff;border-radius:12px;padding:8px 9px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.s-use .res .r{display:grid;grid-template-columns:18px 1fr;gap:4px;padding:5px 0;border-top:1px dashed #DDD}
+.s-use .res .r:first-of-type{border-top:0}
+.s-use .res .r i{font:400 13px var(--sign);font-style:normal;color:var(--red)}
+.s-use .res .r b{font:400 13px var(--sign)}
+.s-use .res .r small{display:block;color:var(--sub);font-size:10.5px}
+.s-use .res .why{color:var(--blue);font-size:10.5px}
+.s-use .btns{display:flex;gap:6px;margin-top:8px}
+.s-use .btns span{flex:1;text-align:center;border-radius:8px;padding:6px 0;font:400 12px var(--sign);background:var(--red);color:#fff}
+.s-use .btns span.l{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.s-use .tbl{position:absolute;left:396px;right:48px;top:108px;background:#fff;color:var(--ink);border-radius:4px;padding:6px 18px 8px;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.s-use .tr{display:grid;grid-template-columns:150px 1.45fr 1.05fr .85fr;gap:12px;align-items:center;padding:8px 0;border-top:1px dashed #D6D1C6;font-size:12.5px;line-height:1.45}
+.s-use .tr .s small{display:block;margin-top:3px;font-family:Pretendard,sans-serif;font-size:11.5px;line-height:1.35;color:var(--sub)}
+.s-use .tr .o.h{color:var(--green)}
+.s-use .tr .o .who{margin-top:2px}
+.s-use .tr.th{border-top:0;border-bottom:3px solid var(--ink);font:700 11px var(--mono);color:var(--sub);padding:8px 0 6px}
+.s-use .tr.th + .tr{border-top:0}
+.s-use .tr .s{font:400 17px/1.2 var(--sign)}
+.s-use .tr .s i{font:22px/1 var(--hand);font-style:normal;color:var(--red);margin-right:4px}
+.s-use .tr .o{color:var(--ink-2)}
+.s-use .tr .o b{color:var(--ink)}
+.s-use .tr.mvp2{background:#F6F4EE}
+.s-use .ex{position:absolute;left:396px;right:48px;top:566px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.s-use .ex div{border:2px solid rgba(255,255,255,.6);padding:8px 12px;font-size:12px;line-height:1.5;color:#E3EAFB}
+.s-use .ex em{font-style:normal;font-weight:700;color:var(--yellow)}
+.s-use .ttl em{font-style:normal;color:var(--yellow)}
+.s-use .ex b{display:block;font:400 15px var(--sign);color:#fff;margin-bottom:3px}
+
+/* ============================================================
+   09 데이터 · 깔때기 + 원산지
+   ============================================================ */
+.s-data{background:var(--wall)}
+.s-data .fun{position:absolute;left:64px;top:118px;width:540px}
+.s-data .fr{margin-bottom:12px}
+.s-data .fr p{font:12px/1.3 var(--mono);color:var(--ink-2);margin-bottom:3px}
+.s-data .fr .b{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#fff;background:#7D7A73;font:400 24px/1 var(--sign)}
+.s-data .fr .b small{font:12px var(--mono);opacity:.9}
+.s-data .fr.b2 .b{background:#5D5A54}.s-data .fr.b3 .b{background:var(--blue)}.s-data .fr.b4 .b{background:#163D8E}.s-data .fr.b5 .b{background:var(--red);height:48px;font-size:30px}
+.s-data .kpi{position:absolute;left:64px;top:528px;width:540px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.s-data .kpi div{background:#fff;border:2px solid var(--ink);padding:10px 12px}
+.s-data .kpi b{display:block;font:400 26px/1 var(--sign);color:var(--red)}
+.s-data .kpi b small{font-size:14px;color:var(--ink)}
+.s-data .kpi span{font-size:11.5px;color:var(--ink-2)}
+.s-data .rc{position:absolute;left:640px;right:64px;top:118px}
+.s-data .plates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.s-data .pl{border-radius:10px;border:4px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.12);color:#fff;text-align:center;padding:8px 4px 7px}
+.s-data .pl b{display:block;font:400 30px/1 var(--sign)}
+.s-data .pl b small{font-size:15px}
+.s-data .pl span{display:block;font-size:11px;line-height:1.35;margin-top:4px}
+.s-data .org{margin-top:16px;background:#fff;border:5px solid var(--red)}
+.s-data .org .hd{background:var(--red);color:#fff;text-align:center;font:400 20px/1 var(--sign);letter-spacing:.35em;padding:7px 0 5px .35em}
+.s-data table{width:100%;border-collapse:collapse;font-size:12.5px}
+.s-data td{padding:9px 10px;border-bottom:1px solid #E7E2D8;line-height:1.35;vertical-align:middle}
+.s-data tr:last-child td{border-bottom:0}
+.s-data td:first-child{font:400 14px var(--sign);white-space:nowrap;width:86px}
+.s-data td:last-child{font:11px var(--mono);color:var(--sub);white-space:nowrap;text-align:right}
+.s-data .warn{position:absolute;left:640px;right:64px;top:578px;background:#FFFEFA;border-left:7px solid var(--red);padding:9px 14px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
+.s-data .warn b{color:var(--red)}
+
+/* ============================================================
+   10 비교 · 차림표 표
+   ============================================================ */
+.s-cmp{background:#E2E0D8}
+.s-cmp .board{position:absolute;left:56px;right:56px;top:116px;background:#FDFDFB;border:6px solid #C9C6BE;box-shadow:0 14px 30px rgba(0,0,0,.18);padding:12px 20px 8px}
+.s-cmp .board .screw{top:10px}
+.s-cmp table{width:100%;border-collapse:collapse;table-layout:fixed}
+.s-cmp th{font-family:var(--sign);font-weight:400;font-size:17px;line-height:1.2;padding:11px 4px;border-bottom:3px solid var(--ink);text-align:center}
+.s-cmp th:first-child,.s-cmp td:first-child{text-align:left}
+.s-cmp th:first-child{width:208px}
+.s-cmp td{padding:14px 4px;border-bottom:1px solid #DDD9D0;text-align:center;vertical-align:middle}
+.s-cmp tr:last-child td{border-bottom:0}
+.s-cmp td:first-child{font-family:var(--sign);font-size:19px}
+.s-cmp td:first-child small{display:block;font:11px var(--mono);color:var(--sub);margin-top:3px}
+.s-cmp td i{font:32px/1 var(--hand);font-style:normal}
+.s-cmp .o{color:var(--blue)}.s-cmp .t{color:var(--sub)}.s-cmp .x{color:var(--red)}
+.s-cmp td small{display:block;font-size:11px;line-height:1.3;color:var(--sub);margin-top:2px}
+.s-cmp tr.me td{background:rgba(243,194,27,.38)}
+.s-cmp tr.me td:first-child{color:var(--red);padding-left:10px}
+.s-cmp tr.me small{color:var(--ink-2)}
+.s-cmp .why{position:absolute;left:56px;right:56px;top:566px;display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:12px;align-items:stretch}
+.s-cmp .why .lb{font:400 20px/1.25 var(--sign);align-self:center;padding-right:6px}
+.s-cmp .why div{background:#fff;border:3px solid var(--ink);padding:10px 14px;font-size:14px;line-height:1.45}
+.s-cmp .why div b{display:block;font:400 17px/1.3 var(--sign)}
+.s-cmp .why div span{font:26px/1 var(--hand);color:var(--red);margin-right:4px}
+
+/* ============================================================
+   11 기대효과와 확인
+   ============================================================ */
+.s-eff{background:var(--white)}
+.s-eff .tbl{position:absolute;left:64px;right:64px;top:112px}
+.s-eff .row{display:grid;grid-template-columns:140px 1.15fr 1.25fr .9fr;gap:16px;align-items:center;padding:15px 0;border-bottom:2px dashed #B8B4AC}
+.s-eff .row.th{font:12px var(--mono);color:var(--sub);border-bottom:3px solid var(--ink);padding:6px 0}
+.s-eff .who2{font:400 19px/1.25 var(--sign)}
+.s-eff .who2 small{display:block;font:11px var(--mono);color:var(--sub)}
+.s-eff .e{font:400 18px/1.35 var(--sign)}
+.s-eff .m{font-size:14px;line-height:1.5;color:var(--ink-2)}
+.s-eff .m b{font-family:var(--sign);font-weight:400;font-size:15px;color:var(--blue);margin-right:5px}
+.s-eff .c{font-size:14px;line-height:1.45;color:var(--ink);font-weight:600}
+.s-eff .how{position:absolute;left:64px;right:64px;top:520px;display:grid;grid-template-columns:repeat(3,1fr) 1.6fr;gap:12px}
+.s-eff .how .k{background:var(--blue);color:#fff;padding:10px 14px}
+.s-eff .how .k b{display:block;font:400 30px/1 var(--sign)}
+.s-eff .how .k span{font-size:12.5px;line-height:1.45;display:block;margin-top:5px;color:#DCE5FA}
+.s-eff .how .rule{background:#fff;border:3px solid var(--ink);padding:9px 14px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.s-eff .how .rule b{color:var(--ink)}
+
+/* ============================================================
+   12 팀과 일정
+   ============================================================ */
+.s-team{background:#E2E0D8}
+.s-team .roles{position:absolute;left:64px;top:112px;width:500px;height:426px;background:#FDFDFB;box-shadow:0 10px 24px rgba(0,0,0,.12);padding:10px 18px 12px}
+.s-team .rl{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:12px 0;border-bottom:1px dashed #D3CEC3;align-items:center}
+.s-team .rl:last-of-type{border-bottom:0}
+.s-team .rl b{font:400 20px/1.2 var(--sign)}
+.s-team .rl b small{display:block;font:11px var(--mono);color:var(--green);margin-top:2px}
+.s-team .rl .tg{display:flex;flex-wrap:wrap;gap:4px}
+.s-team .rl .tg span{font-size:11.5px;padding:3px 7px;border:1.5px solid #CFC9BC;border-radius:20px}
+.s-team .rl .tg span.k{background:var(--ink);color:#fff;border-color:var(--ink)}
+.s-team .com{font-size:12px;color:var(--ink-2);background:#EAF3EE;padding:7px 10px;margin-bottom:4px}
+.s-team .cal{position:absolute;left:592px;right:64px;top:112px;background:#FDFDFB;box-shadow:0 10px 24px rgba(0,0,0,.12);padding:12px 18px 14px}
+.s-team .g-row{display:grid;grid-template-columns:118px 1fr;align-items:center;height:60px;border-bottom:1px solid #DDD9D0}
+.s-team .g-row.th{height:40px;border-bottom:3px solid var(--ink)}
+.s-team .g-row:last-child{border-bottom:0}
+.s-team .days{display:grid;grid-template-columns:repeat(9,1fr);font:400 15px var(--sign);text-align:center}
+.s-team .days span small{font-size:11px;color:var(--sub);margin-left:1px}
+.s-team .days span.ms{color:var(--red)}
+.s-team .g-row b{font:400 15px/1.25 var(--sign)}
+.s-team .track{position:relative;height:30px}
+.s-team .tape{position:absolute;top:0;height:30px;background:rgba(243,194,27,.85);clip-path:polygon(0 8%,3% 0,100% 0,98% 50%,100% 100%,2% 100%,0 70%);
+  display:flex;align-items:center;padding-left:10px;font:20px/1 var(--hand);font-style:normal;white-space:nowrap}
+.s-team .tape.blue{background:rgba(31,79,180,.85);color:#fff}
+.s-team .tape.red{background:rgba(216,38,47,.85);color:#fff}
+.s-team .miles{position:absolute;left:592px;right:64px;top:566px;display:flex;gap:6px;flex-wrap:wrap}
+.s-team .miles .stk.sm{font-size:13.5px;padding:7px 8px 5px}
+.s-team .done{position:absolute;left:64px;width:500px;top:566px;font-size:13px;line-height:1.55;color:var(--ink-2);background:#EAF3EE;padding:9px 12px}
+.s-team .done b{color:var(--green)}
+
+/* ============================================================
+   13 마무리 · 네온
+   ============================================================ */
+.s-end{background:var(--brick)}
+.s-end::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 45%,rgba(0,0,0,.3),rgba(0,0,0,.8))}
+.s-end .neonbox{position:absolute;left:50%;top:110px;margin-left:-260px;width:520px;text-align:center;padding:26px 0;border:6px solid #FF8080;border-radius:26px;box-shadow:0 0 12px #FF3030,0 0 40px #D8262F,inset 0 0 12px #FF3030}
+.s-end .neonbox span{font-family:var(--sign);font-size:130px;line-height:1;color:#FFE9E9;text-shadow:0 0 6px #FF4D4D,0 0 20px #FF2020,0 0 50px #D8262F}
+.s-end .bye{position:absolute;left:0;right:0;top:400px;text-align:center;font-family:var(--sign);font-size:58px;color:#fff}
+.s-end .next{position:absolute;left:0;right:0;top:486px;text-align:center;font-size:15px;color:#F2D7CF}
+.s-end .next b{color:var(--yellow);font-weight:700}
+.s-end .contact{position:absolute;left:0;right:0;top:540px;text-align:center;font:15px/1.8 var(--mono);color:#E8C9C0}
+.s-end .ft{color:#C99A8E}
+
+/* UI */
+#progress{position:fixed;left:0;bottom:0;height:4px;background:var(--red);transition:width .5s var(--ease);z-index:5}
+#counter{position:fixed;right:12px;top:8px;font:11px/1 var(--mono);color:#888;opacity:.7;z-index:5}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{overflow:visible;background:none}
+  #viewport{position:static;display:block}#deck{transform:none!important;width:auto;height:auto}
+  .slide{position:relative;width:1280px;height:720px;opacity:1;visibility:visible;break-after:page}
+  .slide *{animation:none!important;transition:none!important}
+  .a,.fade,.swing,.stamp,.flicker{opacity:1;transform:none}.write,.stk{clip-path:none}.grow,.rise,.drop{transform:none}
+  #progress,#counter{display:none}
+}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="deck">
+
+<!-- 01 표지 · 간판 (기획안 ① 개요) -->
+<section class="slide s-cover">
+  <div class="neonwrap"><span class="neon flicker" style="--d:1.4">영업중</span></div>
+  <div class="board swing">
+    <div class="side vert" style="left:26px;top:56px;font-size:28px">노포러버를위한</div>
+    <div class="side vert" style="right:26px">대전</div>
+    <h1 class="title flicker" style="--d:.6">오늘의 노포</h1>
+    <div class="tel a" style="--d:.9">30年+ · AI 노포 추천</div>
+  </div>
+  <div class="awning drop" style="--d:.5"></div>
+  <div class="front"></div>
+  <div class="glass"></div>
+  <div class="ov a" style="--d:1.3">
+    <p><b>AI와 채팅</b>으로 주고받으면<br><b>내 취향에 맞는 노포</b>를 찾아주는 서비스</p>
+  </div>
+  <div class="tags">
+    <span class="stk y sm" style="--d:1.1">PROJECT PROPOSAL · 중간 발표</span>
+    <span class="stk" style="--d:1.2">숨은 노포를 하나씩 찾아가는 재미를</span>
+    <span class="stk" style="--d:1.3">채워가는 기록으로</span>
+    <span class="stk blue" style="--d:1.4">AI 노포 추천 서비스</span>
+  </div>
+  <div class="meta a" style="--d:1.5">LLM 아카데미 × CJ올리브네트웍스<br>대전 실전 AX프로젝트 · 데이터 서비스 트랙<br>team 01</div>
+</section>
+
+<!-- 02 목차 · 차림표 -->
+<section class="slide s-menu">
+  <div class="cal a"><b>12</b><span>December · 2026</span>
+    <div class="g"><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span style="color:var(--red)">13</span><span class="on">14</span><span>15</span><span>16</span><span>17</span><span>18</span><span style="color:var(--red)">20</span></div>
+  </div>
+  <div class="board a" style="--d:.1">
+    <i class="screw" style="left:14px"></i><i class="screw" style="right:14px"></i>
+    <div class="hd"><i>~</i>차림표<i>~</i></div>
+    <div class="sub">오늘의 노포 · 발표 순서 · 가격은 쪽수입니다</div>
+    <div class="cols">
+      <div class="col"><span class="no">Ⅰ</span><span class="name vert write" style="--d:.3">문제정의</span><span class="price vert write" style="--d:.45">03</span></div>
+      <div class="col"><span class="no">Ⅱ</span><span class="name vert write" style="--d:.5">해결방안</span><span class="price vert write" style="--d:.65">06</span></div>
+      <div class="col drink"><span class="no">Ⅲ</span><span class="name vert write" style="--d:.7">서비스소개</span><span class="price vert write" style="--d:.85">08</span></div>
+      <div class="col drink"><span class="no">Ⅳ</span><span class="name vert write" style="--d:.9">기대효과</span><span class="price vert write" style="--d:1.05">11</span></div>
+      <div class="col drink"><span class="no">Ⅴ</span><span class="name vert write" style="--d:1.1">만드는계획</span><span class="price vert write" style="--d:1.25">12</span></div>
+    </div>
+    <div class="eight a" style="--d:1.3">
+      <p>기획안 8가지는 여기에 있습니다</p>
+      <ul>
+        <li><b>① 개요</b><span>01 표지</span></li>
+        <li><b>② 사용자·문제</b><span>03–05</span></li>
+        <li><b>③ 해결 목표</b><span>07</span></li>
+        <li><b>④ 데이터·자료</b><span>09</span></li>
+        <li><b>⑤ 역할·기능</b><span>08</span></li>
+        <li><b>⑥ 이용 흐름</b><span>08</span></li>
+        <li><b>⑦ 사용 확인</b><span>11</span></li>
+        <li><b>⑧ 역할·일정</b><span>12</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="fan fade" style="--d:.3"></div>
+  <span class="stk tag-today" style="--d:1.6">오늘의 순서</span>
+</section>
+
+<!-- 03 Ⅰ 문제 정의 · 수요 → 쏠림 → 공급 → 단절 (사용자문제_v2 논리 + 수요근거_대전관광 보충) · 한국경제·중구 인증은 Claude가 찾은 자료 -->
+<section class="slide s-dm" data-cat="0" data-item="② 사용자·문제" data-claude>
+  <h2 class="h1 ttl a">대전에 먹으러 오는 사람은 늘었는데,<br><em>노포는 보이지 않는다</em></h2>
+  <div class="photo fade" style="--d:.1">
+    <div class="cap"><span class="stk" style="--d:.9">성심당 앞,</span><span class="stk ink" style="--d:1">오늘도 긴 줄</span></div>
+    <small>사진 · 성심당 앞 대기 줄</small>
+  </div>
+  <span class="pg" style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)">03</span>
+
+  <div class="flow">
+    <div class="rw rw4 a" style="--d:.2">
+      <div class="tg t1"><b>수요</b><span>대전에 먹으러<br>오는 사람이 늘었다</span></div>
+      <div class="cell"><p class="v">9,095<em>만 명</em></p><p>2025 대전 외지인 방문 <b>역대 최대</b> · 주목적 음식·쇼핑</p></div>
+      <div class="cell"><p class="v">+1.0<em>%p</em></p><p>여행지 점유율 증가폭 <b>전국 1위</b> · 컨슈머인사이트</p></div>
+      <div class="cell"><p class="v">58.3<em>%</em></p><p>중구 내비 검색 1위 업종 = <b>음식</b></p></div>
+      <div class="cell"><p class="v">19<em>% · 20대</em></p><p>중구 방문객(+9.1%) 연령 <b>1위</b> · 2030 약 34%</p></div>
+    </div>
+    <div class="rw a" style="--d:.35">
+      <div class="tg t2"><b>쏠림</b><span>성심당·야구에서<br>발길이 멈춘다</span></div>
+      <div class="cell"><p class="v r">2<em>/ 3</em></p><p>중구 내비 검색 TOP3 중 성심당 (본점 · 케익부띠끄)</p></div>
+      <div class="cell"><p class="v r">21<em>경기 연속 매진</em></p><p>한화생명 볼파크 (중구, 2025 개장) · <b>KBO 최초</b></p></div>
+      <div class="cell q">“불과 100m만 벗어나도 분위기는 달라졌다”<small>한국경제 2026.08.20</small></div>
+    </div>
+    <div class="rw a" style="--d:.5">
+      <div class="tg t3"><b>공급</b><span>대전에 노포는<br>충분히 있다</span></div>
+      <div class="cell"><p class="v g">488<em>곳</em></p><p>30년+ 지금 영업 중 · 원도심 247곳 · 팀 공공데이터 분석</p></div>
+      <div class="cell"><p class="v g">20<em>/ 1,017</em></p><p>중구 20년+ 음식점 중 구청 인증 노포맛집</p></div>
+      <div class="cell say">갈 곳이 없는 게 아니라,<br>갈 곳이 안 보인다</div>
+    </div>
+    <div class="rw a" style="--d:.65">
+      <div class="tg t4"><b>단절</b><span>그 노포를<br>찾을 길이 없다</span></div>
+      <div class="cell"><p class="v k"><i>✕</i>업력으로 못 찾는다</p><p>지도 앱은 리뷰 많은 순, 업력 검색 없음</p></div>
+      <div class="cell"><p class="v k"><i>✕</i>대전 큐레이션이 없다</p><p>노포 큐레이션은 서울·부산 중심</p></div>
+      <div class="cell"><p class="v k"><i>✕</i>진짜 후기가 광고에 묻힌다</p><p>SNS 뒷광고 적발 5년간 10만 8,709건 (전 업종) · 인스타·블로그에 집중</p></div>
+    </div>
+  </div>
+  <p class="end a" style="--d:.8"><em>“성심당 말고 어디 가지?”</em>에 답해 줄 방법이 없다</p>
+  <p class="why a" style="--d:.9"><b>왜 노포인가</b> · ‘노포 맛집’ 검색 2021→2026 약 2.9배 (Google Trends, 전국) · 2030이 ‘진짜’를 찾아 노포로 (근본이즘) · 2025 관광 트렌드 키워드 ‘미식여행·로컬리즘’</p>
+  <div class="ft"><span>출처: 한국관광데이터랩 (중도일보 · 스트레이트뉴스) · 컨슈머인사이트 · 스타뉴스 · 공정위 (SBS Biz) · 중구 인증 20년+ 기준</span></div>
+</section>
+
+<!-- 04 Ⅰ 소비자 문제 + 노포 문제 (기획안 ② 사용자·문제) · 노출 격차는 Claude 추가 -->
+<section class="slide s-pb" data-cat="0" data-item="② 사용자·문제" data-claude>
+  <h2 class="h1 ttl a">소비자는 찾기 어렵고, <em>노포는 발견되기 어렵다</em></h2>
+  <span class="pg">04</span>
+  <div class="grid">
+    <div class="cd a" style="--d:.15"><p class="no">01</p><p class="h2">찾기 어렵다</p><p class="body">지도 앱은 리뷰 많은 순이라 업력(몇 년 된 가게인지)으로 찾을 수 없고, 노포 후기는 일반 후기에 묻힌다. 노포 큐레이션은 서울·부산 중심이다.</p><p class="q">“대전은 성심당밖에 모르겠어요”</p><small>인터뷰로 확인 예정</small></div>
+    <div class="cd a" style="--d:.25"><p class="no">02</p><p class="h2">고르기 어렵다</p><p class="body">“기차 시간까지 2시간, 친구랑, 국물”처럼 <b>지금 내 상황</b>으로는 골라 주지 않는다. 검색어를 바꿔 가며 직접 비교해야 한다.</p><p class="q">“검색어를 뭐라고 쳐야 할지 모르겠어요”</p><small>인터뷰로 확인 예정 · AI 추천이 필요한 이유</small></div>
+    <div class="cd a" style="--d:.35"><p class="no">03</p><p class="h2">믿기 어렵다</p><p class="body">노포 리스트는 쓴 시점에서 멈춘다. 서울 노포 50곳 리스트도 정리하는 사이 2곳이 폐업했다. SNS 후기는 광고인지 알기 어렵다.</p><p class="q">“찾아갔더니 문을 닫았더라고요”</p><small>GQ Korea 2022.04 · 공정위 (SBS Biz)</small></div>
+    <div class="cd a" style="--d:.45"><p class="no">04</p><p class="h2">묶기 어렵다</p><p class="body">성심당에 들른 뒤 몇 시간 안에 여러 곳을 들르려면 가게를 하나씩 검색해서 순서를 직접 짜야 한다.</p><p class="q">“어디를 어떤 순서로 가야 할지 모르겠어요”</p><small>인터뷰로 확인 예정</small></div>
+  </div>
+  <div class="side a" style="--d:.55">
+    <p class="hd">노포의 문제<small>함께 풀어야 할 상생의 출발점</small></p>
+    <div class="it"><p class="h2">발길이 몇 곳에 쏠린다</p><p>원도심을 찾는 사람은 늘었지만, 중구 음식 내비 검색 <b>TOP3 중 2곳이 성심당</b>. 동네 노포까지 발길이 이어지지 않는다.</p><small>중구청 분석 · 한국관광데이터랩</small></div>
+    <div class="it"><p class="h2">오래돼도 검색에 묻힌다</p><p>오래 영업했어도 리뷰·SNS가 적으면 검색 결과에 잘 나오지 않는다. 2030이 찾는 노포도 대부분 <b>SNS에서 이미 유명한 곳</b>이라는 지적이 있다.</p><small>머니S [Z시세] 2025.03.25 · 리뷰 수 분포는 확인 예정</small></div>
+  </div>
+  <p class="link a" style="--d:.7">→ 이 어려움을 <em>가장 크게 겪는 손님</em>은?</p>
+  <div class="ft"><span>오늘의 노포 · 기획안 · 소비자 문제는 12/9~10 인터뷰로 확인</span><span>PROBLEM</span></div>
+</section>
+
+<!-- 05 Ⅰ 두 손님 · 앞 장의 어려움을 바탕으로 정의 (기획안 ② 사용자·문제) -->
+<section class="slide s-persona" data-cat="0" data-item="② 사용자·문제">
+  <h2 class="h1 ttl a">이 어려움을 가장 크게 겪는 두 손님</h2>
+  <span class="pg">05</span>
+  <div class="tickets">
+    <div class="ticket a" style="--d:.15">
+      <div class="hd"><div><span>🏠 대전 주민 · 중구 방문객의 60.9%</span><b>일상 속 힐링을 찾는 대전 노포 러버</b></div><span class="stk y sm" style="--d:.5">발견 · 저장</span></div>
+      <dl>
+        <dt>손님</dt><dd>이도윤 (가상) · 29세 · 대전 서구 거주 직장인</dd>
+        <dt>상황</dt><dd>퇴근 후나 주말, 오래된 가게에서 먹는 밥 한 끼가 일상의 쉼이다</dd>
+        <dt>원하는 것</dt><dd>아직 안 가 본 동네 노포를 새로 발견하고, 좋았던 집은 <b>저장해 두고 또 가기</b></dd>
+        <dt>불편</dt><dd>아는 노포는 다 가 봤는데, 새 노포는 리뷰 많은 곳에 묻혀 안 보인다. 좋았던 집을 모아 둘 곳도 없다</dd>
+        <dt>이렇게 쓴다</dt><dd><b>“퇴근길에 혼자 조용히 국수 한 그릇”</b> → 보기 고르기 → 노포 3곳 → 저장 · 비슷한 노포 · 도감 카드</dd>
+        <dt>겪는 어려움</dt><dd><span class="pb">01 찾기</span><span class="pb">02 고르기</span></dd>
+      </dl>
+    </div>
+    <div class="ticket b a" style="--d:.3">
+      <div class="hd"><div><span>🧳 대전 여행객 · 39.1% (서울·경기 11.4% · 충청권 8.6% · 기타)</span><b>찐 로컬 노포가 궁금한 여행 노포 러버</b></div><span class="stk y sm" style="--d:.65">로컬 · 코스</span></div>
+      <dl>
+        <dt>손님</dt><dd>김서연 (가상) · 27세 · 서울 거주 · 주말 대전 여행</dd>
+        <dt>상황</dt><dd>성심당 빵 사러 대전에 왔다. 여행 가면 동네 노포부터 찾는다</dd>
+        <dt>원하는 것</dt><dd>빵 다음엔 <b>대전 사람들이 오래 다닌 찐 로컬 노포</b>, 걸어서 잇는 동선</dd>
+        <dt>불편</dt><dd>검색하면 성심당만 나온다. 블로그 글은 오래돼 지금도 하는지 모르고, 동선은 직접 짜야 한다</dd>
+        <dt>이렇게 쓴다</dt><dd><b>“성심당 빵 샀어, 근처에 동네 사람들만 아는 오래된 국밥집”</b> → 보기 고르기 → 노포 3곳 → 도보 코스</dd>
+        <dt>겪는 어려움</dt><dd><span class="pb">01 찾기</span><span class="pb">03 믿기</span><span class="pb">04 묶기</span></dd>
+      </dl>
+    </div>
+  </div>
+  <p class="link a" style="--d:.6">소비자가 노포를 쉽게 찾고 고르면, <em>노포도 손님을 만난다</em></p>
+  <p class="note a" style="--d:.5">앞 장의 네 가지 어려움을 바탕으로 정의한 가상 인물 · 소비자 인터뷰 후 수정 · 방문객 비중: 중구청 분석, 한국관광데이터랩 (2024.02–2025.01)</p>
+  <div class="ft"><span>오늘의 노포 · 기획안</span><span>PERSONA</span></div>
+</section>
+
+<!-- 06 Ⅱ 서비스 한 줄 소개 (표지 개요 문장) -->
+<section class="slide s-intro" data-cat="1">
+  <span class="pg" style="color:#fff">06</span>
+  <p class="kick write" style="--d:.1">그래서, 우리가 만드는 것은</p>
+  <div class="bd swing" style="--d:.2">
+    <p class="nm">오늘의 노포</p>
+    <p class="say"><em>AI와 채팅</em>으로 주고받으면<br><em class="b">내 취향에 맞는 노포</em>를 찾아주는 서비스</p>
+  </div>
+  <div class="steps a" style="--d:.8">
+    <span class="stk y" style="--d:.9">한 문장으로 상황을 말하고</span><b>→</b>
+    <span class="stk y" style="--d:1">보기 몇 개만 고르면</span><b>→</b>
+    <span class="stk y" style="--d:1.1">노포 3곳과 추천 이유</span>
+  </div>
+  <div class="ft"><span>오늘의 노포 · 기획안</span><span>OUR SERVICE</span></div>
+</section>
+
+<!-- 07 Ⅱ 해결 목표 (기획안 ③ 해결 목표) · 노출 격차 행은 Claude 추가 -->
+<section class="slide s-goal" data-cat="1" data-item="③ 해결 목표" data-claude>
+  <h2 class="h1 ttl a">그래서, 이 두 가지를 해결합니다</h2>
+  <span class="pg">07</span>
+  <div class="col l a" style="--d:.15">
+    <p class="hd">① 소비자에게, 나에게 맞는 노포를<small>찾기 · 고르기 · 믿기 · 묶기를 한 번에</small></p>
+    <div class="row"><p class="pb">01 찾기<small>업력 검색 없음</small></p><span class="ar">→</span><div class="g"><b>업력으로 빠짐없이 찾는다</b><p>인허가 데이터 전수 탐색 · 30년 이상 · 지금 영업 중인 대전 노포</p></div></div>
+    <div class="row"><p class="pb">02 고르기<small>상황 맞춤 없음</small></p><span class="ar">→</span><div class="g"><b>한 문장 + 객관식으로 고른다</b><p>상황을 말하고 보기 몇 개만 고르면 노포 3곳과 추천 이유</p></div></div>
+    <div class="row"><p class="pb">03 믿기<small>리스트가 낡음</small></p><span class="ar">→</span><div class="g"><b>검수된 곳만 보여 준다</b><p>영업상태 · 과거 상호 대조 · 백년가게 대조 · 사람 검수</p></div></div>
+    <div class="row"><p class="pb">04 묶기<small>동선 직접 짬</small></p><span class="ar">→</span><div class="g"><b>고른 노포로 코스를 짜 준다</b><p>주변 볼거리와 다른 노포를 묶은 도보 코스 · 예상 시간 · 지도</p></div></div>
+  </div>
+  <div class="col r a" style="--d:.3">
+    <p class="hd">② 노포와 함께, 상생<small>몰린 발길을 동네 노포로 잇는다</small></p>
+    <div class="row"><p class="pb">쏠림<small>TOP3 중 2곳</small></p><span class="ar">→</span><div class="g"><b>원도심 전체로 퍼뜨린다</b><p>성심당 근처에서 걸어갈 노포와 코스를 추천</p></div></div>
+    <div class="row"><p class="pb">노출 격차<small>리뷰 적으면 묻힘</small></p><span class="ar">→</span><div class="g"><b>리뷰가 적어도 발견되게</b><p>리뷰 수가 아니라 업력과 내 상황으로 추천</p></div></div>
+    <div class="row"><p class="pb">기록<small>사라지는 노포</small></p><span class="ar">→</span><div class="g"><b>도감에 남긴다</b><p>모은 노포가 사라지면 카드가 한정판으로 바뀐다</p></div></div>
+  </div>
+  <div class="scope a" style="--d:.5">
+    <span class="stk sm ink" style="--d:.6">1차 범위</span><span class="stk sm y" style="--d:.65">대전 원도심 (중구·동구)</span><span class="hand" style="font-size:26px">→</span><span class="stk sm y" style="--d:.7">대전 5개 구</span><span class="hand" style="font-size:26px">→</span><span class="stk sm y" style="--d:.75">충청</span>
+    <p>무료 공공데이터 · 무료 API 범위에서 · AI 설명에는 데이터에 있는 사실만</p>
+  </div>
+  <div class="ft"><span>오늘의 노포 · 기획안</span><span>GOAL</span></div>
+</section>
+
+<!-- 08 Ⅲ 이렇게 씁니다 + AI·프로그램·사람의 역할 (기획안 ⑤ 역할·기능 · ⑥ 이용 흐름) · 옛 8쪽 왜 AI, 10쪽 역할을 합침 -->
+<section class="slide s-use" data-cat="2" data-item="⑤ 역할·기능 · ⑥ 이용 흐름">
+  <h2 class="h1 ttl a">이렇게 씁니다 · AI는 <em>알아듣고 골라 주는 일</em>만</h2>
+  <span class="pg">08</span>
+  <div class="phone a" style="--d:.1"><div class="screen">
+    <p class="bar">오늘의 노포</p>
+    <p class="me">나 오늘 5시 반에 대전역 도착하는데 그 근처에 찐노포 감성 국물 있는 집 추천해 줘</p>
+    <div class="bot"><b>어떤 국물이 좋아?</b><span class="opt on">(1) 육류가 들어간 탕</span><span class="opt">(2) 해물이 들어간 탕</span><span class="opt">(3) 그 외 (직접 입력)</span></div>
+    <div class="bot"><b>누구랑 가?</b> → <span style="color:var(--red);font-weight:700">(2) 친구나 연인</span></div>
+    <div class="res">
+      <div class="r"><i>1</i><div><b>○○국밥</b><small>동구 · 42년째 · 대전역에서 약 400m</small><span class="why">역에서 가깝고 42년째 국밥을 끓여 온 집이야</span></div></div>
+      <div class="r"><i>2</i><div><b>△△설렁탕</b><small>동구 · 35년째 · 약 700m</small></div></div>
+      <div class="r"><i>3</i><div><b>□□해장국</b><small>중구 · 31년째 · 약 1.1km</small></div></div>
+      <div class="btns"><span>코스 짜기</span><span class="l">저장</span></div>
+    </div>
+  </div></div>
+
+  <div class="tbl a" style="--d:.2">
+    <div class="tr th"><span>단계 · 사용자</span><span>서비스가 하는 일 (<span class="who ai">AI</span><span class="who">프로그램</span>)</span><span>사람이 확인</span><span>화면</span></div>
+    <div class="tr"><span class="s"><i>1</i>상황 말하기<small>지역 · 시간 · 먹고 싶은 것을 자유롭게</small></span><span class="o"><span class="who ai">AI</span>첫 문장에서 지역 · 시간 · 음식 · 분위기를 뽑는다<br><span class="who ai">AI</span>관계없는 질문은 정중히 거절</span><span class="o h">질문 틀 · 거절 문구를 정하고 엉뚱한 질문으로 시험</span><span class="o">캐릭터의 대답 + 첫 객관식 질문</span></div>
+    <div class="tr"><span class="s"><i>2</i>객관식 고르기<small>보기 중 선택, 없으면 “그 외”</small></span><span class="o"><span class="who ai">AI</span>이미 말한 조건은 건너뛰고, 빠진 조건만 보기로 묻는다</span><span class="o h">보기가 자연스러운가, 고른 답에 맞는 노포가 있나</span><span class="o">다음 객관식 질문</span></div>
+    <div class="tr"><span class="s"><i>3</i>노포 추천<small>결과를 본다</small></span><span class="o"><span class="who">프로그램</span>태그 일치 · 거리 · 업력으로 순위<br><span class="who ai">AI</span>내 조건과 이은 추천 이유 (DB에 있는 사실만)</span><span class="o h">진짜 노포인가 · 지금 영업 중인가 · 설명이 사실인가</span><span class="o"><b>노포 3곳</b> · 추천 이유 · 지도</span></div>
+    <div class="tr"><span class="s"><i>4</i>코스 짜기<small>노포 하나 고르고 “코스 짜기”</small></span><span class="o"><span class="who">프로그램</span>가까운 볼거리 · 노포 순서<br><span class="who ai">AI</span>왜 이 순서로 도는지 코스 설명</span><span class="o h">볼거리 정리 (TourAPI + 원도심 골목) · 대표 코스는 직접 걷기</span><span class="o"><b>도보 코스</b> · 예상 시간 · 지도</span></div>
+    <div class="tr"><span class="s"><i>5</i>저장하기<small>저장 버튼</small></span><span class="o"><span class="who">프로그램</span>태그가 겹치는 노포를 찾는다<br><span class="who ai">AI</span>태그 초안은 공개 전에 미리</span><span class="o h">태그 · 대표 메뉴가 맞는가</span><span class="o">찜 목록 + <b>비슷한 노포</b></span></div>
+    <div class="tr"><span class="s"><i>6</i>도감 채우기<small>간판 · 메뉴 사진 올리기</small></span><span class="o"><span class="who">프로그램</span>프레임을 씌우고 업력으로 등급</span><span class="o h">사라진 노포는 폐업 확인 후 한정판으로</span><span class="o"><b>노포 카드</b> · 동네별 · 메뉴별 도감</span></div>
+  </div>
+  <div class="ex">
+    <div class="a" style="--d:.45"><b>왜 자유 대화가 아니라 객관식인가</b><em>비용</em> 첫 문장만 자유 입력, 토큰 절약 · <em>안전</em> 흐름 밖 요청 차단 · <em>편의</em> 골라 주는 쪽이 편하다</div>
+    <div class="a" style="--d:.5"><b>AI에게 맡기지 않는 일</b><em>노포 판별</em>은 공공데이터 + 사람 검수, <em>검색·순위·거리·동선</em>은 프로그램. 없는 가게를 지어내지 않게</div>
+    <div class="a" style="--d:.55"><b>채팅 없이 · 예외</b>드롭다운 필터로 바로 찾기 (AI 없음) · 3곳보다 적으면 조건을 넓혀 알림 · AI 한도를 넘으면 하위 모델 → 필터</div>
+  </div>
+  <div class="ft"><span>오늘의 노포 · 가게와 장소는 가상의 예시 · MVP 대전 중구·동구 · v1 후기 커뮤니티 · v2 이동 수단별 코스 · 영업시간은 “방문 전 확인” 안내</span><span>HOW IT WORKS</span></div>
+</section>
+
+<!-- 09 Ⅲ 데이터 (기획안 ④ 데이터·자료) -->
+<section class="slide s-data" data-cat="2" data-item="④ 데이터·자료">
+  <h2 class="h1 ttl a">공공데이터 약 20만 행에서, <em>노포 488곳</em>을 찾았습니다</h2>
+  <span class="pg">09</span>
+  <div class="fun">
+    <div class="fr a" style="--d:.1"><p>수집한 원본 · 인허가 · 상가정보 2015·2026 · 구청 현황 · 백년가게 등</p><div class="b grow" style="width:100%;--d:.15">198,611<small>행</small></div></div>
+    <div class="fr b2 a" style="--d:.18"><p>대전 5개 구 · 영업 중 · 인허가 20년+ 음식점·제과점</p><div class="b grow" style="width:86%;--d:.23">4,373<small>곳</small></div></div>
+    <div class="fr b3 a" style="--d:.26"><p>30년+ 전통상호 (A-) + 백년가게 인증 (A)</p><div class="b grow" style="width:72%;--d:.31">727<small>곳</small></div></div>
+    <div class="fr b4 a" style="--d:.34"><p>2015·2020·21년 과거 상호 대조 → 승계·업종 변경 의심 제외 + 백년가게 보강</p><div class="b grow" style="width:60%;--d:.39">570<small>곳</small></div></div>
+    <div class="fr b5 a" style="--d:.42"><p>2차 정제 · 지우지 않고 판정만 붙임 (검수필요 82곳은 사람이 확인)</p><div class="b grow" style="width:50%;--d:.47">확정 488<small>곳</small></div></div>
+  </div>
+  <div class="kpi a" style="--d:.55">
+    <div><b>247<small>곳</small></b><span>원도심 (중구·동구)</span></div>
+    <div><b>99<small> · </small>18</b><span>40년+ · 50년+</span></div>
+    <div><b>24<small>곳</small></b><span>백년가게 인증</span></div>
+  </div>
+  <div class="rc">
+    <div class="plates a" style="--d:.2">
+      <div class="pl" style="background:var(--blue)"><b>30<small>年+</small></b><span>인허가일자<br>1996.12 이전</span></div>
+      <div class="pl" style="background:var(--red)"><b style="font-family:var(--hanja)">營</b><span>영업상태<br>‘정상’</span></div>
+      <div class="pl" style="background:var(--green)"><b style="font-family:var(--hanja)">食</b><span>음식 업종 · 술집 포함<br>프랜차이즈 제외</span></div>
+      <div class="pl" style="background:var(--yellow);color:var(--ink)"><b style="font-family:var(--hanja)">信</b><span>과거 상호 · 백년가게<br>· 사람 검수</span></div>
+    </div>
+    <div class="org a" style="--d:.35">
+      <p class="hd">원산지 표시</p>
+      <table>
+        <tr><td>노포 후보</td><td>지방행정 인허가 (일반음식점·제과점)</td><td>행정안전부</td></tr>
+        <tr><td>과거 상호</td><td>상가정보 2015 · 구청 현황 2020·21</td><td>소진공 · 각 구청</td></tr>
+        <tr><td>메뉴 · 업종</td><td>관내 음식점 텍스트 데이터셋</td><td>공공데이터포털</td></tr>
+        <tr><td>업력 정답지</td><td>백년가게 현황 (대전 48곳)</td><td>중기부 · 소진공</td></tr>
+        <tr><td>지도 · 실영업</td><td>카카오맵 API</td><td>카카오</td></tr>
+        <tr><td>주변 볼거리</td><td>TourAPI 4.0 위치기반 관광정보</td><td>한국관광공사</td></tr>
+        <tr><td>버스 정류장</td><td>시내버스 기반정보 · 정류장 2,296곳</td><td>대전광역시</td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="warn a" style="--d:.5"><b>⚠ 인허가일자 ≠ 실제 개업일</b> (양도·양수, 이전 재허가, 전산 이관). 그래서 과거 상호 대조 · 백년가게 대조 · 사람 검수로 등급을 나누고, <b>판별 정확도 자체</b>를 분석 결과로 내놓습니다.</p>
+  <div class="ft"><span>오늘의 노포 · 데이터 기준 2026-12-08 · 무료 공공데이터·무료 API · 대표자 이름 등 개인정보 수집 안 함</span><span>DATA</span></div>
+</section>
+
+<!-- 10 Ⅲ 지도 앱 대신 왜 우리를 (차별점) -->
+<section class="slide s-cmp" data-cat="2">
+  <h2 class="h1 ttl a">지도 앱 대신, 왜 <em>오늘의 노포</em>인가</h2>
+  <span class="pg">10</span>
+  <div class="board a" style="--d:.15">
+    <i class="screw" style="left:12px"></i><i class="screw" style="right:12px"></i>
+    <table>
+      <tr><th>찾는 방법</th><th>업력 정보</th><th>내 상황 맞춤 추천</th><th>코스 추천</th><th>노포 후기만<br>모아 보기</th><th>모으는 재미</th><th>폐업 반영</th><th>대전</th></tr>
+      <tr><td>지도 앱 검색<small>카카오맵 · 네이버지도</small></td><td><i class="x">✕</i></td><td><i class="x">✕</i><small>검색어 직접 조합</small></td><td><i class="x">✕</i></td><td><i class="x">✕</i><small>일반 맛집 후기와 섞임</small></td><td><i class="x">✕</i></td><td><i class="o">○</i></td><td><i class="o">○</i></td></tr>
+      <tr><td>블로그 · 유튜브<small>매체 리스트 포함</small></td><td><i class="t">△</i><small>글마다 다름</small></td><td><i class="x">✕</i><small>고정 목록</small></td><td><i class="t">△</i><small>고정 코스</small></td><td><i class="t">△</i><small>작성자 한 명 시점</small></td><td><i class="x">✕</i></td><td><i class="x">✕</i><small>작성 시점에 멈춤</small></td><td><i class="t">△</i></td></tr>
+      <tr><td>노포 전용 앱<small>예: 노포지도 (2025 출시)</small></td><td><i class="o">○</i><small>설립 연도</small></td><td><i class="t">?</i><small>확인 필요</small></td><td><i class="x">✕</i></td><td><i class="t">?</i><small>확인 필요</small></td><td><i class="t">?</i><small>확인 필요</small></td><td><i class="t">△</i><small>확인 필요</small></td><td><i class="t">?</i><small>확인 필요</small></td></tr>
+      <tr class="me"><td>오늘의 노포<small>대전 · 30년+</small></td><td><i class="o">○</i><small>인허가일자 기반</small></td><td><i class="o">○</i><small>한 문장 + 객관식</small></td><td><i class="o">○</i><small>고른 노포로 도보 코스</small></td><td><i class="o">○</i><small>후기 커뮤니티 (v1)</small></td><td><i class="o">○</i><small>노포 도감</small></td><td><i class="o">○</i><small>영업상태 · 과거 상호</small></td><td><i class="o">○</i><small>원도심부터</small></td></tr>
+    </table>
+  </div>
+  <div class="why">
+    <p class="lb a" style="--d:.4">우리를 쓰는<br>이유 세 가지</p>
+    <div class="a" style="--d:.45"><b><span>1</span>취향·상황에 맞는 추천</b>검색어 대신 상황을 말하고, 보기만 고르면 된다</div>
+    <div class="a" style="--d:.5"><b><span>2</span>노포 이야기만 모아 보기</b>저장한 노포와 비슷한 노포, 노포 후기만 (v1)</div>
+    <div class="a" style="--d:.55"><b><span>3</span>모으는 재미</b>다녀온 노포가 카드로 쌓이고, 빈칸이 다음 노포를 알려 준다</div>
+  </div>
+  <div class="ft"><span>오늘의 노포 · 경쟁 앱 정보는 App Store 소개 문구 기준 · ‘확인 필요’는 직접 사용 후 수정</span><span>WHY US</span></div>
+</section>
+
+<!-- 11 Ⅳ 기대효과와 확인 (기획안 ⑦ 사용 확인) -->
+<section class="slide s-eff" data-cat="3" data-item="⑦ 사용 확인">
+  <h2 class="h1 ttl a">이렇게 달라지고, <em>이렇게 확인합니다</em></h2>
+  <span class="pg">11</span>
+  <div class="tbl">
+    <div class="row th a" style="--d:.1"><span>대상</span><span>기대효과</span><span>확인 방법</span><span>성공 기준 (팀 확정)</span></div>
+    <div class="row a" style="--d:.18"><p class="who2">🏠 지역 주민<small>발견</small></p><p class="e">늘 가던 곳 대신, 우리 동네 노포를 새로 발견한다</p><p class="m"><b>H2</b>설문 “추천받은 노포 중 처음 알게 된 곳은 몇 곳?”</p><p class="c">과반이 1곳 이상</p></div>
+    <div class="row a" style="--d:.26"><p class="who2">🧳 여행객<small>편의</small></p><p class="e">검색·비교 시간을 줄이고, 짧은 일정에 갈 곳을 정한다</p><p class="m"><b>H3</b>설문 “평소 찾던 방법(네이버·카카오맵)과 비교하면?”</p><p class="c">‘오늘의 노포가 더 편함’ 과반</p></div>
+    <div class="row a" style="--d:.34"><p class="who2">🏮 노포 · 원도심<small>상생</small></p><p class="e">성심당에 몰린 발길이 주변 노포로 이어진다</p><p class="m"><b>H4</b>설문 “추천받은 곳에 가 보고 싶나요?” (여행객)</p><p class="c">과반이 ‘예’</p></div>
+    <div class="row a" style="--d:.42"><p class="who2">💬 전체<small>객관식 챗봇</small></p><p class="e">직접 쓰지 않고, 골라서 끝까지 쓴다</p><p class="m"><b>추가</b>“보기를 골라 답하는 방식, 편했나요?” + 사용 로그</p><p class="c">과반이 ‘편했다’ · 스스로 끝까지 쓴 사람 과반</p></div>
+    <div class="row a" style="--d:.5"><p class="who2">📊 데이터<small>신뢰</small></p><p class="e">믿을 수 있는 노포만 추천한다</p><p class="m"><b>H1</b>백년가게 48곳 대비 재현율 · 확정 488곳 표본 검수로 정밀도</p><p class="c">목표치 팀 합의 예정</p></div>
+  </div>
+  <div class="how">
+    <div class="k a" style="--d:.6"><b>약 10명</b><span>설문 · 주민 5 + 여행객 5<br>사용 후 고르는 문항 3개</span></div>
+    <div class="k a" style="--d:.65"><b>2~3명</b><span>인터뷰 · 막힌 곳, 보기, 추천 이유를 되짚기</span></div>
+    <div class="k a" style="--d:.7"><b>12/14–16</b><span>중간 발표 뒤 진행<br>12/17 제출 전 개선 반영</span></div>
+    <div class="rule a" style="--d:.75"><b>진행 원칙</b> · 사용 중에는 말 걸지 않고 본인 상황대로 자유롭게 쓰게 한다 · 동료 모의 테스트는 판정에서 뺀다 · 인원이 적어 “경향”으로만 말한다 · 결과를 본 뒤 기준을 바꾸지 않고, 안 된 결과도 지우지 않는다</div>
+  </div>
+  <div class="ft"><span>오늘의 노포 · H0 수요는 구글 트렌드로 1차 확인 · 이름 · 연락처는 수집하지 않음</span><span>VALIDATION</span></div>
+</section>
+
+<!-- 12 Ⅴ 팀과 일정 (기획안 ⑧ 역할·일정) -->
+<section class="slide s-team" data-cat="4" data-item="⑧ 역할·일정">
+  <h2 class="h1 ttl a">다섯 명이, <em>2주 동안</em></h2>
+  <span class="pg">12</span>
+  <div class="roles a" style="--d:.1">
+    <p class="com"><b>공통</b> 아이디어 발굴·기획 · 서비스 로직 설계 · 사용성 테스트</p>
+    <div class="rl"><b>주소현<small>팀장 (PM)</small></b><div class="tg"><span class="k">일정·진척 관리</span><span class="k">업무 분장</span><span class="k">총괄 리뷰</span><span class="k">최종 발표</span><span>기획서</span><span>사용자 리서치</span><span>개발</span><span>QA</span></div></div>
+    <div class="rl"><b>김채연<small>데이터 분석</small></b><div class="tg"><span>공공데이터 수집</span><span>데이터 전처리·분석</span><span>개발</span></div></div>
+    <div class="rl"><b>김지호<small>Tech Lead</small></b><div class="tg"><span>데이터 전처리·분석</span><span>외부 API 연동</span><span>개발 총괄</span></div></div>
+    <div class="rl"><b>김민선<small>기획·리서치</small></b><div class="tg"><span>기획서</span><span>사용자 리서치</span><span>개발</span></div></div>
+    <div class="rl"><b>이성현<small>디자인·QA</small></b><div class="tg"><span>UI/UX 디자인</span><span>QA (검증)</span></div></div>
+  </div>
+  <!-- 테이프: 하루 = 1/9 (11.11%) -->
+  <div class="cal a" style="--d:.2">
+    <div class="g-row th"><span class="hand" style="font-size:26px;color:var(--blue)">할 일</span><div class="days"><span class="ms">8<small>화</small></span><span>9<small>수</small></span><span>10<small>목</small></span><span class="ms">11<small>금</small></span><span class="ms">14<small>월</small></span><span>15<small>화</small></span><span>16<small>수</small></span><span class="ms">17<small>목</small></span><span class="ms">18<small>금</small></span></div></div>
+    <div class="g-row"><b>기획 · 방향 확정</b><div class="track"><i class="tape grow" style="left:0;width:11.11%;--d:.3">추천</i></div></div>
+    <div class="g-row"><b>데이터 · 노포 DB</b><div class="track"><i class="tape grow" style="left:0;width:33.33%;--d:.4">DB v1 (12/10)</i></div></div>
+    <div class="g-row"><b>추천 챗봇 · 코스</b><div class="track"><i class="tape blue grow" style="left:11.11%;width:33.33%;--d:.5">1차 시연</i></div></div>
+    <div class="g-row"><b>전체 연결</b><div class="track"><i class="tape blue grow" style="left:33.33%;width:22.22%;--d:.6">중간 발표</i></div></div>
+    <div class="g-row"><b>사용 확인 · 개선</b><div class="track"><i class="tape grow" style="left:44.44%;width:33.33%;--d:.7">설문·인터뷰</i></div></div>
+    <div class="g-row"><b>제출 · 발표</b><div class="track"><i class="tape red grow" style="left:77.78%;width:22.22%;--d:.8">영업 개시!</i></div></div>
+  </div>
+  <div class="miles">
+    <span class="stk sm" style="--d:.9">12/8 주제 발표</span><span class="stk sm" style="--d:.95">12/11 1차 시연</span><span class="stk sm blue" style="--d:1">12/14 중간 발표</span><span class="stk sm ink" style="--d:1.05">12/17 최종 제출</span><span class="stk sm ink" style="--d:1.1">12/18 최종 발표</span>
+  </div>
+  <p class="done a" style="--d:1.15"><b>✓ 지금까지</b> 노포 570곳 정제 (확정 488 · 검수필요 82) · 노포마다 가까운 버스 정류장 연결 · 노포 ID 부여 · 사용 확인 계획과 성공 기준 확정</p>
+  <div class="ft"><span>오늘의 노포 · 2026.12.07 – 12.18 · 역할은 진행 상황에 따라 조정</span><span>TEAM · SCHEDULE</span></div>
+</section>
+
+<!-- 13 마무리 · 네온 -->
+<section class="slide s-end">
+  <div class="neonbox flicker" style="--d:.2"><span>영업중</span></div>
+  <p class="bye a" style="--d:1">나에게 맞는 노포, 골라 드립니다</p>
+  <p class="next a" style="--d:1.1">다음 버전 · <b>v1</b> 후기 커뮤니티 · <b>v2</b> 이동 수단별 코스 · AI 일러스트 카드</p>
+  <p class="contact a" style="--d:1.2">오늘의 노포<br>LLM 아카데미 × CJ올리브네트웍스 · 대전 실전 AX프로젝트<br>team 01</p>
+  <div class="ft"><span>오늘의 노포 · 기획안 (중간 발표)</span><span>THANK YOU</span></div>
+</section>
+
+</div></div>
+<div id="progress"></div><div id="counter"></div>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const deck=document.getElementById('deck'), counter=document.getElementById('counter'), progress=document.getElementById('progress');
+  /* 상단: 차림표 줄 (data-cat). data-item(기획안 8가지)·data-claude는 기록용으로만 남김, 화면 표시는 12/8 사용자 요청으로 뺌 */
+  const CATS=['Ⅰ 문제 정의','Ⅱ 해결 방안','Ⅲ 서비스 소개','Ⅳ 기대효과와 확인','Ⅴ 만드는 계획'];
+  slides.forEach(s=>{
+    if(s.dataset.cat!==undefined){
+      const n=document.createElement('nav');n.className='crumb';n.setAttribute('aria-label','목차 위치');
+      n.innerHTML='<b>차림표 ▸</b>'+CATS.map((c,i)=>'<span'+(i==s.dataset.cat?' class="on" aria-current="true"':'')+'>'+c+'</span>').join('');
+      s.prepend(n);
+    }
+  });
+  let cur=0;
+  const fit=()=>{deck.style.transform='scale('+Math.min(innerWidth/1280,innerHeight/720)+')'};
+  function go(i){
+    i=Math.max(0,Math.min(slides.length-1,i));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    cur=i;
+    counter.textContent=String(i+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+    progress.style.width=((i+1)/slides.length*100)+'%';
+    history.replaceState(null,'','#'+(i+1));
+  }
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1);}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home') go(0);
+    else if(e.key==='End') go(slides.length-1);
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+  document.addEventListener('click',e=>go(cur+(e.clientX<innerWidth/3?-1:1)));
+  let tx=null;
+  addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));tx=null;});
+  addEventListener('resize',fit);
+  fit();
+  const h=parseInt(location.hash.slice(1),10);
+  go(isNaN(h)?0:h-1);
+})();
+</script>
+</body>
+</html>
