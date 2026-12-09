@@ -6,7 +6,7 @@ CREATE TABLE nopo (
     id            SERIAL PRIMARY KEY,
     name          TEXT NOT NULL,
     category      TEXT NOT NULL,              -- 밥·국 / 고기 / 면 / 중식 / 해산물 / 주점 / 분식 / 제과
-    district      TEXT NOT NULL,              -- 중구 / 동구
+    district      TEXT NOT NULL,              -- 동구 / 중구 / 서구 / 유성구 / 대덕구 (대전 5개 구)
     address       TEXT NOT NULL,
     lat           DOUBLE PRECISION NOT NULL,  -- WGS84 (중부원점 TM 에서 변환)
     lng           DOUBLE PRECISION NOT NULL,
