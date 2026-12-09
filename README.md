@@ -611,13 +611,17 @@ llm-01-p2-team01/
 
 ```bash
 # 1. 환경 변수 (.env.example 복사 후 키 입력, .env 는 커밋 금지)
+#    DATABASE_URL = Neon dev 브랜치 주소
 cp .env.example .env
 
-# 2. 화면 + API + DB 한 번에 실행 → http://localhost:8000
-docker compose up --build
+# 2. API → http://localhost:8000/api/health
+cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload --env-file ../.env
 
-# 3. (화면 개발 중) 빠른 새로고침 → http://localhost:5173
+# 3. 화면 (다른 터미널) → http://localhost:5173
 cd frontend && npm install && npm run dev
+
+# (김지호: PR 검증) Render와 같은 Docker 환경으로 실행 → http://localhost:8000
+docker compose up --build
 ```
 
 ---
