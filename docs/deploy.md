@@ -10,23 +10,23 @@ Neon Postgres 18 (Singapore)
 ```
 - 앱: Render (무료, 기간 제한 없음, 15분 미접속 시 잠듦)
 - DB: Neon (무료, 기간 제한 없음, 5분 미접속 시 잠듦 → 접속하면 자동으로 깨어남)
-  - `main` 브랜치: 배포용. Render 앱만 연결
+  - `production` 브랜치(Neon 기본 브랜치): 배포용. Render 앱만 연결
   - `dev` 브랜치: 개발·실험용. 김민선 개발 컴퓨터와 김채연 DBeaver가 연결
 
 ## Neon dev 브랜치 만들기 (김지호, 최초 1회)
 1. Neon 콘솔 → 프로젝트 → **Branches** → **Create branch**
-2. 이름 `dev`, 부모 `main` → 생성
+2. 이름 `dev`, Parent `production`, **Auto-delete `Never`**(기본값 "After 1 day"면 하루 뒤 삭제됨) → 생성
 3. `dev` 브랜치의 **Connection string**(direct)을 복사해 김민선·김채연에게 **개인 메시지로** 전달
-4. 망가지면 `dev`를 지우고 다시 만든다(main 은 영향 없음)
+4. 망가지면 `dev`를 지우고 다시 만든다(production 은 영향 없음)
 
 ## 누가 무엇으로 실행하나
 
 | 누가 | 도구 | DB |
 |---|---|---|
 | 김민선(+주소현) — 개발 | Docker 없이 `uvicorn` + `npm run dev` (CLAUDE.md "실행") | Neon `dev` |
-| 김채연 — 데이터 | DBeaver + Python 스크립트 | Neon `dev` → 확인 후 `main` |
+| 김채연 — 데이터 | DBeaver + Python 스크립트 | Neon `dev` → 확인 후 `production` |
 | 김지호 — 검증·배포 | Docker Desktop | 로컬 `db` 컨테이너 |
-| Render — 배포 | `Dockerfile` (자동) | Neon `main` |
+| Render — 배포 | `Dockerfile` (자동) | Neon `production` |
 
 ## Docker는 언제 쓰나 (김지호)
 
@@ -56,7 +56,7 @@ Neon Postgres 18 (Singapore)
 3. **Environment** 탭에 환경변수 입력 (값은 Render에만, 깃·단톡방 금지)
    | 키 | 값 |
    |---|---|
-   | `DATABASE_URL` | Neon **main 브랜치의 pooled** 주소 (`-pooler` 들어간 것) |
+   | `DATABASE_URL` | Neon **production 브랜치의 pooled** 주소 (`-pooler` 들어간 것) |
    | `LLM_API_KEY`, `LLM_MODEL` | LLM 확정 후 |
    | `KAKAO_JS_KEY`, `KAKAO_REST_API_KEY` | 카카오 개발자 콘솔 |
    | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 네이버 개발자센터 |
@@ -79,6 +79,6 @@ Neon Postgres 18 (Singapore)
 | 이름 | 쓰는 곳 |
 |---|---|
 | `DATABASE_URL` (direct) | DBeaver, 데이터 적재(`pipeline/`), `db/init/*.sql` 실행, 개발 컴퓨터 `.env` |
-| `DATABASE_URL_POOLED` (`-pooler`) | Render 앱의 `DATABASE_URL` 환경변수 (**main** 브랜치 것) |
+| `DATABASE_URL_POOLED` (`-pooler`) | Render 앱의 `DATABASE_URL` 환경변수 (**production** 브랜치 것) |
 
-브랜치마다 주소가 다르다. `dev` 주소와 `main` 주소를 헷갈리지 않도록 이름을 붙여 보관한다.
+브랜치마다 주소가 다르다. `dev` 주소와 `production` 주소를 헷갈리지 않도록 이름을 붙여 보관한다.
