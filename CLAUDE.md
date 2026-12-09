@@ -14,16 +14,17 @@ MVP에 없는 기능(리뷰 커뮤니티, 대중교통 경로, AI 일러스트 �
 | `backend/app/routers/`, `backend/app/services/` | FastAPI API, 추천 순위·코스 로직 | 주소현, 김민선 |
 | `db/init/`, `pipeline/` | 스키마·SQL, 공공데이터 전처리·적재 | 김채연 |
 | `backend/app/agent/`, `backend/app/auth/` | LLM 프롬프트·거절·토큰 제한, 로그인 | 김지호 |
-| `docker-compose.yml`, `Dockerfile`, `.env.example`, `render.yaml` | 실행·배포 | 김지호 |
+| `docker-compose.yml`, `Dockerfile`, `.env.example` | 실행·배포, Docker 검증 | 김지호 |
 | `docs/api.md`, `db/init/*.sql` | **공유 계약** — 아래 규칙 | 전원 합의 |
 
-- **주소현·김민선은 페어로 일한다**: 한 컴퓨터, 한 브랜치에서 같이 화면을 보며 작업한다. 한 명이 AI에게 지시하고 다른 한 명은 결과를 확인하며, 기능 하나마다 역할을 바꾼다.
+- **주소현·김민선은 페어로 일한다**: 김민선 컴퓨터 한 대, 한 브랜치에서 같이 화면을 보며 작업한다. 한 명이 AI에게 지시하고 다른 한 명은 결과를 확인하며, 기능 하나마다 역할을 바꾼다.
   - 두 사람은 비전공자다. AI는 이 폴더에서 작업할 때 한 번에 작은 단계로 진행하고, 무엇을 왜 바꿨는지 쉬운 한국어로 설명하며, 사용자가 화면에서 직접 확인할 방법을 알려준다.
 - 작업 중 다른 사람 폴더를 고쳐야 하면 **고치지 말고** 무엇이 필요한지 사용자에게 알린다.
 - 라이브러리 추가(`package.json`, `requirements.txt`)는 그 변경만 담은 PR로 따로 올린다.
 
 ## 공유 계약
 - **API 명세는 `docs/api.md`가 정답이다.** 프론트와 백엔드는 이 문서대로만 구현한다. 바꿀 땐 문서부터 PR로 고치고 팀 확인 후 코드를 바꾼다.
+- **DB 스키마·데이터는 Neon `dev`에서 먼저 확인하고, 같은 SQL·스크립트로 `main`에 반영한다**(김채연). 손으로만 고친 변경은 남기지 않는다.
 - **DB 스키마는 `db/init/`의 번호 붙은 SQL 파일**(`001_init.sql`, `002_add_tags.sql` …)로만 바꾼다. 이미 머지된 파일은 수정하지 않고 새 번호 파일을 추가한다.
 - 프론트는 API가 준비되기 전엔 `frontend/src/mocks/`의 목 JSON으로 개발한다.
 
@@ -32,24 +33,39 @@ MVP에 없는 기능(리뷰 커뮤니티, 대중교통 경로, AI 일러스트 �
 - 찜·도감: **로그인한 사용자만, DB에 저장**한다. 비로그인 사용자는 추천·코스·지도까지 쓰고, 찜을 누르면 로그인을 안내한다. 테이블은 김채연이 `db/init/`에 만들고, 김지호(로그인)와 주소현·김민선(API)이 쓴다.
 - 백엔드: Python FastAPI + psycopg (ORM 없이 SQL 직접 작성). 엔드포인트: `/nopo`, `/chat`, `/course`, `/auth/*`
 - 로그인: **네이버·카카오·구글 소셜 로그인(OAuth)**. 자체 비밀번호는 저장하지 않는다. 각 제공사 키는 `.env`(`NAVER_*`, `KAKAO_*`, `GOOGLE_*`)에만 둔다.
-- DB: PostgreSQL 18 (로컬은 Docker `postgres:18`, 배포는 Neon Postgres 18 — 버전을 맞춘다)
+- DB: PostgreSQL 18. Neon **`dev` 브랜치 = 개발·실험용**(김민선 앱, 김채연 DBeaver), Neon **`main` 브랜치 = 배포용**(Render 앱만). Docker 검증용 로컬 DB도 `postgres:18`로 버전을 맞춘다.
 - 데이터: Python, pandas, pyproj (중부원점 TM → WGS84)
 - LLM: 제공사 미정(CJ 회신 대기). `LLM_API_KEY`, `LLM_MODEL` 환경변수로만 바꿔 끼울 수 있게 `backend/app/agent/` 안에서만 호출한다.
 
-## 실행
+## 실행 (개발: Docker 없이)
+개발 컴퓨터(김민선)는 Docker 없이 실행한다. 로컬에 DB를 설치하지 않고 Neon `dev` 브랜치에 접속한다.
 ```bash
-cp .env.example .env   # 키 채우기
-docker compose up --build
+cp .env.example .env   # DATABASE_URL = Neon dev 브랜치 주소 (김지호에게 받기)
+
+# 터미널 1 — API: http://localhost:8000/api/health
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload --env-file ../.env
+
+# 터미널 2 — 화면: http://localhost:5173 (/api 는 8000 으로 프록시)
+cd frontend
+npm install
+npm run dev
 ```
-- 컨테이너는 둘: `db`(postgres) · `app`(:8000). `app` 하나가 FastAPI API(`/api/*`)와 빌드된 React 화면을 같이 서빙한다(같은 주소라 CORS·로그인 쿠키 문제가 없다).
-- 화면 개발 중엔 `frontend/`에서 `npm run dev`(Vite)로 띄우고 `/api`는 `localhost:8000`으로 프록시한다.
-- 누구 컴퓨터에서든 위 두 줄로 똑같이 떠야 한다. 로컬 전용 설정을 코드에 넣지 않는다.
-- DB 접속은 `DATABASE_URL` 환경변수 하나로만 한다(로컬=compose의 db, 배포=Neon).
+- DB 접속은 `DATABASE_URL` 환경변수 하나로만 한다(개발=Neon dev, 배포=Neon main).
+- 라이브러리를 설치하면 반드시 `backend/requirements.txt` 또는 `frontend/package.json`에 남긴다. 배포(Docker)는 이 파일만 보고 빌드하므로, 빠지면 내 컴퓨터에선 되고 배포에선 깨진다.
+- 로컬 전용 설정(내 컴퓨터 경로 등)을 코드에 넣지 않는다.
+- Docker가 없는 컴퓨터에서 AI는 `docker` 명령을 쓰지 않는다.
+
+## Docker (김지호: PR 검증·배포)
+- `docker compose up --build` = Render와 같은 이미지(`app`, :8000) + 연습용 로컬 DB(`db`, `db/init/*.sql` 자동 실행). `app` 하나가 API(`/api/*`)와 빌드된 React 화면을 같이 서빙한다.
+- 김지호는 PR을 머지하기 전에 이 명령으로 빌드·실행을 확인하고, 머지 후 Render 빌드 로그가 `Live`인지 확인한다.
+- 다른 팀원은 Docker가 없어도 된다.
 
 ## 배포 (앱: Render / DB: Neon) — 절차는 `docs/deploy.md`
 - `main`에 머지되면 Render가 루트 `Dockerfile`로 자동 빌드·배포한다. 별도 배포 작업은 없다.
 - 구성: Render Web Service(Docker, Free, Singapore) 1개 + Neon Postgres(Free, Singapore) 1개. 둘 다 기간 제한이 없어 발표 후에도 포트폴리오로 유지된다.
-- Render 환경변수 `DATABASE_URL`에 Neon 연결 문자열(`sslmode=require` 포함)을 넣는다. 키는 Render 대시보드 환경변수에만 넣는다.
+- Render 환경변수 `DATABASE_URL`에 Neon **main 브랜치의 pooled** 연결 문자열(`sslmode=require` 포함)을 넣는다. 키는 Render 대시보드 환경변수에만 넣는다.
 - 무료 제약: Render는 15분, Neon은 5분 접속이 없으면 잠든다. 첫 요청에 약 1분 걸린다 → **발표·테스트 직전에 미리 접속해 깨운다.**
 - 서버 파일 시스템은 재시작 시 사라진다. 저장이 필요한 건 전부 DB에 넣는다.
 - 소셜 로그인 콜백 URL: `https://<서비스명>.onrender.com/api/auth/{naver|kakao|google}/callback`
@@ -72,7 +88,7 @@ docker compose up --build
 - 커밋 메시지는 **한글 한 줄**, 무엇을 했는지 쓴다. 예: `노포 검색 API 추가`, `태그 테이블 스키마 추가`
 - 작은 단위로 자주 커밋하고, 기능 하나 끝나면 PR → 1명 확인 → **Squash merge**.
 - PR 올리기 전에 `main`을 받아와서(`git pull origin main`) 충돌을 먼저 해결한다.
-- 커밋 전에 `docker compose up`으로 내 변경이 뜨는지 확인한다.
+- PR 올리기 전에 내 컴퓨터에서 실행해 확인한다(개발: Docker 없이 / 김지호: 머지 전 Docker로 재확인).
 
 ## 미정 (정해지면 이 파일을 고친다)
 - LLM 제공사
