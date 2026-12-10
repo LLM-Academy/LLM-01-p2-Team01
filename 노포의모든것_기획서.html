@@ -149,20 +149,30 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
    ============================================================ */
 .s-dm{background:var(--white)}
 .s-dm .ttl{top:46px;font-size:40px;line-height:1.2}
-.s-dm .photo{position:absolute;right:0;top:0;bottom:0;width:396px;background:#6B6862 url("6pg 사진.jfif") center 30%/cover}
-.s-dm .photo::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.55))}
-.s-dm .photo .cap{position:absolute;left:22px;bottom:58px}
-.s-dm .photo .cap .stk{display:table;margin-top:6px}
-.s-dm .photo small{position:absolute;left:22px;bottom:30px;font:11px var(--mono);color:rgba(255,255,255,.8)}
-.s-dm .flow{position:absolute;left:64px;top:146px;width:776px}
+.s-dm .chart{position:absolute;right:0;top:0;bottom:0;width:396px;background:var(--ink);color:#fff;padding:96px 34px 0}
+.s-dm .chart .hd{font:400 25px/1.25 var(--sign)}
+.s-dm .chart .hd em{font-style:normal;color:var(--yellow)}
+.s-dm .chart .sub{font:11px/1.5 var(--mono);color:rgba(255,255,255,.66);margin-top:8px}
+.s-dm .chart .bars{margin-top:20px}
+.s-dm .chart .br{display:grid;grid-template-columns:44px 1fr 58px;align-items:center;gap:8px;margin-top:12px}
+.s-dm .chart .br span{font:400 18px/1 var(--sign);color:rgba(255,255,255,.8)}
+.s-dm .chart .br i{display:block;height:28px;background:rgba(255,255,255,.3)}
+.s-dm .chart .br b{font:400 22px/1 var(--sign);text-align:right;color:rgba(255,255,255,.8)}
+.s-dm .chart .br.me span,.s-dm .chart .br.me b{color:var(--yellow)}
+.s-dm .chart .br.me i{background:var(--yellow)}
+.s-dm .chart .pt{margin-top:22px;border-top:1px solid rgba(255,255,255,.3);padding-top:12px;font-size:13.5px;line-height:1.55;color:rgba(255,255,255,.9)}
+.s-dm .chart .pt b{color:var(--yellow);font-weight:700}
+.s-dm .chart .cv{margin-top:12px;font:10.5px/1.5 var(--mono);color:rgba(255,255,255,.55)}
+.s-dm .flow{position:absolute;left:64px;top:140px;width:776px}
 .s-dm .rw{position:relative;display:grid;grid-template-columns:112px 1fr 1fr 1fr;gap:8px;align-items:stretch}
 .s-dm .rw.rw4{grid-template-columns:112px repeat(4,1fr)}
-.s-dm .rw + .rw{margin-top:16px}
+.s-dm .rw + .rw{margin-top:12px}
 .s-dm .rw + .rw::before{content:"▼";position:absolute;left:49px;top:-15px;font-size:12px;line-height:1;color:var(--sub)}
 .s-dm .tg{color:#fff;padding:8px 10px;display:flex;flex-direction:column;justify-content:center}
 .s-dm .tg b{font:400 23px/1 var(--sign)}
 .s-dm .tg span{font-size:11px;line-height:1.3;margin-top:5px;opacity:.92}
 .s-dm .tg.t1{background:var(--blue)}.s-dm .tg.t2{background:var(--red)}.s-dm .tg.t3{background:var(--green)}.s-dm .tg.t4{background:var(--ink)}
+.s-dm .cell.q.k{color:var(--ink)}
 .s-dm .cell{background:#fff;border:2px solid var(--ink);padding:7px 10px 6px}
 .s-dm .cell .v{font:400 27px/1 var(--sign);color:var(--blue)}
 .s-dm .cell .v em{font-style:normal;font-size:14px;color:var(--ink);margin-left:2px}
@@ -173,9 +183,9 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
 .s-dm .cell.q{display:flex;flex-direction:column;justify-content:center;font:22px/1.15 var(--hand);color:var(--red)}
 .s-dm .cell.q small{font:11px var(--mono);color:var(--sub);margin-top:3px}
 .s-dm .cell.say{display:flex;align-items:center;background:#EAF3EE;border-color:var(--green);font:400 16px/1.3 var(--sign);color:var(--green)}
-.s-dm .end{position:absolute;left:64px;top:548px;width:776px;background:var(--yellow);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:12px 18px 10px;font:400 25px/1.25 var(--sign)}
+.s-dm .end{position:absolute;left:64px;top:566px;width:776px;background:var(--yellow);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:12px 18px 10px;font:400 25px/1.25 var(--sign)}
 .s-dm .end em{font-style:normal;color:var(--red)}
-.s-dm .why{position:absolute;left:64px;top:630px;width:776px;font-size:12px;line-height:1.5;color:var(--ink-2)}
+.s-dm .why{position:absolute;left:64px;top:642px;width:776px;font-size:12px;line-height:1.5;color:var(--ink-2)}
 .s-dm .why b{color:var(--ink)}
 .s-dm .ft{right:430px}
 
@@ -208,9 +218,9 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
 .s-pb .grid{position:absolute;left:64px;top:122px;width:760px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .s-pb .cd{background:#fff;border:3px solid var(--ink);padding:12px 18px 12px;min-height:220px}
 .s-pb .cd .no{font:400 38px/1 var(--sign);color:var(--blue)}
-.s-pb .cd .h2{font-size:25px;margin-top:6px}
-.s-pb .cd .body{font-size:14px;line-height:1.6;margin-top:6px}
-.s-pb .cd .q{font:26px/1.2 var(--hand);color:var(--red);margin-top:8px}
+.s-pb .cd .h2{font-size:24px;margin-top:4px}
+.s-pb .cd .body{font-size:13.5px;line-height:1.55;margin-top:5px}
+.s-pb .cd .q{font:22px/1.2 var(--hand);color:var(--red);margin-top:6px}
 .s-pb .cd small{display:block;font:11px/1.5 var(--mono);color:var(--sub);margin-top:6px}
 .s-pb .side{position:absolute;left:848px;right:64px;top:122px;height:468px;background:var(--red);color:#fff;padding:18px 22px}
 .s-pb .side .hd{font:400 28px/1.15 var(--sign)}
@@ -220,7 +230,7 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
 .s-pb .side .it p{font-size:13.5px;line-height:1.6;margin-top:4px;color:#FFE9E9}
 .s-pb .side .it p b{color:#fff}
 .s-pb .side .it small{display:block;font:11px/1.5 var(--mono);color:#FFD0D0;margin-top:4px}
-.s-pb .link{position:absolute;left:64px;right:64px;top:622px;font:400 23px/1.3 var(--sign);text-align:center}
+.s-pb .link{position:absolute;left:64px;right:64px;top:636px;font:400 23px/1.3 var(--sign);text-align:center}
 .s-pb .link em{font-style:normal;color:var(--red)}
 
 /* ============================================================
@@ -454,7 +464,7 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
   <div class="front"></div>
   <div class="glass"></div>
   <div class="ov a" style="--d:1.3">
-    <p><b>AI와 채팅</b>으로 주고받으면<br><b>내 취향에 맞는 노포</b>를 찾아주는 서비스</p>
+    <p><b>광고가 아니라 데이터</b>로<br><b>진짜 노포만</b> 골라 알려 주는 서비스</p>
   </div>
   <div class="tags">
     <span class="stk y sm" style="--d:1.1">PROJECT PROPOSAL · 중간 발표</span>
@@ -499,137 +509,144 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
   <span class="stk tag-today" style="--d:1.6">오늘의 순서</span>
 </section>
 
-<!-- 03 Ⅰ 문제 정의 · 수요 → 쏠림 → 공급 → 단절 (사용자문제_v2 논리 + 수요근거_대전관광 보충) · 한국경제·중구 인증은 Claude가 찾은 자료 -->
+<!-- 03 Ⅰ 문제 정의 · 수요 → 인식 → 문제(소비자 · 노포) (소비자문제_논리.md 12/10) · 데이터랩은 사용자 직접 조회 · 인식·불편 근거 대부분은 Claude가 찾은 자료 -->
 <section class="slide s-dm" data-cat="0" data-item="② 사용자·문제" data-claude>
-  <h2 class="h1 ttl a">대전에 먹으러 오는 사람은 늘었는데,<br><em>노포는 보이지 않는다</em></h2>
-  <div class="photo fade" style="--d:.1">
-    <div class="cap"><span class="stk" style="--d:.9">성심당 앞,</span><span class="stk ink" style="--d:1">오늘도 긴 줄</span></div>
-    <small>사진 · 성심당 앞 대기 줄</small>
+  <h2 class="h1 ttl a">노포를 찾는 사람은 늘었는데,<br><em>검색하면 ‘노포 감성’ 가게가 섞여 나온다</em></h2>
+  <div class="chart fade" style="--d:.1">
+    <p class="hd">‘지역 + 노포’ 검색<br><em>대전이 가장 빨리 늘었다</em></p>
+    <p class="sub">2021 → 2025 증가 배수 · 5개 도시 비교</p>
+    <div class="bars">
+      <div class="br me"><span>대전</span><i class="grow" style="width:100%;--d:.3"></i><b>2.8배</b></div>
+      <div class="br"><span>광주</span><i class="grow" style="width:92.9%;--d:.36"></i><b>2.6배</b></div>
+      <div class="br"><span>대구</span><i class="grow" style="width:57.1%;--d:.42"></i><b>1.6배</b></div>
+      <div class="br"><span>부산</span><i class="grow" style="width:50%;--d:.48"></i><b>1.4배</b></div>
+      <div class="br"><span>서울</span><i class="grow" style="width:42.9%;--d:.54"></i><b>1.2배</b></div>
+    </div>
+    <p class="pt">2025년에도 늘어난 도시는 <b>대전뿐</b> (+3.6%)<br>5개 도시 중 대전 비중 10.6% → <b>21.8%</b> (2019 → 2026)</p>
+    <p class="cv">네이버 데이터랩 검색어트렌드 · 연도별 일평균 상대지수 (절대 검색 수 아님) · 2026년은 5개 도시 모두 감소</p>
   </div>
-  <span class="pg" style="color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)">03</span>
+  <span class="pg" style="color:#fff">03</span>
 
   <div class="flow">
-    <div class="rw rw4 a" style="--d:.2">
-      <div class="tg t1"><b>수요</b><span>대전에 먹으러<br>오는 사람이 늘었다</span></div>
-      <div class="cell"><p class="v">9,095<em>만 명</em></p><p>2025 대전 외지인 방문 <b>역대 최대</b> · 주목적 음식·쇼핑</p></div>
-      <div class="cell"><p class="v">+1.0<em>%p</em></p><p>여행지 점유율 증가폭 <b>전국 1위</b> · 컨슈머인사이트</p></div>
-      <div class="cell"><p class="v">58.3<em>%</em></p><p>중구 내비 검색 1위 업종 = <b>음식</b></p></div>
-      <div class="cell"><p class="v">19<em>% · 20대</em></p><p>중구 방문객(+9.1%) 연령 <b>1위</b> · 2030 약 34%</p></div>
+    <div class="rw a" style="--d:.2">
+      <div class="tg t1"><b>수요</b><span>대전에서 노포를<br>찾는 사람이 늘었다</span></div>
+      <div class="cell"><p class="v">2.8<em>배</em></p><p>‘대전 노포’ 검색 2021→2025 · 5개 도시 중 <b>증가 폭 1위</b></p></div>
+      <div class="cell"><p class="v">1.50<em>%</em></p><p>‘대전 맛집’ 검색 대비 ‘대전 노포’ 비율 (2021년 0.63%) · <b>맛집 안에서 노포 몫이 커졌다</b></p></div>
+      <div class="cell say">레트로 · 근본이즘<br>꾸민 가게보다<br>오래된 가게가 힙하다</div>
     </div>
     <div class="rw a" style="--d:.35">
-      <div class="tg t2"><b>쏠림</b><span>성심당·야구에서<br>발길이 멈춘다</span></div>
-      <div class="cell"><p class="v r">2<em>/ 3</em></p><p>중구 내비 검색 TOP3 중 성심당 (본점 · 케익부띠끄)</p></div>
-      <div class="cell"><p class="v r">21<em>경기 연속 매진</em></p><p>한화생명 볼파크 (중구, 2025 개장) · <b>KBO 최초</b></p></div>
-      <div class="cell q">“불과 100m만 벗어나도 분위기는 달라졌다”<small>한국경제 2026.08.20</small></div>
+      <div class="tg t2"><b>인식</b><span>오래 살아남은 가게<br>= 맛이 검증된 가게</span></div>
+      <div class="cell q">“맛있는 식당은 안 망한다”<small>박찬일 셰프 · 경향신문 2014</small></div>
+      <div class="cell"><p class="v r">↑<em>방문 의향</em></p><p>설립연도를 보여 주면 <b>맛 기대 · 방문 의향이 오른다</b> · 홋카이도대 실험 (PLOS ONE 2021)</p></div>
+      <div class="cell q k">광고 리뷰보다<br>세월을 믿는다<small>그래서 노포를 찾는다</small></div>
     </div>
     <div class="rw a" style="--d:.5">
-      <div class="tg t3"><b>공급</b><span>대전에 노포는<br>충분히 있다</span></div>
-      <div class="cell"><p class="v g">488<em>곳</em></p><p>30년+ 지금 영업 중 · 원도심 247곳 · 팀 공공데이터 분석</p></div>
-      <div class="cell"><p class="v g">20<em>/ 1,017</em></p><p>중구 20년+ 음식점 중 구청 인증 노포맛집</p></div>
-      <div class="cell say">갈 곳이 없는 게 아니라,<br>갈 곳이 안 보인다</div>
+      <div class="tg t4"><b>소비자</b><span>검색하면<br>가짜가 섞인다</span></div>
+      <div class="cell"><p class="v k"><i>✕</i>‘노포 감성’ 새 가게</p><p>레트로 유행을 타고 오래돼 보이게 꾸민 가게가 늘었다 · Z시세 2025</p></div>
+      <div class="cell"><p class="v">52.6<em>%</em></p><p>맛집 평가를 <b>못 믿는다</b> · 70.1%는 “광고 덕분” · 엠브레인 2017</p></div>
+      <div class="cell"><p class="v">7,000<em>원</em></p><p>허위 맛집 리뷰 대행 1건당 최대 · 머니투데이 2025</p></div>
     </div>
     <div class="rw a" style="--d:.65">
-      <div class="tg t4"><b>단절</b><span>그 노포를<br>찾을 길이 없다</span></div>
-      <div class="cell"><p class="v k"><i>✕</i>업력으로 못 찾는다</p><p>지도 앱은 리뷰 많은 순, 업력 검색 없음</p></div>
-      <div class="cell"><p class="v k"><i>✕</i>대전 큐레이션이 없다</p><p>노포 큐레이션은 서울·부산 중심</p></div>
-      <div class="cell"><p class="v k"><i>✕</i>진짜 후기가 광고에 묻힌다</p><p>SNS 뒷광고 적발 5년간 10만 8,709건 (전 업종) · 인스타·블로그에 집중</p></div>
+      <div class="tg t3"><b>노포</b><span>진짜 노포는<br>검색에 묻힌다</span></div>
+      <div class="cell"><p class="v g">488<em>곳</em></p><p>30년+ 지금 영업 중 · 원도심 247곳 · 팀 공공데이터 분석</p></div>
+      <div class="cell"><p class="v k"><i>✕</i>업력으로 못 찾는다</p><p>지도 앱은 리뷰 많은 순, 업력 검색 없음 · 리뷰 적은 노포는 안 보인다</p></div>
+      <div class="cell q">“SNS에 뜬 노포엔 2030, 바로 옆 노포엔 중장년층뿐”<small>Z시세 2025 · 기자 관찰</small></div>
     </div>
   </div>
-  <p class="end a" style="--d:.8"><em>“성심당 말고 어디 가지?”</em>에 답해 줄 방법이 없다</p>
-  <p class="why a" style="--d:.9"><b>왜 노포인가</b> · ‘노포 맛집’ 검색 2021→2026 약 2.9배 (Google Trends, 전국) · 2030이 ‘진짜’를 찾아 노포로 (근본이즘) · 2025 관광 트렌드 키워드 ‘미식여행·로컬리즘’</p>
-  <div class="ft"><span>출처: 한국관광데이터랩 (중도일보 · 스트레이트뉴스) · 컨슈머인사이트 · 스타뉴스 · 공정위 (SBS Biz) · 중구 인증 20년+ 기준</span></div>
+  <p class="end a" style="--d:.8"><em>‘노포’로 검색하면</em> 가짜가 섞이고, 진짜는 묻힌다</p>
+  <p class="why a" style="--d:.9"><b>확인 중</b> · 검색 결과에 진짜 노포가 얼마나 섞여 나오는지는 직접 조사 예정 (지도 앱 ‘대전 노포’ 상위 20~30곳 ↔ 팀 DB 488곳 대조) · 맛집 불신 조사는 2017년 자료</p>
+  <div class="ft"><span>출처: 네이버 데이터랩 (팀 직접 조회) · 경향신문 · PLOS ONE · 엠브레인 (헤럴드경제) · 머니투데이 · 머니S [Z시세] · MIXMAX</span></div>
 </section>
 
-<!-- 04 Ⅰ 소비자 문제 + 노포 문제 (기획안 ② 사용자·문제) · 노출 격차는 Claude 추가 -->
+<!-- 04 Ⅰ 소비자 문제 + 노포 문제 (기획안 ② 사용자·문제) · 탐방 여정 기준 (소비자문제_논리.md 4장) · 묶기 → 기록으로 교체 (12/9) · 불편 근거 일부는 Claude가 찾은 자료 -->
 <section class="slide s-pb" data-cat="0" data-item="② 사용자·문제" data-claude>
-  <h2 class="h1 ttl a">소비자는 찾기 어렵고, <em>노포는 발견되기 어렵다</em></h2>
+  <h2 class="h1 ttl a">소비자는 진짜를 못 찾고, <em>진짜 노포는 보이지 않는다</em></h2>
   <span class="pg">04</span>
   <div class="grid">
-    <div class="cd a" style="--d:.15"><p class="no">01</p><p class="h2">찾기 어렵다</p><p class="body">지도 앱은 리뷰 많은 순이라 업력(몇 년 된 가게인지)으로 찾을 수 없고, 노포 후기는 일반 후기에 묻힌다. 노포 큐레이션은 서울·부산 중심이다.</p><p class="q">“대전은 성심당밖에 모르겠어요”</p><small>인터뷰로 확인 예정</small></div>
-    <div class="cd a" style="--d:.25"><p class="no">02</p><p class="h2">고르기 어렵다</p><p class="body">“기차 시간까지 2시간, 친구랑, 국물”처럼 <b>지금 내 상황</b>으로는 골라 주지 않는다. 검색어를 바꿔 가며 직접 비교해야 한다.</p><p class="q">“검색어를 뭐라고 쳐야 할지 모르겠어요”</p><small>인터뷰로 확인 예정 · AI 추천이 필요한 이유</small></div>
-    <div class="cd a" style="--d:.35"><p class="no">03</p><p class="h2">믿기 어렵다</p><p class="body">노포 리스트는 쓴 시점에서 멈춘다. 서울 노포 50곳 리스트도 정리하는 사이 2곳이 폐업했다. SNS 후기는 광고인지 알기 어렵다.</p><p class="q">“찾아갔더니 문을 닫았더라고요”</p><small>GQ Korea 2022.04 · 공정위 (SBS Biz)</small></div>
-    <div class="cd a" style="--d:.45"><p class="no">04</p><p class="h2">묶기 어렵다</p><p class="body">성심당에 들른 뒤 몇 시간 안에 여러 곳을 들르려면 가게를 하나씩 검색해서 순서를 직접 짜야 한다.</p><p class="q">“어디를 어떤 순서로 가야 할지 모르겠어요”</p><small>인터뷰로 확인 예정</small></div>
+    <div class="cd a" style="--d:.15"><p class="no">01</p><p class="h2">찾기 어렵다</p><p class="body"><b>‘노포’로 검색하면 진짜 노포가 아닌 가게가 섞여 나온다.</b> 지도 앱은 리뷰 많은 순이고 업력으로 찾을 수 없어, 리뷰 적은 진짜 노포는 안 보인다.</p><p class="q">“노포로 검색했는데 생긴 지 얼마 안 된 집이네”</p><small>섞이는 비율은 직접 조사 예정 · 지도 앱 기능은 팀 확인</small></div>
+    <div class="cd a" style="--d:.25"><p class="no">02</p><p class="h2">고르기 어렵다</p><p class="body">“동구 · 40년 넘은 · 국수 · 안 가 본 집”처럼 <b>조건을 합쳐서 찾을 방법이 없다.</b> 검색어를 바꿔 가며 직접 비교해야 한다.</p><p class="q">“유명한 데는 다 가 봤는데, 다음엔 어디 가지?”</p><small>인터뷰로 확인 예정 · AI 추천이 필요한 이유</small></div>
+    <div class="cd a" style="--d:.35"><p class="no">03</p><p class="h2">믿기 어렵다</p><p class="body">오래돼 보이게 꾸민 <b>‘노포 감성’ 가게와 구분이 안 되고</b>, 리뷰엔 광고가 섞인다. 리스트는 쓴 시점에 멈춰, 가 보면 폐업인 곳도 있다.</p><p class="q">“블로그 보고 갔더니 문 닫았더라”</p><small>Z시세 2025 · 엠브레인 2017 · GQ Korea 2022.04</small></div>
+    <div class="cd a" style="--d:.45"><p class="no">04</p><p class="h2">기록이 흩어진다</p><p class="body">다녀온 기록이 인스타 · 메모 · 지도 앱에 흩어진다. 몇 곳을 다녔는지, 어느 동네 · 메뉴가 비었는지 안 보여 <b>다음 갈 곳을 다시 찾아야 한다.</b></p><p class="q">“다녀온 곳이 모여서 보였으면”</p><small>인터뷰로 확인 예정</small></div>
   </div>
   <div class="side a" style="--d:.55">
-    <p class="hd">노포의 문제<small>함께 풀어야 할 상생의 출발점</small></p>
-    <div class="it"><p class="h2">발길이 몇 곳에 쏠린다</p><p>원도심을 찾는 사람은 늘었지만, 중구 음식 내비 검색 <b>TOP3 중 2곳이 성심당</b>. 동네 노포까지 발길이 이어지지 않는다.</p><small>중구청 분석 · 한국관광데이터랩</small></div>
-    <div class="it"><p class="h2">오래돼도 검색에 묻힌다</p><p>오래 영업했어도 리뷰·SNS가 적으면 검색 결과에 잘 나오지 않는다. 2030이 찾는 노포도 대부분 <b>SNS에서 이미 유명한 곳</b>이라는 지적이 있다.</p><small>머니S [Z시세] 2025.03.25 · 리뷰 수 분포는 확인 예정</small></div>
+    <p class="hd">노포의 문제<small>같은 문제의 양면 · 노포 활성화의 출발점</small></p>
+    <div class="it"><p class="h2">진짜 노포는 검색에 묻힌다</p><p>오래 영업했어도 리뷰·SNS가 적으면 검색 결과에 잘 나오지 않는다. 2030이 찾는 노포도 대부분 <b>SNS에서 이미 유명한 곳</b>이라는 지적이 있다.</p><small>머니S [Z시세] 2025.03.25 · 리뷰 수 분포는 확인 예정</small></div>
+    <div class="it"><p class="h2">관심이 몇 곳에만 간다</p><p>노포를 찾는 사람은 늘었는데, SNS에 뜬 노포엔 2030이 몰리고 <b>바로 옆 노포엔 중장년층뿐</b>이었다. 중구청도 노포맛집 20곳을 직접 인증하며 발굴에 나섰다.</p><small>Z시세 2025 (기자 관찰) · 쿠키뉴스 2026.07.13</small></div>
   </div>
   <p class="link a" style="--d:.7">→ 이 어려움을 <em>가장 크게 겪는 손님</em>은?</p>
-  <div class="ft"><span>오늘의 노포 · 기획안 · 소비자 문제는 12/9~10 인터뷰로 확인</span><span>PROBLEM</span></div>
+  <div class="ft"><span>오늘의 노포 · 기획안 · 소비자 문제는 인터뷰로 확인 (탐방형 기준) · 코스 짜기는 문제 정의에서 빼고 기능으로만 (12/9)</span><span>PROBLEM</span></div>
 </section>
 
-<!-- 05 Ⅰ 두 손님 · 앞 장의 어려움을 바탕으로 정의 (기획안 ② 사용자·문제) -->
-<section class="slide s-persona" data-cat="0" data-item="② 사용자·문제">
-  <h2 class="h1 ttl a">이 어려움을 가장 크게 겪는 두 손님</h2>
+<!-- 05 Ⅰ 탐방형 한 사람 (기획안 ② 사용자·문제) · 12/9 탐방형으로 결정 · 상황·행동은 Claude 초안 (소비자문제_논리.md 3·5장), 인터뷰 후 수정 -->
+<section class="slide s-persona" data-cat="0" data-item="② 사용자·문제" data-claude>
+  <h2 class="h1 ttl a">이 어려움을 가장 크게 겪는 손님, <em>탐방형 노포 러버</em></h2>
   <span class="pg">05</span>
   <div class="tickets">
     <div class="ticket a" style="--d:.15">
-      <div class="hd"><div><span>🏠 대전 주민 · 중구 방문객의 60.9%</span><b>일상 속 힐링을 찾는 대전 노포 러버</b></div><span class="stk y sm" style="--d:.5">발견 · 저장</span></div>
+      <div class="hd"><div><span>🏠 대전 주민 · 탐방형</span><b>주말마다 노포를 찾아다니는 노포 러버</b></div><span class="stk y sm" style="--d:.5">탐방 · 기록</span></div>
       <dl>
         <dt>손님</dt><dd>이도윤 (가상) · 29세 · 대전 서구 거주 직장인</dd>
-        <dt>상황</dt><dd>퇴근 후나 주말, 오래된 가게에서 먹는 밥 한 끼가 일상의 쉼이다</dd>
-        <dt>원하는 것</dt><dd>아직 안 가 본 동네 노포를 새로 발견하고, 좋았던 집은 <b>저장해 두고 또 가기</b></dd>
-        <dt>불편</dt><dd>아는 노포는 다 가 봤는데, 새 노포는 리뷰 많은 곳에 묻혀 안 보인다. 좋았던 집을 모아 둘 곳도 없다</dd>
-        <dt>이렇게 쓴다</dt><dd><b>“퇴근길에 혼자 조용히 국수 한 그릇”</b> → 보기 고르기 → 노포 3곳 → 저장 · 비슷한 노포 · 도감 카드</dd>
-        <dt>겪는 어려움</dt><dd><span class="pb">01 찾기</span><span class="pb">02 고르기</span></dd>
+        <dt>왜 노포인가</dt><dd>오래 버틴 집은 맛이 검증됐다고 믿는다. <b>광고 리뷰보다 세월을 믿는다</b></dd>
+        <dt>지금 상태</dt><dd>SNS에 뜬 대전 노포는 웬만큼 가 봤다. 이제 <b>아직 안 알려진 집</b>을 찾고 싶다</dd>
+        <dt>원하는 것</dt><dd>진짜 오래된 집 · 안 가 본 집 · 문 열린 집 · 다녀온 곳이 쌓여 보이는 것</dd>
+        <dt>하는 말</dt><dd>“‘노포’로 검색했는데 생긴 지 얼마 안 된 집이네”</dd>
+        <dt>겪는 어려움</dt><dd><span class="pb">01 찾기</span><span class="pb">02 고르기</span><span class="pb">03 믿기</span><span class="pb">04 기록</span></dd>
       </dl>
     </div>
     <div class="ticket b a" style="--d:.3">
-      <div class="hd"><div><span>🧳 대전 여행객 · 39.1% (서울·경기 11.4% · 충청권 8.6% · 기타)</span><b>찐 로컬 노포가 궁금한 여행 노포 러버</b></div><span class="stk y sm" style="--d:.65">로컬 · 코스</span></div>
+      <div class="hd"><div><span>여행객 · 힐링형이 아니라</span><b>왜 이 한 사람인가</b></div><span class="stk y sm" style="--d:.65">계속 쓴다</span></div>
       <dl>
-        <dt>손님</dt><dd>김서연 (가상) · 27세 · 서울 거주 · 주말 대전 여행</dd>
-        <dt>상황</dt><dd>성심당 빵 사러 대전에 왔다. 여행 가면 동네 노포부터 찾는다</dd>
-        <dt>원하는 것</dt><dd>빵 다음엔 <b>대전 사람들이 오래 다닌 찐 로컬 노포</b>, 걸어서 잇는 동선</dd>
-        <dt>불편</dt><dd>검색하면 성심당만 나온다. 블로그 글은 오래돼 지금도 하는지 모르고, 동선은 직접 짜야 한다</dd>
-        <dt>이렇게 쓴다</dt><dd><b>“성심당 빵 샀어, 근처에 동네 사람들만 아는 오래된 국밥집”</b> → 보기 고르기 → 노포 3곳 → 도보 코스</dd>
-        <dt>겪는 어려움</dt><dd><span class="pb">01 찾기</span><span class="pb">03 믿기</span><span class="pb">04 묶기</span></dd>
+        <dt>탐방형</dt><dd>탐방할 때마다 (주 1회 안팎) <b>필요한 순간이 계속 돌아온다</b></dd>
+        <dt>여행객</dt><dd>서비스가 대전에 한정돼 있어, 한 번 쓰고 마는 여행객보다 계속 쓰는 주민이 맞다</dd>
+        <dt>힐링형</dt><dd>늘 가던 노포에서 쉬는 사람은 새 노포를 찾을 일이 적다 → 저장 · 비슷한 노포로 끌어올 보조 대상</dd>
+        <dt>탐방 고리</dt><dd>이번 주 어디 가지? → 안 가 본 곳 우선 추천 → 다녀와서 도감 카드 → <b>빈칸이 다음 노포를 알려 준다</b></dd>
+        <dt>고를 곳</dt><dd>원도심 247곳만 해도 매주 한 곳씩 4년 넘게 · 대전 전체 488곳</dd>
       </dl>
     </div>
   </div>
   <p class="link a" style="--d:.6">소비자가 노포를 쉽게 찾고 고르면, <em>노포도 손님을 만난다</em></p>
-  <p class="note a" style="--d:.5">앞 장의 네 가지 어려움을 바탕으로 정의한 가상 인물 · 소비자 인터뷰 후 수정 · 방문객 비중: 중구청 분석, 한국관광데이터랩 (2024.02–2025.01)</p>
+  <p class="note a" style="--d:.5">앞 장의 어려움을 바탕으로 정의한 가상 인물 · 상황 · 행동은 초안이라 소비자 인터뷰 후 수정 · 코스 짜기는 여러 곳을 도는 여행객의 니즈라 기능으로만 남김</p>
   <div class="ft"><span>오늘의 노포 · 기획안</span><span>PERSONA</span></div>
 </section>
 
-<!-- 06 Ⅱ 서비스 한 줄 소개 (표지 개요 문장) -->
+<!-- 06 Ⅱ 서비스 한 줄 소개 (소비자문제_논리.md 0장 "서비스 한 줄", 12/10) -->
 <section class="slide s-intro" data-cat="1">
   <span class="pg" style="color:#fff">06</span>
   <p class="kick write" style="--d:.1">그래서, 우리가 만드는 것은</p>
   <div class="bd swing" style="--d:.2">
     <p class="nm">오늘의 노포</p>
-    <p class="say"><em>AI와 채팅</em>으로 주고받으면<br><em class="b">내 취향에 맞는 노포</em>를 찾아주는 서비스</p>
+    <p class="say"><em>광고가 아니라 데이터</em>로<br><em class="b">진짜 노포만</em> 골라 알려 주는 서비스</p>
   </div>
   <div class="steps a" style="--d:.8">
-    <span class="stk y" style="--d:.9">한 문장으로 상황을 말하고</span><b>→</b>
-    <span class="stk y" style="--d:1">보기 몇 개만 고르면</span><b>→</b>
+    <span class="stk y" style="--d:.9">인허가 30년+ 노포만 골라 두고</span><b>→</b>
+    <span class="stk y" style="--d:1">조건을 말하고 보기를 고르면</span><b>→</b>
     <span class="stk y" style="--d:1.1">노포 3곳과 추천 이유</span>
   </div>
   <div class="ft"><span>오늘의 노포 · 기획안</span><span>OUR SERVICE</span></div>
 </section>
 
-<!-- 07 Ⅱ 해결 목표 (기획안 ③ 해결 목표) · 노출 격차 행은 Claude 추가 -->
+<!-- 07 Ⅱ 해결 목표 (기획안 ③ 해결 목표) · 소비자문제_논리.md 4장 "푸는 방법" 기준 · 노포 활성화 행은 Claude 추가 후 논리 문서로 이어짐 -->
 <section class="slide s-goal" data-cat="1" data-item="③ 해결 목표" data-claude>
   <h2 class="h1 ttl a">그래서, 이 두 가지를 해결합니다</h2>
   <span class="pg">07</span>
   <div class="col l a" style="--d:.15">
-    <p class="hd">① 소비자에게, 나에게 맞는 노포를<small>찾기 · 고르기 · 믿기 · 묶기를 한 번에</small></p>
-    <div class="row"><p class="pb">01 찾기<small>업력 검색 없음</small></p><span class="ar">→</span><div class="g"><b>업력으로 빠짐없이 찾는다</b><p>인허가 데이터 전수 탐색 · 30년 이상 · 지금 영업 중인 대전 노포</p></div></div>
-    <div class="row"><p class="pb">02 고르기<small>상황 맞춤 없음</small></p><span class="ar">→</span><div class="g"><b>한 문장 + 객관식으로 고른다</b><p>상황을 말하고 보기 몇 개만 고르면 노포 3곳과 추천 이유</p></div></div>
-    <div class="row"><p class="pb">03 믿기<small>리스트가 낡음</small></p><span class="ar">→</span><div class="g"><b>검수된 곳만 보여 준다</b><p>영업상태 · 과거 상호 대조 · 백년가게 대조 · 사람 검수</p></div></div>
-    <div class="row"><p class="pb">04 묶기<small>동선 직접 짬</small></p><span class="ar">→</span><div class="g"><b>고른 노포로 코스를 짜 준다</b><p>주변 볼거리와 다른 노포를 묶은 도보 코스 · 예상 시간 · 지도</p></div></div>
+    <p class="hd">① 소비자에게, 믿을 수 있는 노포 목록을<small>찾기 · 고르기 · 믿기 · 기록을 한 번에</small></p>
+    <div class="row"><p class="pb">01 찾기<small>가짜가 섞임</small></p><span class="ar">→</span><div class="g"><b>진짜 노포만 골라 보여 준다</b><p>인허가 공공데이터로 30년+ 488곳만 · 리뷰 수가 아니라 업력으로</p></div></div>
+    <div class="row"><p class="pb">02 고르기<small>조건 합칠 수 없음</small></p><span class="ar">→</span><div class="g"><b>한 문장 + 객관식으로 고른다</b><p>조건에 맞는 노포 3곳과 추천 이유 · 도감과 이어 안 가 본 곳 우선</p></div></div>
+    <div class="row"><p class="pb">03 믿기<small>감성 가게 · 폐업</small></p><span class="ar">→</span><div class="g"><b>“○○년째” 업력과 영업 중만</b><p>과거 상호 대조 · 백년가게 대조 · 사람 검수 · 영업상태 ‘정상’만</p></div></div>
+    <div class="row"><p class="pb">04 기록<small>흩어진 기록</small></p><span class="ar">→</span><div class="g"><b>노포 도감에 모은다</b><p>다녀온 노포가 카드로 쌓이고, 빈칸이 다음 노포를 알려 준다</p></div></div>
   </div>
   <div class="col r a" style="--d:.3">
-    <p class="hd">② 노포와 함께, 상생<small>몰린 발길을 동네 노포로 잇는다</small></p>
-    <div class="row"><p class="pb">쏠림<small>TOP3 중 2곳</small></p><span class="ar">→</span><div class="g"><b>원도심 전체로 퍼뜨린다</b><p>성심당 근처에서 걸어갈 노포와 코스를 추천</p></div></div>
-    <div class="row"><p class="pb">노출 격차<small>리뷰 적으면 묻힘</small></p><span class="ar">→</span><div class="g"><b>리뷰가 적어도 발견되게</b><p>리뷰 수가 아니라 업력과 내 상황으로 추천</p></div></div>
+    <p class="hd">② 노포에게, 손님을 잇는다<small>같은 문제의 양면 · 노포 활성화</small></p>
+    <div class="row"><p class="pb">묻힘<small>리뷰가 적음</small></p><span class="ar">→</span><div class="g"><b>리뷰가 적어도 발견되게</b><p>리뷰 수가 아니라 업력으로 보여 준다</p></div></div>
+    <div class="row"><p class="pb">쏠림<small>SNS에 뜬 몇 곳</small></p><span class="ar">→</span><div class="g"><b>안 알려진 노포로 잇는다</b><p>안 가 본 곳 우선 추천 · 도감 빈칸이 다음 방문을 만든다</p></div></div>
     <div class="row"><p class="pb">기록<small>사라지는 노포</small></p><span class="ar">→</span><div class="g"><b>도감에 남긴다</b><p>모은 노포가 사라지면 카드가 한정판으로 바뀐다</p></div></div>
   </div>
   <div class="scope a" style="--d:.5">
     <span class="stk sm ink" style="--d:.6">1차 범위</span><span class="stk sm y" style="--d:.65">대전 원도심 (중구·동구)</span><span class="hand" style="font-size:26px">→</span><span class="stk sm y" style="--d:.7">대전 5개 구</span><span class="hand" style="font-size:26px">→</span><span class="stk sm y" style="--d:.75">충청</span>
-    <p>무료 공공데이터 · 무료 API 범위에서 · AI 설명에는 데이터에 있는 사실만</p>
+    <p>무료 공공데이터 · 무료 API 범위에서 · 광고가 아니라 실제 노포 데이터로 · AI 설명에는 데이터에 있는 사실만</p>
   </div>
-  <div class="ft"><span>오늘의 노포 · 기획안</span><span>GOAL</span></div>
+  <div class="ft"><span>오늘의 노포 · 기획안 · 코스 짜기는 문제 정의에서 빼고 기능으로 남김 (12/9)</span><span>GOAL</span></div>
 </section>
 
 <!-- 08 Ⅲ 이렇게 씁니다 + AI·프로그램·사람의 역할 (기획안 ⑤ 역할·기능 · ⑥ 이용 흐름) · 옛 8쪽 왜 AI, 10쪽 역할을 합침 -->
@@ -638,13 +655,13 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
   <span class="pg">08</span>
   <div class="phone a" style="--d:.1"><div class="screen">
     <p class="bar">오늘의 노포</p>
-    <p class="me">나 오늘 5시 반에 대전역 도착하는데 그 근처에 찐노포 감성 국물 있는 집 추천해 줘</p>
-    <div class="bot"><b>어떤 국물이 좋아?</b><span class="opt on">(1) 육류가 들어간 탕</span><span class="opt">(2) 해물이 들어간 탕</span><span class="opt">(3) 그 외 (직접 입력)</span></div>
-    <div class="bot"><b>누구랑 가?</b> → <span style="color:var(--red);font-weight:700">(2) 친구나 연인</span></div>
+    <p class="me">이번 주말에 동구에서 40년 넘은 국숫집 중에 내가 안 가 본 데 추천해 줘</p>
+    <div class="bot"><b>어떤 국수가 좋아?</b><span class="opt on">(1) 뜨끈한 칼국수</span><span class="opt">(2) 시원한 냉면 · 밀면</span><span class="opt">(3) 그 외 (직접 입력)</span></div>
+    <div class="bot"><b>누구랑 가?</b> → <span style="color:var(--red);font-weight:700">(1) 혼자</span></div>
     <div class="res">
-      <div class="r"><i>1</i><div><b>○○국밥</b><small>동구 · 42년째 · 대전역에서 약 400m</small><span class="why">역에서 가깝고 42년째 국밥을 끓여 온 집이야</span></div></div>
-      <div class="r"><i>2</i><div><b>△△설렁탕</b><small>동구 · 35년째 · 약 700m</small></div></div>
-      <div class="r"><i>3</i><div><b>□□해장국</b><small>중구 · 31년째 · 약 1.1km</small></div></div>
+      <div class="r"><i>1</i><div><b>○○칼국수</b><small>동구 · 52년째 · 안 가 본 곳</small><span class="why">52년째 같은 자리에서 칼국수를 끓여 온 집이야</span></div></div>
+      <div class="r"><i>2</i><div><b>△△국수</b><small>동구 · 44년째 · 안 가 본 곳</small></div></div>
+      <div class="r"><i>3</i><div><b>□□손칼국수</b><small>동구 · 41년째 · 안 가 본 곳</small></div></div>
       <div class="btns"><span>코스 짜기</span><span class="l">저장</span></div>
     </div>
   </div></div>
@@ -653,7 +670,7 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
     <div class="tr th"><span>단계 · 사용자</span><span>서비스가 하는 일 (<span class="who ai">AI</span><span class="who">프로그램</span>)</span><span>사람이 확인</span><span>화면</span></div>
     <div class="tr"><span class="s"><i>1</i>상황 말하기<small>지역 · 시간 · 먹고 싶은 것을 자유롭게</small></span><span class="o"><span class="who ai">AI</span>첫 문장에서 지역 · 시간 · 음식 · 분위기를 뽑는다<br><span class="who ai">AI</span>관계없는 질문은 정중히 거절</span><span class="o h">질문 틀 · 거절 문구를 정하고 엉뚱한 질문으로 시험</span><span class="o">캐릭터의 대답 + 첫 객관식 질문</span></div>
     <div class="tr"><span class="s"><i>2</i>객관식 고르기<small>보기 중 선택, 없으면 “그 외”</small></span><span class="o"><span class="who ai">AI</span>이미 말한 조건은 건너뛰고, 빠진 조건만 보기로 묻는다</span><span class="o h">보기가 자연스러운가, 고른 답에 맞는 노포가 있나</span><span class="o">다음 객관식 질문</span></div>
-    <div class="tr"><span class="s"><i>3</i>노포 추천<small>결과를 본다</small></span><span class="o"><span class="who">프로그램</span>태그 일치 · 거리 · 업력으로 순위<br><span class="who ai">AI</span>내 조건과 이은 추천 이유 (DB에 있는 사실만)</span><span class="o h">진짜 노포인가 · 지금 영업 중인가 · 설명이 사실인가</span><span class="o"><b>노포 3곳</b> · 추천 이유 · 지도</span></div>
+    <div class="tr"><span class="s"><i>3</i>노포 추천<small>결과를 본다</small></span><span class="o"><span class="who">프로그램</span>태그 · 업력 · 거리 · 안 가 본 곳 우선 순위<br><span class="who ai">AI</span>내 조건과 이은 추천 이유 (DB에 있는 사실만)</span><span class="o h">진짜 노포인가 · 지금 영업 중인가 · 설명이 사실인가</span><span class="o"><b>노포 3곳</b> · 추천 이유 · 지도</span></div>
     <div class="tr"><span class="s"><i>4</i>코스 짜기<small>노포 하나 고르고 “코스 짜기”</small></span><span class="o"><span class="who">프로그램</span>가까운 볼거리 · 노포 순서<br><span class="who ai">AI</span>왜 이 순서로 도는지 코스 설명</span><span class="o h">볼거리 정리 (TourAPI + 원도심 골목) · 대표 코스는 직접 걷기</span><span class="o"><b>도보 코스</b> · 예상 시간 · 지도</span></div>
     <div class="tr"><span class="s"><i>5</i>저장하기<small>저장 버튼</small></span><span class="o"><span class="who">프로그램</span>태그가 겹치는 노포를 찾는다<br><span class="who ai">AI</span>태그 초안은 공개 전에 미리</span><span class="o h">태그 · 대표 메뉴가 맞는가</span><span class="o">찜 목록 + <b>비슷한 노포</b></span></div>
     <div class="tr"><span class="s"><i>6</i>도감 채우기<small>간판 · 메뉴 사진 올리기</small></span><span class="o"><span class="who">프로그램</span>프레임을 씌우고 업력으로 등급</span><span class="o h">사라진 노포는 폐업 확인 후 한정판으로</span><span class="o"><b>노포 카드</b> · 동네별 · 메뉴별 도감</span></div>
@@ -722,8 +739,8 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
   </div>
   <div class="why">
     <p class="lb a" style="--d:.4">우리를 쓰는<br>이유 세 가지</p>
-    <div class="a" style="--d:.45"><b><span>1</span>취향·상황에 맞는 추천</b>검색어 대신 상황을 말하고, 보기만 고르면 된다</div>
-    <div class="a" style="--d:.5"><b><span>2</span>노포 이야기만 모아 보기</b>저장한 노포와 비슷한 노포, 노포 후기만 (v1)</div>
+    <div class="a" style="--d:.45"><b><span>1</span>진짜 노포만</b>광고 · 리뷰 수가 아니라 인허가 30년+ 데이터와 검수로 고른다</div>
+    <div class="a" style="--d:.5"><b><span>2</span>내 조건으로 고르기</b>한 문장 + 보기로 조건을 합치고, 안 가 본 곳부터</div>
     <div class="a" style="--d:.55"><b><span>3</span>모으는 재미</b>다녀온 노포가 카드로 쌓이고, 빈칸이 다음 노포를 알려 준다</div>
   </div>
   <div class="ft"><span>오늘의 노포 · 경쟁 앱 정보는 App Store 소개 문구 기준 · ‘확인 필요’는 직접 사용 후 수정</span><span>WHY US</span></div>
@@ -735,9 +752,9 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
   <span class="pg">11</span>
   <div class="tbl">
     <div class="row th a" style="--d:.1"><span>대상</span><span>기대효과</span><span>확인 방법</span><span>성공 기준 (팀 확정)</span></div>
-    <div class="row a" style="--d:.18"><p class="who2">🏠 지역 주민<small>발견</small></p><p class="e">늘 가던 곳 대신, 우리 동네 노포를 새로 발견한다</p><p class="m"><b>H2</b>설문 “추천받은 노포 중 처음 알게 된 곳은 몇 곳?”</p><p class="c">과반이 1곳 이상</p></div>
+    <div class="row a" style="--d:.18"><p class="who2">🏠 탐방형 주민<small>발견</small></p><p class="e">안 가 본 진짜 노포를 새로 발견한다</p><p class="m"><b>H2</b>설문 “추천받은 노포 중 처음 알게 된 곳은 몇 곳?”</p><p class="c">과반이 1곳 이상</p></div>
     <div class="row a" style="--d:.26"><p class="who2">🧳 여행객<small>편의</small></p><p class="e">검색·비교 시간을 줄이고, 짧은 일정에 갈 곳을 정한다</p><p class="m"><b>H3</b>설문 “평소 찾던 방법(네이버·카카오맵)과 비교하면?”</p><p class="c">‘오늘의 노포가 더 편함’ 과반</p></div>
-    <div class="row a" style="--d:.34"><p class="who2">🏮 노포 · 원도심<small>상생</small></p><p class="e">성심당에 몰린 발길이 주변 노포로 이어진다</p><p class="m"><b>H4</b>설문 “추천받은 곳에 가 보고 싶나요?” (여행객)</p><p class="c">과반이 ‘예’</p></div>
+    <div class="row a" style="--d:.34"><p class="who2">🏮 노포<small>활성화</small></p><p class="e">리뷰가 적은 진짜 노포도 손님을 만난다</p><p class="m"><b>H4</b>설문 “추천받은 곳에 가 보고 싶나요?” (여행객)</p><p class="c">과반이 ‘예’</p></div>
     <div class="row a" style="--d:.42"><p class="who2">💬 전체<small>객관식 챗봇</small></p><p class="e">직접 쓰지 않고, 골라서 끝까지 쓴다</p><p class="m"><b>추가</b>“보기를 골라 답하는 방식, 편했나요?” + 사용 로그</p><p class="c">과반이 ‘편했다’ · 스스로 끝까지 쓴 사람 과반</p></div>
     <div class="row a" style="--d:.5"><p class="who2">📊 데이터<small>신뢰</small></p><p class="e">믿을 수 있는 노포만 추천한다</p><p class="m"><b>H1</b>백년가게 48곳 대비 재현율 · 확정 488곳 표본 검수로 정밀도</p><p class="c">목표치 팀 합의 예정</p></div>
   </div>
@@ -747,7 +764,7 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
     <div class="k a" style="--d:.7"><b>12/14–16</b><span>중간 발표 뒤 진행<br>12/17 제출 전 개선 반영</span></div>
     <div class="rule a" style="--d:.75"><b>진행 원칙</b> · 사용 중에는 말 걸지 않고 본인 상황대로 자유롭게 쓰게 한다 · 동료 모의 테스트는 판정에서 뺀다 · 인원이 적어 “경향”으로만 말한다 · 결과를 본 뒤 기준을 바꾸지 않고, 안 된 결과도 지우지 않는다</div>
   </div>
-  <div class="ft"><span>오늘의 노포 · H0 수요는 구글 트렌드로 1차 확인 · 이름 · 연락처는 수집하지 않음</span><span>VALIDATION</span></div>
+  <div class="ft"><span>오늘의 노포 · H0 수요는 네이버 데이터랩 ‘대전 노포’ 검색으로 확인 (2021→2025 2.8배) · 이름 · 연락처는 수집하지 않음</span><span>VALIDATION</span></div>
 </section>
 
 <!-- 12 Ⅴ 팀과 일정 (기획안 ⑧ 역할·일정) -->
@@ -782,7 +799,7 @@ body{font-family:"Pretendard Variable",Pretendard,-apple-system,sans-serif;color
 <!-- 13 마무리 · 네온 -->
 <section class="slide s-end">
   <div class="neonbox flicker" style="--d:.2"><span>영업중</span></div>
-  <p class="bye a" style="--d:1">나에게 맞는 노포, 골라 드립니다</p>
+  <p class="bye a" style="--d:1">진짜 노포만, 골라 드립니다</p>
   <p class="next a" style="--d:1.1">다음 버전 · <b>v1</b> 후기 커뮤니티 · <b>v2</b> 이동 수단별 코스 · AI 일러스트 카드</p>
   <p class="contact a" style="--d:1.2">오늘의 노포<br>LLM 아카데미 × CJ올리브네트웍스 · 대전 실전 AX프로젝트<br>team 01</p>
   <div class="ft"><span>오늘의 노포 · 기획안 (중간 발표)</span><span>THANK YOU</span></div>
