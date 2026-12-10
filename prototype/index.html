@@ -371,7 +371,57 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .msgs > *{flex:none}
 .chat-hero{min-height:96px}
 /* PC 시연: 폰을 400x860 기준으로 그리고 화면 높이에 맞춰 확대·축소 */
-@media (min-width:761px){.phone{width:400px;height:860px;zoom:var(--fit,1)}.panel{zoom:var(--pfit,1)}}
+@media (min-width:761px) and (max-width:999px){.phone{width:400px;height:860px;zoom:var(--fit,1)}.panel{zoom:var(--pfit,1)}}
+
+/* ── 넓은 화면(PC 시연): 폰 틀 없이 웹 화면으로 ── */
+.demo-btn{display:none}
+@media (min-width:1000px){
+ body{display:block;padding:0;background:var(--bg);height:100vh;overflow:hidden}
+ .phone{width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none;zoom:1;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr)}
+ .bar{grid-column:1;grid-row:1;padding:14px 28px;background:#fff}
+ .bar .logo{font-size:30px}
+ .bar .who{grid-column:3}
+ nav.tabs{grid-column:2;grid-row:1;display:flex;justify-content:center;gap:6px;border-radius:0;box-shadow:none;padding:0 12px;align-items:center}
+ nav.tabs button{flex-direction:row;font-size:15px;gap:6px;padding:8px 16px 8px 8px;border-radius:999px}
+ nav.tabs button.on{background:#E6ECFA}
+ nav.tabs svg{width:24px;height:24px;padding:0}
+ nav.tabs button.on svg{background:none}
+ .bar{border-bottom:1px solid #E6E1D6}
+ nav.tabs{border-bottom:1px solid #E6E1D6;z-index:4;padding-right:140px}
+ .phone>.bar .who{position:fixed;right:28px;top:18px;z-index:6}
+ .view{grid-column:1 / -1;grid-row:2;min-height:0}
+ /* 홈: 말풍선 왼쪽, 수달 가운데 크게 */
+ .h-stage{display:grid;grid-template-columns:minmax(0,440px) minmax(0,520px);justify-content:center;align-content:stretch;column-gap:20px;padding:20px 40px 0}
+ .h-bub{grid-column:1;grid-row:1;align-self:end;max-width:none;padding:22px 26px}
+ .h-bub .food{font-size:48px}
+ .h-bub p{font-size:17px}
+ .h-reply{grid-column:1;grid-row:2;align-self:start;justify-self:end;margin-top:14px}
+ .h-reply button{font-size:24px;padding:18px 26px}
+ .h-otter{grid-column:2;grid-row:1 / 3;width:100%;max-width:none;height:100%;margin:0;align-self:end}
+ .h-shadow{width:340px;left:calc(50% + 240px)}
+ .h-neon{right:60px;top:60px}.h-neon span{font-size:26px}
+ button.h-top{margin:18px 0 0 40px}
+ .h-board{left:5vw;zoom:1.5}
+ /* 챗봇: 가운데 넓은 칼럼 */
+ #v-chat.on{align-items:center}
+ #v-chat .msgs,#v-chat .inp{width:min(1000px,100%)}
+ #v-chat .msgs{padding:24px 20px}
+ .bb{font-size:16px}
+ .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ /* 지도: 왼쪽 큰 지도, 오른쪽 목록 */
+ #v-map.on{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:20px;padding:0 28px 20px;overflow:hidden}
+ #v-map .fil,#v-map .fnote{grid-column:1 / -1;padding-left:0}
+ #v-map .lmap{grid-column:1;grid-row:4;height:auto;margin:12px 0 0}
+ #v-map .minfo{grid-column:1;grid-row:5}
+ #v-map .mlist{grid-column:2;grid-row:4 / 6;margin:12px 0 0;overflow-y:auto}
+ /* 마실·단골: 가운데 정렬 */
+ #v-course>*,#v-book>*{max-width:900px;margin-left:auto;margin-right:auto}
+ /* 시연 메뉴: 왼쪽 아래 버튼으로 여닫기 */
+ .panel{display:block!important;position:fixed;left:0;top:0;bottom:0;width:330px;zoom:1;background:#151515;padding:24px 22px;overflow-y:auto;z-index:50;transform:translateX(-100%);transition:transform .25s;box-shadow:10px 0 40px rgba(0,0,0,.3)}
+ body.demo .panel{transform:none}
+ .demo-btn{display:block;position:fixed;left:16px;bottom:16px;z-index:60;background:#151515;color:#F3C21B;font-weight:800;font-size:13px;border-radius:999px;padding:9px 14px;box-shadow:var(--sh2)}
+ body.demo .demo-btn{left:346px}
+}
 </style>
 </head>
 <body>
@@ -409,6 +459,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
   <p class="note"><b>실제 데이터</b> 대전 노포 434곳 (12/10 DB), 착한가격업소 35, 모범음식점 34, 성심당·볼파크·대전역 도보 시간<br><b>흉내 낸 부분</b> AI ①·②와 코스 AI는 규칙으로 대신함. 코스의 카페·놀거리, 로그인은 시연용</p>
 </aside>
 
+<button class="demo-btn" id="demoBtn" type="button">시연 메뉴</button>
 <div class="phone">
   <header class="bar"><span class="logo">오늘의 노포</span><span class="sub">대전 30년 넘은<br>노포만 추천</span><span class="who" id="who">로그인 전</span></header>
 
@@ -1076,8 +1127,9 @@ $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.p
 document.querySelectorAll('.sc button').forEach(b=>b.onclick=()=>{go('chat');startChat('obj');S.queued=b.dataset.s;});
 $('#reset').onclick=()=>{user=null;saved=[];visited=[];savedCourses=[];persist();S=null;go('home');};
 
-function fitStage(){const h=innerHeight-32,w=innerWidth;let f=Math.min(1.3,h/860);const room=w-60-(w>1100?330:0);f=Math.min(f,room/400);document.documentElement.style.setProperty('--fit',Math.max(.6,f).toFixed(3));document.documentElement.style.setProperty('--pfit',Math.min(1.2,Math.max(.75,h/900)).toFixed(3));document.querySelector('.panel').style.display=w>1100?'':'none';lmap&&setTimeout(()=>lmap.invalidateSize(),50);}
+function fitStage(){const h=innerHeight-32,w=innerWidth;if(w>=1000){document.querySelector('.panel').style.display='';lmap&&setTimeout(()=>lmap.invalidateSize(),50);return;}let f=Math.min(1.3,h/860);const room=w-60-(w>1100?330:0);f=Math.min(f,room/400);document.documentElement.style.setProperty('--fit',Math.max(.6,f).toFixed(3));document.documentElement.style.setProperty('--pfit',Math.min(1.2,Math.max(.75,h/900)).toFixed(3));document.querySelector('.panel').style.display=w>1100?'':'none';lmap&&setTimeout(()=>lmap.invalidateSize(),50);}
 addEventListener('resize',fitStage);fitStage();
+$('#demoBtn').onclick=()=>document.body.classList.toggle('demo');
 persist();drawChars();drawHome();loadWx();
 }
 </script>
