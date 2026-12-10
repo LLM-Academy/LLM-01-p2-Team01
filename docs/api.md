@@ -1,47 +1,130 @@
-# API 명세 (초안 v0)
+# API 명세 (v1 초안)
 
 프론트와 백엔드는 이 문서대로만 구현한다. 바꿀 땐 이 문서부터 PR로 고친다.
 모든 경로는 `/api` 로 시작한다. 응답은 JSON. 로그인은 쿠키 세션.
+
+**이 문서에는 주고받는 칸 이름과 모양만 적는다.** 어떤 순서로 고르는지 같은 규칙은 `docs/통합_기획서.md`를 따르고, 해당 장만 적어 둔다. 규칙이 바뀌면 기획서만 고치고, 칸이 생기거나 이름이 바뀔 때만 이 문서를 고친다.
 
 ## 상태
 `GET /api/health` → `{"status": "ok", "db": "ok"}` ✅ 구현됨
 
 ## 노포 (규칙 기반, AI 안 씀)
-`GET /api/nopo?district=중구&category=밥·국&tag=혼밥`
+
+### 노포 객체
 ```json
-[{ "id": 1, "name": "예시 국밥집", "category": "밥·국", "district": "중구",
-   "address": "대전 중구 예시로 1", "lat": 36.3255, "lng": 127.4213,
-   "license_year": 1985, "years": 41, "tier": "희귀", "tags": ["혼밥", "아침"] }]
+{ "id": 12, "name": "진로집", "category": "밥·국", "district": "중구", "dong": "대흥동",
+  "address": "대전 중구 ...", "lat": 36.3268, "lng": 127.4251,
+  "license_year": 1969, "years": 57, "tier": "전설",
+  "menu": "두부두루치기",
+  "tags": ["골목안", "뜨끈한국물"],
+  "is_baekyeon": false,
+  "good_price": { "menu": "두루치기 9,000원" },
+  "hygiene": "모범음식점",
+  "kakao_place_id": "12345678",
+  "walk_min": { "daejeon_station": 9, "sungsimdang": 4, "ballpark": 20 },
+  "open_hours": "11:30~22:00", "closed_days": null, "parking": "불가" }
 ```
-- `tier`: 30~40년 `일반`, 40~50년 `희귀`, 50년+ `전설`, 폐업 `한정판`
-- 목 데이터: `frontend/src/mocks/nopo.json`
 
-`GET /api/nopo/{id}` → 위 객체 1개 + `"similar": [노포 3개]`
+| 칸 | DB (`nopo`) | 값 |
+|---|---|---|
+| `category` | `category` | `밥·국` `고기` `면` `해산물` `중식` `주점` `분식` `제과` |
+| `years`, `license_year` | `license_date` | `years` = 올해 − 인허가 연도 |
+| `tier` | 계산 | `일반` `희귀` `전설` `한정판` (기준: 기획서 4-3 노포 도감) |
+| `menu` | `menu_keyword` | 없으면 `null` |
+| `tags` | `tag`, `nopo_tag` | 태그 이름 목록 |
+| `good_price` | `is_good_price`, `good_price_menu` | 착한가격업소면 `{ "menu": "메뉴와 가격" }`, 아니면 `null` |
+| `hygiene` | `is_model_restaurant`, `is_food_safe` | `"모범음식점"` `"안심식당"` `null` |
+| `kakao_place_id` | `kakao_place_id` | 없으면 `null` |
+| `walk_min` | `walk_min_*` | 분 |
+| `open_hours`, `closed_days`, `parking` | 같은 이름 | 없으면 `null` |
 
-## 추천 챗봇 (AI)
-사용자가 **대화형**(`chat`) 또는 **객관식**(`choice`)을 고른다. 두 방식 모두 후보 검색·순위는 규칙이 하고, AI는 말을 알아듣고 답하는 역할만 한다.
+목 데이터: `frontend/src/mocks/nopo.json` (위 모양으로 맞춘다)
 
+### 목록
+`GET /api/nopo?district=중구&dong=대흥동&category=밥·국&tag=해장&tag=골목안&near=daejeon_station&max_walk=15` → `[노포 객체]`
+
+- 모든 조건은 선택. 같은 조건을 여러 번 주면 모두 만족하는 곳만.
+- `near` = `daejeon_station` `sungsimdang` `ballpark`, `max_walk` = 분.
+
+### 한 곳
+`GET /api/nopo/{id}` → 노포 객체 + `"similar": [노포 3개]`
+
+## 추천 챗봇
+규칙: 기획서 **4-1 챗봇**, **5-1 입력 → 처리 → 결과**(추천 전·후, 다 넘겼을 때), **5-2 ④ 기준별 추천**과 예상 거리의 기준, **5-4 예외 상황**.
+
+서버는 대화를 저장하지 않는다. 응답의 `state`를 화면이 그대로 다음 요청에 돌려준다.
+
+### 요청
 `POST /api/chat`
 ```json
-// 요청 — 대화형: 지금까지의 대화를 매번 같이 보낸다
-{ "mode": "chat", "messages": [
-    { "role": "user", "content": "부모님이랑 중구에서 점심" },
-    { "role": "assistant", "content": "조용한 곳이 좋으세요, 활기찬 곳이 좋으세요?" },
-    { "role": "user", "content": "조용한 데" } ] }
-// 요청 — 객관식: 첫 상황 문장 + 지금까지 고른 보기
-{ "mode": "choice", "message": "부모님이랑 중구에서 점심", "answers": ["조용한 곳"] }
-
-// 응답 — 대화형 이어가기
-{ "type": "reply", "message": "드시고 싶은 음식이 있으세요?" }
-// 응답 — 객관식 질문 (최대 3번)
-{ "type": "question", "question": "어떤 음식이 좋으세요?", "options": ["국밥", "면", "고기"] }
-// 응답 — 추천 단계
-{ "type": "result", "items": [{ "nopo": {노포 객체}, "reason": "DB 사실만으로 쓴 이유" }] }
-// 응답 — 거절
-{ "type": "refuse", "message": "제가 답변할 수 없는 질문입니다" }
+{ "session_id": "4f1c…", "mode": "chat", "message": "대전역인데 해장할 데", "option_id": null, "state": null }
 ```
 
-## 도보 코스
+| 칸 | 값 |
+|---|---|
+| `session_id` | 대화를 시작할 때 화면이 만든 UUID |
+| `mode` | `chat`(서술형) `choice`(객관식) |
+| `message` | 입력한 말. 버튼을 눌렀으면 버튼 글자 |
+| `option_id` | 보기·우선순위 버튼의 `id`. 말로 했으면 `null` |
+| `state` | 직전 응답의 `state`. 첫 요청은 `null` |
+
+### state (화면은 읽지 않고 그대로 돌려준다)
+```json
+{ "from": { "name": "대전역", "lat": 36.3323, "lng": 127.4342, "said": true },
+  "area": { "district": "동구", "dong": "정동" },
+  "categories": ["밥·국"], "exclude_categories": ["주점"], "tags": ["해장"],
+  "with": "부모", "min_years": null, "max_walk_min": null,
+  "asked": ["food"], "question_count": 2,
+  "shown_ids": [12, 40, 77], "rejected_ids": [12], "priority": null }
+```
+
+### 응답
+모든 응답에 `type`, `message`(챗봇 말), `state`가 있다. `examples`는 질문 예시 버튼 글자(없으면 `[]`).
+
+| `type` | 언제 | 더 있는 칸 |
+|---|---|---|
+| `question` | 다음 질문 | `options` (객관식일 때만) |
+| `result` | 노포 3곳 추천 | `items`, `widened_note` |
+| `priority` | "뭐가 제일 중요해유?" | `options` |
+| `reply` | 출발지 묻기, 데이터에 없는 것, 대전 밖, 목록 끝 | 없음 |
+| `refuse` | 범위 밖 | 없음 (`message`는 "제가 답변할 수 없는 질문입니다") |
+
+```json
+// question
+{ "type": "question", "message": "…뭐가 땡겨유?",
+  "options": [ { "id": "food:국밥", "label": "국밥", "count": 4 }, { "id": "any", "label": "상관없음" } ],
+  "state": { … }, "examples": [] }
+
+// result
+{ "type": "result", "message": "찾아 놨어유.", "widened_note": null,
+  "items": [ { "criterion": { "key": "distance", "label": "걷기 귀찮다면" },
+               "nopo": { 노포 객체 },
+               "reason": "후보 중 가장 가까운 집",
+               "distance_m": 300, "walk_min": 5,
+               "distance_from": { "name": "대전역", "kind": "said" },
+               "widened": null } ],
+  "state": { … }, "examples": ["첫 번째 좀 멀다", "국물 말고 다른 거", "다른 데 보여 줘"] }
+
+// priority
+{ "type": "priority", "message": "뭐가 제일 중요해유?",
+  "options": [ { "id": "by:distance", "label": "거리" } ], "state": { … } }
+```
+
+| 칸 | 값 |
+|---|---|
+| `options[].id` | 보기는 `food:국밥`처럼 `종류:값`, `any`(상관없음), `other`(그 외 직접 입력) |
+| `options[].count` | 그 보기를 고르면 남는 후보 수 |
+| `criterion.key` | `distance` `price` `hygiene` `years` `menu`. "뭐가 제일 중요해유?"로 줄 세운 목록이면 `criterion`은 `null` |
+| `criterion.label` | 화면에 그대로 보여 줄 멘트 ("걷기 귀찮다면" 등, 기획서 5-2 ④) |
+| `distance_from.kind` | `said`(말한 출발지) `landmark`(동네 랜드마크) |
+| `widened` | 넓힌 조건 이름 (`"음식"` 등). 안 넓혔으면 `null` |
+| priority `options[].id` | `by:distance` `by:price` `by:hygiene` `by:menu` `by:years` `by:mood` |
+
+### 사용 기록
+`/api/chat`을 부를 때마다 서버가 남긴다. 화면이 따로 보내는 것은 없다. 무엇을 남기는지는 기획서 **6-2**.
+표: `chat_log` (김채연, `db/init/002_*.sql`). `session_id`, 순서, `mode`, `message`, `option_id`, 응답 `type`, 추천 노포 id 3개, 토큰 수, 시각.
+
+## 도보 코스 (12/14 테스트 뒤에 고침, 지금은 v0)
 `POST /api/course` 요청 `{ "nopo_ids": [1, 5] }`
 → `{ "stops": [{ "type": "nopo" | "spot", "name": "...", "lat": 0, "lng": 0 }], "walk_minutes": 25, "description": "..." }`
 
@@ -58,6 +141,6 @@
 - `POST /api/cards/{nopo_id}` → 카드 획득
 
 ## 미정
-- 챗봇 대화 상태를 서버에 둘지, 매 요청에 `messages`/`answers` 로 다 보낼지 (초안은 후자)
-- 대화형에서 추천으로 넘어가는 시점 (조건이 충분할 때 / 최대 턴 수)
-- 코스의 볼거리(TourAPI) 데이터를 DB에 넣을지
+- 코스, 인기 코스, 날씨 문구, 코스 저장, 도감 사진 API (테스트 뒤)
+- 동네 랜드마크 좌표 (김채연)
+- 지도 필터 항목
