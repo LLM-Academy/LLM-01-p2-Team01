@@ -5,6 +5,9 @@ import psycopg
 from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app.routers import chat as chat_router
+from app.routers import nopo as nopo_router
+
 app = FastAPI(title="오늘의 노포")
 api = APIRouter(prefix="/api")
 
@@ -20,6 +23,8 @@ def health():
     return {"status": "ok", "db": db}
 
 
+api.include_router(nopo_router.router)
+api.include_router(chat_router.router)
 app.include_router(api)
 
 # 빌드된 React 화면(Dockerfile이 static/에 복사)을 같은 주소에서 서빙한다
