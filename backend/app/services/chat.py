@@ -1,8 +1,8 @@
 """추천 챗봇의 규칙 부분 (docs/api.md "추천 챗봇", 통합 기획서 4-1 · 5-1 · 5-2 ④ · 5-4).
 
-규칙이 하는 일: 말에서 조건 찾기(임시), 후보 검색, 보기 만들기, 기준별 3곳 고르기, 거리 계산.
-AI가 할 일(AI ① 알아듣기, AI ② 말하기)은 LLM 제공사가 정해지면 backend/app/agent/ 에서 맡는다.
-그 전까지는
+규칙이 하는 일: 후보 검색, 보기 만들기, 기준별 3곳 고르기, 거리 계산.
+AI가 하는 일(AI ① 알아듣기, AI ② 말하기)은 backend/app/agent/ 에 있다.
+AI를 쓸 수 없을 때(키 없음, 한도 초과, 오류)는 규칙이 대신한다.
   - AI ① 대신: 아래 parse() 가 낱말을 보고 조건을 찾는다 (정해 둔 낱말만 알아듣는다).
   - AI ② 대신: 정해 둔 문장 틀로 말하고, 추천 이유는 DB 사실로만 짧게 쓴다.
 서버는 대화를 저장하지 않는다. 필요한 것은 모두 state 에 담아 화면이 다시 보내 준다.
@@ -11,6 +11,8 @@ AI가 할 일(AI ① 알아듣기, AI ② 말하기)은 LLM 제공사가 정해�
 import re
 from datetime import date
 
+from app.agent.speak import speak
+from app.agent.understand import understand
 from app.services.nopo import LANDMARKS, WALK_M_PER_MIN, all_confirmed, to_public
 
 MAX_QUESTIONS = 4      # 첫 질문 포함 최대 질문 수 (CLAUDE.md, 기획서 4-3)
@@ -50,7 +52,7 @@ RANK_LABELS = {
     "menu": "메뉴가 맞는 집 중 가까운 순", "years": "오래된 순", "mood": "노포 분위기 순",
 }
 
-# ── 낱말 사전 (AI ① 이 생기기 전까지 쓰는 임시 규칙) ─────────────────────────
+# ── 낱말 사전 (AI ① 을 쓸 수 없을 때의 규칙) ─────────────────────────
 
 DISTRICTS = ["중구", "동구", "서구", "유성구", "대덕구"]
 PLACE_WORDS = [
@@ -135,7 +137,7 @@ def _negated(text, start, end):
 
 
 def parse(text, rows):
-    """말 → 조건. AI ① 이 생기면 이 함수 자리에 AI ① 을 넣는다."""
+    """말 → 조건. AI ① (agent/understand.py)을 쓸 수 없을 때 대신 쓴다."""
     found = {
         "place": None, "place_said": False, "districts": [], "dongs": [],
         "menus": [], "categories": [], "tags": [], "moods": [],
@@ -377,7 +379,7 @@ def _food_group(row):
 # ── 질문 ────────────────────────────────────────────────────────────────────
 
 def _summary(state, cands):
-    """'대전역 근처에 노포가 14곳 있어유. 50년 넘은 집도 둘 있고.' (AI ② 가 생기면 AI ② 가 말한다)"""
+    """'대전역 근처에 노포가 14곳 있어유. 50년 넘은 집도 둘 있고.'"""
     if state["from"]:
         where = f"{state['from']['name']} 근처에"
     elif state["area"].get("dong") or state["area"].get("district"):
@@ -524,17 +526,18 @@ def _pick_one(key, pool, state):
     return min(chosen, key=lambda r: (near(r), r["id"])) if chosen else None
 
 
-def _reason(key, row, nth):
-    """추천 이유: DB에 있는 사실만, 명사형으로 짧게 (AI ② 가 생기면 AI ② 가 쓴다)."""
+def _reason(key, row, left):
+    """추천 이유: DB에 있는 사실만, 명사형으로 짧게. AI ② 가 이 이유에 살을 붙인다.
+    left: 더 가깝거나 더 오래된 집을 이미 보여 줬거나 손님이 넘겼으면 "남은 후보 중"이라고 한다."""
     years = date.today().year - row["license_date"].year
     if key == "distance":
-        return "후보 중 가장 가까운 집" if nth == 0 else "남은 후보 중 가장 가까운 집"
+        return f"{left}후보 중 가장 가까운 집"
     if key == "price":
         return "착한가격업소로 지정된 집"  # 메뉴와 가격은 카드의 '가격' 줄에 따로 보인다
     if key == "hygiene":
         return "대전시 모범음식점" if row["is_model_restaurant"] else "식품안심업소"
     if key == "years":
-        return f"후보 중 가장 오래된 집 · 인허가 기준 {years}년"
+        return f"{left}후보 중 가장 오래된 집 · 인허가 기준 {years}년"
     if key == "menu":
         return f"대표 메뉴 {row['menu_keyword']}"
     return ""
@@ -558,7 +561,8 @@ def pick_three(state, tiers):
     order = [k for k in state["prefs"] if k in CRITERIA]
     order += [k for k in ("distance", "price", "hygiene") if k not in order]
     order += [k for k in ("years", "menu") if k not in order]
-    items, used, used_keys, counts = [], set(), [], {}
+    items, used, used_keys = [], set(), []
+    picked = []
     for widened, pool in tiers:
         pool = [r for r in pool if r["id"] not in used]
         keys = [k for k in order if k not in used_keys] + ["distance", "years"] * 3
@@ -568,9 +572,11 @@ def pick_three(state, tiers):
             row = _pick_one(key, pool, state)
             if row is None:
                 continue
-            nth = counts.get(key, 0)
-            items.append(_item(state, row, key, _reason(key, row, nth), widened))
-            counts[key] = nth + 1
+            better = any(r["license_date"] < row["license_date"] if key == "years"
+                         else (_walk(state, r)[0] or 0) < (_walk(state, row)[0] or 0) for r in picked)
+            left = "남은 " if better or state["rejected_ids"] else ""
+            items.append(_item(state, row, key, _reason(key, row, left), widened))
+            picked.append(row)
             used.add(row["id"])
             used_keys.append(key)
             pool = [r for r in pool if r["id"] != row["id"]]
@@ -718,7 +724,7 @@ def _ask(state, mode, rows):
     state["question_count"] += 1
     state["pending"] = kind
     resp = {"type": "question", "message": f"{_summary(state, cands)} {QUESTIONS[kind]}",
-            "state": state, "examples": []}
+            "state": state, "examples": [], "_options": opts}
     if mode == "choice":
         resp["options"] = opts + [{"id": "any", "label": "상관없음"}, {"id": "other", "label": "그 외 (직접 입력)"}]
     return resp
@@ -778,34 +784,49 @@ def handle(req):
     """POST /api/chat 의 본체. req 는 dict (session_id, mode, message, option_id, state)."""
     rows = all_confirmed()
     state = _load_state(req.get("state"))
-    mode = req.get("mode") or "chat"
-    message = (req.get("message") or "").strip()
+    again = state["phase"] != "asking"
+    resp, context = _decide(req, state, rows)
+    options = resp.pop("_options", None)  # 다음 질문일 때만 있다
+    # 다음 질문과 기준별 추천만 AI ② 가 말한다. 거절·안내·줄 세운 목록은 정해 둔 문장 그대로 쓴다
+    if options or (resp["type"] == "result" and state["phase"] == "result"):
+        speak(resp, options, context, again, rows, req.get("session_id"))
+    return resp
+
+
+def _decide(req, state, rows):
+    """(응답, 손님 상황). 손님 상황은 AI ① 이 알아들은 것으로, 달수가 말할 때만 쓴다."""
     option_id = req.get("option_id")
+    message = (req.get("message") or "").strip()
+    if option_id:  # 버튼을 누르면 AI ① 을 건너뛴다 (기획서 4-1 토큰 아끼기)
+        return _decide_option(req, state, rows, option_id), ""
+    p = (understand(message, state, rows, req.get("session_id")) if message else None) or parse(message, rows)
+    return _decide_message(req, state, rows, message, p), p.get("context", "")
 
-    # 1) 버튼을 누른 경우: AI ① 을 건너뛴다 (기획서 4-1 토큰 아끼기)
-    if option_id:
-        if option_id.startswith("by:"):
-            key = option_id[3:]
-            if key not in RANK_LABELS:
-                return priority_question(state)
-            state["priority"] = key
-            state["priority_offset"] = 0
-            state["phase"] = "priority"
-            return priority_page(state, rows, "그 기준으로 줄 세워 봤어유.")
-        if option_id == "other":
-            return {"type": "question", "message": "편하게 적어 봐유.", "state": state, "examples": []}
-        if option_id != "any":
-            _apply_option(state, option_id)
-        return _ask(state, mode, rows)
 
-    # 2) 말로 한 경우
+def _decide_option(req, state, rows, option_id):
+    if option_id.startswith("by:"):
+        key = option_id[3:]
+        if key not in RANK_LABELS:
+            return priority_question(state)
+        state["priority"] = key
+        state["priority_offset"] = 0
+        state["phase"] = "priority"
+        return priority_page(state, rows, "그 기준으로 줄 세워 봤어유.")
+    if option_id == "other":
+        return {"type": "question", "message": "편하게 적어 봐유.", "state": state, "examples": []}
+    if option_id != "any":
+        _apply_option(state, option_id)
+    return _ask(state, req.get("mode") or "chat", rows)
+
+
+def _decide_message(req, state, rows, message, p):
     if state["question_count"] == 0:
         state["question_count"] = 1  # 화면이 보여 준 첫 질문 ("오늘 어떤 상황이셔유?")
         state["asked"].append("first")
-    p = parse(message, rows)
+    by_ai = p.get("by_ai", False)
     understood = _understood(p)
 
-    if p["outside"] and not (p["place"] or p["districts"] or p["dongs"] or "대전" in message):
+    if p["outside"] and not (p["place"] or p["districts"] or p["dongs"] or ("대전" in message and not by_ai)):
         return _reply(state, "지금은 대전만 알려 드려유. 대전 어디로 가실지 말해 봐유.", [])
     if p["offtopic"] and not understood:
         return {"type": "refuse", "message": REFUSE, "state": state, "examples": []}
@@ -820,7 +841,7 @@ def handle(req):
             return priority_page(state, rows, "다음 집들이에유.")
         if state["phase"] == "priority" and not p["another"]:
             # "뭐가 제일 중요해유?"에 말로 답함: "가격이요", "분위기 좋은 데"
-            key = next((k for pattern, k in PRIORITY_WORDS if _has(pattern, message)), None)
+            key = p["priority"] if by_ai else next((k for pattern, k in PRIORITY_WORDS if _has(pattern, message)), None)
             if key:
                 state["priority"] = key
                 state["priority_offset"] = 0
@@ -838,8 +859,10 @@ def handle(req):
 
     # 묻는 중
     apply_parsed(state, p)
+    # "분위기는 상관없어"처럼 미리 말한 것은 다시 묻지 않는다 (AI 가 알아들었을 때만)
+    state["asked"] += [k for k in p.get("no_matter", []) if k not in state["asked"]]
     if state["pending"] and state["pending"] not in state["asked"]:
         state["asked"].append(state["pending"])
     if p["far"] or p["another"]:
         return recommend(state, rows, "찾아 놨어유.")
-    return _ask(state, mode, rows)
+    return _ask(state, req.get("mode") or "chat", rows)
