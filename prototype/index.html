@@ -371,57 +371,8 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .msgs > *{flex:none}
 .chat-hero{min-height:96px}
 /* PC 시연: 폰을 400x860 기준으로 그리고 화면 높이에 맞춰 확대·축소 */
-@media (min-width:761px) and (max-width:999px){.phone{width:400px;height:860px;zoom:var(--fit,1)}.panel{zoom:var(--pfit,1)}}
+@media (min-width:761px){.phone{width:400px;height:860px;zoom:var(--fit,1)}.panel{zoom:var(--pfit,1)}}
 
-/* ── 넓은 화면(PC 시연): 폰 틀 없이 웹 화면으로 ── */
-.demo-btn{display:none}
-@media (min-width:1000px){
- body{display:block;padding:0;background:var(--bg);height:100vh;overflow:hidden}
- .phone{width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none;zoom:1;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr)}
- .bar{grid-column:1;grid-row:1;padding:14px 28px;background:#fff}
- .bar .logo{font-size:30px}
- .bar .who{grid-column:3}
- nav.tabs{grid-column:2;grid-row:1;display:flex;justify-content:center;gap:6px;border-radius:0;box-shadow:none;padding:0 12px;align-items:center}
- nav.tabs button{flex-direction:row;font-size:15px;gap:6px;padding:8px 16px 8px 8px;border-radius:999px}
- nav.tabs button.on{background:#E6ECFA}
- nav.tabs svg{width:24px;height:24px;padding:0}
- nav.tabs button.on svg{background:none}
- .bar{border-bottom:1px solid #E6E1D6}
- nav.tabs{border-bottom:1px solid #E6E1D6;z-index:4;padding-right:140px}
- .phone>.bar .who{position:fixed;right:28px;top:18px;z-index:6}
- .view{grid-column:1 / -1;grid-row:2;min-height:0}
- /* 홈: 말풍선 왼쪽, 수달 가운데 크게 */
- .h-stage{display:grid;grid-template-columns:minmax(0,440px) minmax(0,520px);justify-content:center;align-content:stretch;column-gap:20px;padding:20px 40px 0}
- .h-bub{grid-column:1;grid-row:1;align-self:end;max-width:none;padding:22px 26px}
- .h-bub .food{font-size:48px}
- .h-bub p{font-size:17px}
- .h-reply{grid-column:1;grid-row:2;align-self:start;justify-self:end;margin-top:14px}
- .h-reply button{font-size:24px;padding:18px 26px}
- .h-otter{grid-column:2;grid-row:1 / 3;width:100%;max-width:none;height:100%;margin:0;align-self:end}
- .h-shadow{width:340px;left:calc(50% + 240px)}
- .h-neon{right:60px;top:60px}.h-neon span{font-size:26px}
- button.h-top{margin:18px 0 0 40px}
- .h-board{left:5vw;zoom:1.5}
- /* 챗봇: 가운데 넓은 칼럼 */
- #v-chat.on{align-items:center}
- #v-chat .msgs,#v-chat .inp{width:min(1000px,100%)}
- #v-chat .msgs{padding:24px 20px}
- .bb{font-size:16px}
- .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
- /* 지도: 왼쪽 큰 지도, 오른쪽 목록 */
- #v-map.on{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:20px;padding:0 28px 20px;overflow:hidden}
- #v-map .fil,#v-map .fnote{grid-column:1 / -1;padding-left:0}
- #v-map .lmap{grid-column:1;grid-row:4;height:auto;margin:12px 0 0}
- #v-map .minfo{grid-column:1;grid-row:5}
- #v-map .mlist{grid-column:2;grid-row:4 / 6;margin:12px 0 0;overflow-y:auto}
- /* 마실·단골: 가운데 정렬 */
- #v-course>*,#v-book>*{max-width:900px;margin-left:auto;margin-right:auto}
- /* 시연 메뉴: 왼쪽 아래 버튼으로 여닫기 */
- .panel{display:block!important;position:fixed;left:0;top:0;bottom:0;width:330px;zoom:1;background:#151515;padding:24px 22px;overflow-y:auto;z-index:50;transform:translateX(-100%);transition:transform .25s;box-shadow:10px 0 40px rgba(0,0,0,.3)}
- body.demo .panel{transform:none}
- .demo-btn{display:block;position:fixed;left:16px;bottom:16px;z-index:60;background:#151515;color:#F3C21B;font-weight:800;font-size:13px;border-radius:999px;padding:9px 14px;box-shadow:var(--sh2)}
- body.demo .demo-btn{left:346px}
-}
 </style>
 </head>
 <body>
@@ -459,7 +410,6 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
   <p class="note"><b>실제 데이터</b> 대전 노포 434곳 (12/10 DB), 착한가격업소 35, 모범음식점 34, 성심당·볼파크·대전역 도보 시간<br><b>흉내 낸 부분</b> AI ①·②와 코스 AI는 규칙으로 대신함. 코스의 카페·놀거리, 로그인은 시연용</p>
 </aside>
 
-<button class="demo-btn" id="demoBtn" type="button">시연 메뉴</button>
 <div class="phone">
   <header class="bar"><span class="logo">오늘의 노포</span><span class="sub">대전 30년 넘은<br>노포만 추천</span><span class="who" id="who">로그인 전</span></header>
 
@@ -613,7 +563,7 @@ const SAY={
   taste:'저장해 둔 집 취향도 반영했슈.',
   result:'기준마다 한 집씩 골라 봤어유.\n내게 중요한 거 하나만 보고 고르면 돼유.',
   again:'더 맞는 데로 다시 골랐어유. 여기는 어때유?',
-  prio:'추천한 데를 다 넘기셨네유.\n뭐가 제일 중요해유?',
+  prio:'조건에 맞는 데는 여기까지 다 보여 드렸슈.\n뭐가 제일 중요해유?',
   prioRes:k=>`${k} 기준으로 줄 세워서 3곳씩 보여 드릴게유.`,
   end:'이 근처 노포는 여기까지 다 보여 드렸어유.\n조건을 바꿔 말하거나 지도에서 찾아 봐유.',
   q:{area:'어느 동네로 가셔유?',food:'뭐가 땡겨유?',walk:'얼마나 걸을 수 있어유?',who:'혼자 가셔유, 누구랑 가셔유?'},
@@ -817,7 +767,8 @@ function card(p){
   const n=p.n,d=dist(n),on=saved.includes(n.id);
   const hours=n.open?`${n.open}~${n.close}`:'정보 없음';
   const off=(n.off||'').replace(/※.*/,'').trim();
-  const menu=mainOf(n);
+  const SOUPRE=/칼국수|국밥|탕(?!수)|찌개|설렁|곰탕|순대국|해장|국수|수제비|우동|짬뽕|전골|두루치기/;
+  const menu=(S&&S.c&&S.c.food&&S.c.food.re&&(n.menu||[]).find(m=>S.c.food.re.test(m)))||(S&&S.c&&S.c.soup&&(n.menu||[]).find(m=>SOUPRE.test(m)))||mainOf(n);
   const rows=[
     menu?['메뉴',esc(menu)]:['업종',esc(n.cat)],
     n.good?['가격 ',`${esc((n.price||'').split('/')[0].trim())} <small>(착한가격업소, 지정 당시 가격)</small>`]:null,
@@ -886,7 +837,7 @@ function askPrio(){
 function prioPage(first){
   const P=PRIO[S.prio], all=cands().filter(P.f).sort(P.s), page=all.slice(S.prioOff,S.prioOff+3);
   if(!page.length){botT(SAY.end);return chips([['지도에서 찾기','map'],['처음부터','reset']],'ex',(l,v)=>v==='map'?go('map'):startChat());}
-  const out=page.map((n,i)=>({n,label:`${S.prio}이 제일 중요하면`,why:`${P.w} ${S.prioOff+i+1}위 (${all.length}곳 중)`}));
+  const out=page.map((n,i)=>({n,label:`${S.prio}${/[가-힣]/.test(S.prio.slice(-1))&&(S.prio.charCodeAt(S.prio.length-1)-0xAC00)%28?'이':'가'} 제일 중요하면`,why:`${P.w} ${S.prioOff+i+1}위 (${all.length}곳 중)`}));
   S.prioOff+=3;S.last=page.map(n=>n.id);
   if(!first) botT(SAY.again);
   showCards(out);afterResult();
@@ -945,6 +896,7 @@ function mountMaps(root){
     L.polyline(ll,{color:'#141414',weight:4,dashArray:'8 7'}).addTo(m);
     pts.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="pin p-${p.t}">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}).bindTooltip(p.n).addTo(m));
     const fit=()=>{if(!el.isConnected||!el.offsetWidth)return;m.invalidateSize();m.fitBounds(ll,{padding:[30,30],maxZoom:17});};fit();setTimeout(fit,150);
+    new ResizeObserver(()=>fit()).observe(el);
   });
 }
 let CS=null;
@@ -1027,7 +979,7 @@ function drawHome(){
   const w=WX[kind], d=new Date(), loading=sel==='live'&&!wxNow;
   const fx=/비가 와/.test(txt)||kind==='rain'?'rain':/눈이 와|눈발/.test(txt)||kind==='freezing'?'snow':kind==='spring'?'petal':kind==='autumn'?'leaf':kind==='hot'||/해가/.test(txt)?'sun':'cloud';
   const pastLine=past.wet&&fx!=='rain'?'<p class="past">아까 비가 많이 와서 길이 젖었슈. 발밑 물웅덩이 조심혀유.</p>':past.snowy&&fx!=='snow'?'<p class="past">눈이 쌓여서 길이 미끄러워유. 살살 걸어유.</p>':'';
-  const say=t!=null?`<p>오늘 대전은 ${t}도에 ${esc(txt)}.<br>이런 날은</p><b class="food">${esc(w.food)}</b><p>한 그릇 어뗘유?</p>${pastLine}`:`<p>오늘 같은 날은 딱</p><b class="food">${esc(w.food)}</b><p>한 그릇 어뗘유?</p>`;
+  const say=t!=null?`<p>오늘 대전은 ${t}도에 ${esc(txt)}.<br>이런 날은</p><b class="food">${esc(w.food)}</b><p>${/상|공기/.test(w.food)?'어뗘유?':'한 그릇 어뗘유?'}</p>${pastLine}`:`<p>오늘 같은 날은 딱</p><b class="food">${esc(w.food)}</b><p>${/상|공기/.test(w.food)?'어뗘유?':'한 그릇 어뗘유?'}</p>`;
   {const v=$('#v-home');v.className=v.className.replace(/\s*fx-\w+/g,'')+' fx-'+fx;}
   $('#v-home').innerHTML=`
   <div class="h-scene"><div class="fx fx-${fx}">${fxParts(fx)}</div><div class="h-ground">${past.wet&&fx!=='rain'?'<i class="pd p1"></i><i class="pd p2"></i><i class="pd p3"></i>':''}${past.snowy?'<i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i>':''}</div><div class="h-shadow"></div></div>
@@ -1127,9 +1079,8 @@ $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.p
 document.querySelectorAll('.sc button').forEach(b=>b.onclick=()=>{go('chat');startChat('obj');S.queued=b.dataset.s;});
 $('#reset').onclick=()=>{user=null;saved=[];visited=[];savedCourses=[];persist();S=null;go('home');};
 
-function fitStage(){const h=innerHeight-32,w=innerWidth;if(w>=1000){document.querySelector('.panel').style.display='';lmap&&setTimeout(()=>lmap.invalidateSize(),50);return;}let f=Math.min(1.3,h/860);const room=w-60-(w>1100?330:0);f=Math.min(f,room/400);document.documentElement.style.setProperty('--fit',Math.max(.6,f).toFixed(3));document.documentElement.style.setProperty('--pfit',Math.min(1.2,Math.max(.75,h/900)).toFixed(3));document.querySelector('.panel').style.display=w>1100?'':'none';lmap&&setTimeout(()=>lmap.invalidateSize(),50);}
+function fitStage(){const h=innerHeight-32,w=innerWidth;let f=Math.min(1.5,h/860);const room=w-60-(w>1100?330:0);f=Math.min(f,room/400);document.documentElement.style.setProperty('--fit',Math.max(.6,f).toFixed(3));document.documentElement.style.setProperty('--pfit',Math.min(1.2,Math.max(.75,h/900)).toFixed(3));document.querySelector('.panel').style.display=w>1100?'':'none';lmap&&setTimeout(()=>lmap.invalidateSize(),50);}
 addEventListener('resize',fitStage);fitStage();
-$('#demoBtn').onclick=()=>document.body.classList.toggle('demo');
 persist();drawChars();drawHome();loadWx();
 }
 </script>
