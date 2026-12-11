@@ -373,6 +373,10 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 /* PC 시연: 폰을 400x860 기준으로 그리고 화면 높이에 맞춰 확대·축소 */
 @media (min-width:761px){.phone{width:400px;height:860px;zoom:var(--fit,1)}.panel{zoom:var(--pfit,1)}}
 
+
+/* 시연: 폰 화면만 가운데 크게 */
+.panel{display:none!important}
+body{gap:0}
 </style>
 </head>
 <body>
@@ -1079,7 +1083,7 @@ $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.p
 document.querySelectorAll('.sc button').forEach(b=>b.onclick=()=>{go('chat');startChat('obj');S.queued=b.dataset.s;});
 $('#reset').onclick=()=>{user=null;saved=[];visited=[];savedCourses=[];persist();S=null;go('home');};
 
-function fitStage(){const h=innerHeight-32,w=innerWidth;let f=Math.min(1.5,h/860);const room=w-60-(w>1100?330:0);f=Math.min(f,room/400);document.documentElement.style.setProperty('--fit',Math.max(.6,f).toFixed(3));document.documentElement.style.setProperty('--pfit',Math.min(1.2,Math.max(.75,h/900)).toFixed(3));document.querySelector('.panel').style.display=w>1100?'':'none';lmap&&setTimeout(()=>lmap.invalidateSize(),50);}
+function fitStage(){const h=innerHeight-32,w=innerWidth;let f=Math.min(1.5,h/860);const room=w-40;f=Math.min(f,room/400);document.documentElement.style.setProperty('--fit',Math.max(.6,f).toFixed(3));document.documentElement.style.setProperty('--pfit',Math.min(1.2,Math.max(.75,h/900)).toFixed(3));document.querySelector('.panel').style.display='none';lmap&&setTimeout(()=>lmap.invalidateSize(),50);}
 addEventListener('resize',fitStage);fitStage();
 persist();drawChars();drawHome();loadWx();
 }
