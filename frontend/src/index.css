@@ -78,11 +78,11 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .fx i{position:absolute;top:-24px;display:block;animation:fall linear infinite}
 .fx .cl{position:absolute;left:0;display:block;animation:drift linear infinite}
 .fx .cl svg{width:100%;display:block;overflow:visible}
-.fx-snow i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(31,79,180,.25)}
-.fx-rain i{width:2.5px;height:20px;border-radius:2px;background:#5C7E9C;opacity:.7;animation-name:rain}
-.fx-petal i{width:12px;height:9px;border-radius:70% 0 70% 0;background:#F2A9B9;animation-name:sway}
-.fx-leaf i{width:14px;height:10px;border-radius:80% 0 80% 0;background:#D9822B;animation-name:sway}
-.fx-leaf i:nth-child(3n){background:#C9A227}
+.fx.fx-snow i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(31,79,180,.25)}
+.fx.fx-rain i{width:2.5px;height:20px;border-radius:2px;background:#5C7E9C;opacity:.7;animation-name:rain}
+.fx.fx-petal i{width:12px;height:9px;border-radius:70% 0 70% 0;background:#F2A9B9;animation-name:sway}
+.fx.fx-leaf i{width:14px;height:10px;border-radius:80% 0 80% 0;background:#D9822B;animation-name:sway}
+.fx.fx-leaf i:nth-child(3n){background:#C9A227}
 .fx-sun .sun{position:absolute;right:-30px;top:96px;width:160px;height:160px;animation:spin 30s linear infinite}
 .fx-sun .sun svg{width:100%;height:100%}
 @keyframes fall{to{transform:translate(18px,900px)}}
@@ -240,7 +240,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .h-board{position:absolute;left:16px;bottom:7%;width:92px;z-index:1;pointer-events:none;animation:pop .45s 1.2s both}
 .h-board .bd{background:#24443A;border:5px solid #8B5E3C;border-radius:6px;padding:7px 6px 8px;text-align:center;color:#F3EFE4;box-shadow:0 6px 12px rgba(0,0,0,.2)}
 .h-board small{display:block;font:10px var(--mono);opacity:.8;letter-spacing:.1em}
-.h-board b{display:block;font:26px/1 var(--hand);color:#FFE08A;margin-top:3px;word-break:keep-all}
+.h-board b{display:block;font:26px/1 var(--hand);color:#FFE08A;margin-top:3px;white-space:nowrap}
 .h-board i{display:block;font:16px/1 var(--hand);font-style:normal;color:#fff;margin-top:2px}
 .h-board .legs{display:flex;justify-content:space-between;padding:0 10px}
 .h-board .legs:before,.h-board .legs:after{content:"";width:5px;height:22px;background:#6E4A2E;border-radius:0 0 2px 2px}
@@ -250,6 +250,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .h-board small,.h-board b,.h-board i{font-family:"Gaegu",var(--hand)!important;font-weight:700}
 .h-board small{font-size:13px;letter-spacing:0;opacity:.85}
 .h-board b{font-size:27px;line-height:1.05}
+.h-board b.long{font-size:19px;line-height:1.4}
 .h-board i{font-size:15px}
 /* 수달 발밑 그림자 */
 .h-shadow{left:50%!important;bottom:1.2%!important;width:200px!important;height:24px!important;background:radial-gradient(closest-side,rgba(20,20,20,.32),rgba(20,20,20,0))!important;z-index:1}

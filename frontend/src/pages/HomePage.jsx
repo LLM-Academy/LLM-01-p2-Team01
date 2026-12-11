@@ -5,12 +5,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { store } from '../lib/shared.js'
 
 const WX = {
-  freezing: { img: 'freezing', food: '뜨끈한 국밥' },
-  cold: { img: 'cold', food: '뜨끈한 칼국수' },
-  rain: { img: 'cold', food: '뜨끈한 칼국수' },
-  autumn: { img: 'autumn', food: '두루치기에 밥 한 공기' },
-  spring: { img: 'spring', food: '백반 한 상' },
-  hot: { img: 'hot', food: '시원한 냉면' },
+  freezing: { img: 'freezing', food: '뜨끈한 국밥', menu: '국밥' },
+  cold: { img: 'cold', food: '뜨끈한 칼국수', menu: '칼국수' },
+  rain: { img: 'cold', food: '뜨끈한 칼국수', menu: '칼국수' },
+  autumn: { img: 'autumn', food: '두루치기에 밥 한 공기', menu: '두루치기' },
+  spring: { img: 'spring', food: '백반 한 상', menu: '백반' },
+  hot: { img: 'hot', food: '시원한 냉면', menu: '냉면' },
 }
 const wxKind = (t, rain) =>
   rain && t < 20 ? 'rain' : t <= -3 ? 'freezing' : t <= 7 ? 'cold' : t <= 16 ? 'autumn' : t <= 25 ? 'spring' : 'hot'
@@ -235,7 +235,7 @@ export default function HomePage({ onGoChat }) {
       <div className="h-board">
         <div className="bd">
           <small>오늘의 메뉴</small>
-          <b>{w.food.split(' ').pop()}</b>
+          <b className={w.menu.length > 3 ? 'long' : ''}>{w.menu}</b>
           <i>{t != null ? `${t}도엔 딱` : '오늘 딱'}</i>
         </div>
         <div className="legs" />
