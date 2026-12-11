@@ -666,7 +666,7 @@ function askFirst(){
   S.phase='first';
   think(()=>{
     botT(SAY.first);
-    chips([['대전역에서 출발, 해장할 국밥'],['성심당 들렀다가 걸어갈 수 있는 국숫집'],['6시 반 경기 전에 볼파크 근처 노포'],['엄마랑 조용한 데서 저녁']],'ex',l=>handle(l));
+    if(S.mode==='obj') chips([['대전역에서 출발, 해장할 국밥'],['성심당 들렀다가 걸어갈 수 있는 국숫집'],['6시 반 경기 전에 볼파크 근처 노포'],['엄마랑 조용한 데서 저녁']],'ex',l=>handle(l));
     setInput(true,'대전역 도착인데 뜨끈한 거');
     if(S.queued){const q=S.queued;S.queued=null;setTimeout(()=>handle(q),300);}
   },300);
@@ -717,7 +717,6 @@ function ask(slot){
     });
     setInput(true,'보기를 고르거나 직접 써도 돼유');
   }else{
-    if(ex.length) chips(ex.map(x=>[x[0]]),'ex',l=>handle(l));
     setInput(true,SAY.hint[slot]);$('#txt').focus();
   }
 }
@@ -772,7 +771,8 @@ function card(p){
   const hours=n.open?`${n.open}~${n.close}`:'정보 없음';
   const off=(n.off||'').replace(/※.*/,'').trim();
   const SOUPRE=/칼국수|국밥|탕(?!수)|찌개|설렁|곰탕|순대국|해장|국수|수제비|우동|짬뽕|전골|두루치기/;
-  const menu=(S&&S.c&&S.c.food&&S.c.food.re&&(n.menu||[]).find(m=>S.c.food.re.test(m)))||(S&&S.c&&S.c.soup&&(n.menu||[]).find(m=>SOUPRE.test(m)))||mainOf(n);
+  const mm=(n.menu||[]).filter(m=>!/O{2,}|D\.C|\d+원/.test(m));
+  const menu=(S&&S.c&&S.c.food&&S.c.food.re&&mm.find(m=>S.c.food.re.test(m)))||(S&&S.c&&S.c.soup&&mm.find(m=>SOUPRE.test(m)))||mainOf(n);
   const rows=[
     menu?['메뉴',esc(menu)]:['업종',esc(n.cat)],
     n.good?['가격 ',`${esc((n.price||'').split('/')[0].trim())} <small>(착한가격업소, 지정 당시 가격)</small>`]:null,
@@ -790,6 +790,7 @@ function card(p){
   <div class="act"><a href="${k}" target="_blank" rel="noopener">카카오맵</a><a href="${to}" target="_blank" rel="noopener">길찾기</a><button class="sv${on?' on':''}" data-save="${n.id}">${on?'저장됨':'저장'}</button></div></article>`;
 }
 function afterResult(){
+  if(S.mode!=='obj'){botT('멀거나 별로면 편하게 말해 줘유. 코스도 원하면 "코스"라고 해 줘유.');return;}
   chips([['첫 번째 좀 멀다','far1'],['국물 말고 다른 거','nosoup'],['다른 데 보여 줘','other'],['처음부터','reset']],'ex',(l,v)=>{me(l);think(()=>react(l,null,v));});
   const b=document.createElement('button');b.className='cta';b.textContent='코스도 추천해 드릴까요?';
   b.onclick=()=>{b.disabled=true;me('코스도 추천해 줘');think(askCourse);};
@@ -797,6 +798,11 @@ function afterResult(){
 }
 /* 다시 추천: 앞 조건은 기억, 본 집은 다시 안 보여 줌 */
 function react(t,r,act){
+  if(S.phase==='prio'&&!act&&!S.prio){
+    const PW={거리:/거리|가까|멀/,가격:/가격|싼|저렴|싸게|가성비/,위생:/위생|깨끗|청결/,메뉴:/메뉴|맛/,업력:/업력|오래|역사/,분위기:/분위기|감성|노포스러/};
+    const k=Object.keys(PW).find(k=>PW[k].test(t));
+    if(k){S.prio=k;S.prioOff=0;botT(SAY.prioRes(k));return prioPage(true);}
+  }
   r=r||understand(t);
   if(!act){
     if(/코스/.test(t)) return askCourse();
@@ -834,8 +840,9 @@ const PRIO={
   분위기:{f:()=>true,s:(a,b)=>mood(b)-mood(a)||b.age-a.age,w:'노포 분위기 순'},
 };
 function askPrio(){
-  S.phase='prio';
+  S.phase='prio';delete S.c.maxWalk;
   bot(esc(SAY.prio).replace(/\n/,'<br>'));
+  if(S.mode!=='obj'){botT('거리, 가격, 위생, 메뉴, 업력, 분위기 중에 말해 줘유.');return;}
   chips(Object.keys(PRIO).map(k=>[k,k]),'',(l,k)=>{me(k);S.prio=k;S.prioOff=0;think(()=>{botT(SAY.prioRes(k));prioPage(true);});});
 }
 function prioPage(first){
