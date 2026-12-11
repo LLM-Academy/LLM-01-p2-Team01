@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import ChatPage from './pages/ChatPage.jsx'
 
-// 하단 메뉴: 홈 · 챗봇 · 지도 · 코스 · 도감 (기획서 5장 화면 구성)
+// 하단 메뉴: 홈 · 챗봇 · 지도 · 코스 · 도감 (기획서 5장 화면 구성). 이름은 시연 프로토타입과 맞춤
 const TABS = [
-  { key: 'home', label: '홈' },
-  { key: 'chat', label: '챗봇' },
-  { key: 'map', label: '지도' },
-  { key: 'course', label: '코스' },
-  { key: 'dex', label: '도감' },
+  { key: 'home', label: '오늘' },
+  { key: 'chat', label: '물어봐유' },
+  { key: 'map', label: '골목지도' },
+  { key: 'course', label: '마실' },
+  { key: 'dex', label: '단골' },
 ]
 
 function HomePage({ onGoChat }) {
@@ -55,9 +55,9 @@ export default function App() {
         <div hidden={tab !== 'chat'}>
           <ChatPage />
         </div>
-        {tab === 'map' && <ComingSoon title="지도" />}
-        {tab === 'course' && <ComingSoon title="코스" />}
-        {tab === 'dex' && <ComingSoon title="도감" />}
+        {tab === 'map' && <ComingSoon title="골목지도" />}
+        {tab === 'course' && <ComingSoon title="마실" />}
+        {tab === 'dex' && <ComingSoon title="단골" />}
       </main>
 
       <nav className="bottom-nav">

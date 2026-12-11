@@ -78,12 +78,12 @@ export default function ChatPage() {
         <div className="bubble bot">어떻게 얘기할까유? 편한 쪽으로 골라 봐유.</div>
         <div className="mode-buttons">
           <button type="button" onClick={() => start('choice')}>
-            <strong>객관식</strong>
-            <span>보기를 눌러서 골라요</span>
+            <strong>골라서 답할래유</strong>
+            <span>보기를 눌러서 답해요</span>
           </button>
           <button type="button" onClick={() => start('chat')}>
-            <strong>서술형</strong>
-            <span>말로 편하게 대화해요</span>
+            <strong>말로 할래유</strong>
+            <span>직접 써서 답해요</span>
           </button>
         </div>
       </section>
@@ -94,7 +94,7 @@ export default function ChatPage() {
   return (
     <section className="page chat">
       <div className="chat-header">
-        <span>{mode === 'choice' ? '객관식' : '서술형'}으로 대화 중</span>
+        <span>{mode === 'choice' ? '골라서 답하는' : '말로 하는'} 중</span>
         <button type="button" className="link-button" onClick={restart}>
           처음부터
         </button>
@@ -115,8 +115,8 @@ export default function ChatPage() {
               </div>
             )}
 
-            {/* 보기 버튼은 마지막 메시지에서만 누를 수 있다 */}
-            {i === last && m.options?.length > 0 && (
+            {/* 보기 버튼은 마지막 메시지에서만 누를 수 있다. "말로 할래유"는 보기 없이 글로만 답한다 */}
+            {i === last && mode === 'choice' && m.options?.length > 0 && (
               <div className="options">
                 {m.options.map((o) => (
                   <button key={o.id} type="button" disabled={loading} onClick={() => send(o.label, o.id)}>

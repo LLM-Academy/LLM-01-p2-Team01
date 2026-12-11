@@ -35,12 +35,19 @@ CRITERIA = {
 }
 PRIORITY_OPTIONS = [
     ("by:distance", "거리"), ("by:price", "가격"), ("by:hygiene", "위생"),
-    ("by:menu", "메뉴"), ("by:years", "업력"),
-    # by:mood(분위기)는 줄 세우는 규칙이 아직 없어 뺐다 (팀 확인 필요)
+    ("by:menu", "메뉴"), ("by:years", "업력"), ("by:mood", "분위기"),
 ]
+# "뭐가 제일 중요해유?"에 말로 답할 때 알아듣는 낱말
+PRIORITY_WORDS = [
+    (r"거리|가까|멀", "distance"), (r"가격|싼|싸게|저렴|가성비", "price"),
+    (r"위생|깨끗|청결|깔끔", "hygiene"), (r"메뉴|맛", "menu"),
+    (r"업력|오래|역사", "years"), (r"분위기|감성|노포스러|노포 느낌", "mood"),
+]
+# 분위기 순: 노포다운 장소 태그가 많은 집부터 (시연 프로토타입과 같은 태그)
+MOOD_RANK_TAGS = ["골목안", "시장통", "문화유산옆", "2층숨은집", "지하노포", "백년가게"]
 RANK_LABELS = {
     "distance": "가까운 순", "price": "착한가격업소 중 가까운 순", "hygiene": "위생 인증 집 중 가까운 순",
-    "menu": "메뉴가 맞는 집 중 가까운 순", "years": "오래된 순",
+    "menu": "메뉴가 맞는 집 중 가까운 순", "years": "오래된 순", "mood": "노포 분위기 순",
 }
 
 # ── 낱말 사전 (AI ① 이 생기기 전까지 쓰는 임시 규칙) ─────────────────────────
@@ -82,7 +89,11 @@ WITH_WORDS = [
     (r"친구|동료|회사 사람", "친구"),
     (r"애인|데이트|여자친구|남자친구|여친|남친", "연인"),
     (r"아이|애들|아기|딸|아들", "아이"),
+    (r"여럿|단체|회식|모임|다같이|다 같이", "여럿"),
 ]
+# 누구랑 가는지 묻는 보기 (시연 프로토타입과 같은 4가지)
+WITH_OPTIONS = [("혼자", "혼자"), ("친구", "친구·연인"), ("부모", "가족·어른이랑"), ("여럿", "여럿이")]
+WALK_OPTIONS = [(10, "10분 안"), (20, "20분 안")]
 NEGATION = r"\s*(말고|빼고|말구|싫|제외|별로|아니|안\s*땡)"
 PREF_WORDS = [
     (r"싸|저렴|가성비|가격", "price"),
@@ -129,7 +140,7 @@ def parse(text, rows):
         "place": None, "place_said": False, "districts": [], "dongs": [],
         "menus": [], "categories": [], "tags": [], "moods": [],
         "ex_menus": [], "ex_categories": [], "ex_tags": [], "ex_moods": [],
-        "with": None, "quiet": False, "prefs": [], "min_years": None,
+        "with": None, "quiet": False, "prefs": [], "min_years": None, "walk_min": None,
         "far": False, "another": False, "ordinal": None,
         "outside": False, "here": False, "unknown_data": False, "offtopic": False,
     }
@@ -177,6 +188,11 @@ def parse(text, rows):
             break
     m = re.search(r"(\d{2})\s*년\s*(넘|이상|된|짜리|째)", text)
     found["min_years"] = int(m.group(1)) if m else None
+    m = re.search(r"(\d{1,2})\s*분\s*(안|이내|거리|정도|까지|내)?", text)
+    if m and not re.search(r"시\s*\d{1,2}\s*분", text):  # "6시 30분"은 걷는 시간이 아니다
+        found["walk_min"] = int(m.group(1))
+    elif _has(r"많이\s*(못|안)\s*걷|걷기\s*싫|조금만\s*걷", text):
+        found["walk_min"] = 10
     found["quiet"] = _has(r"조용|시끄러", text)
     for pattern, key in PREF_WORDS:
         if _has(pattern, text):
@@ -197,7 +213,7 @@ def parse(text, rows):
 def _understood(p):
     """조건으로 쓸 만한 걸 하나라도 알아들었나."""
     keys = ["place", "districts", "dongs", "menus", "categories", "tags", "moods",
-            "ex_menus", "ex_categories", "ex_tags", "ex_moods", "with", "quiet", "prefs", "min_years"]
+            "ex_menus", "ex_categories", "ex_tags", "ex_moods", "with", "quiet", "prefs", "min_years", "walk_min"]
     return any(p[k] for k in keys)
 
 
@@ -236,6 +252,17 @@ def _remove(lst, values):
             lst.remove(v)
 
 
+def _set_with(state, who):
+    """누구랑 가는지. 데이터에 '조용함'·'가게 크기'가 따로 없어 태그와 업종으로 대신한다 (기획서 5-2 ③)."""
+    state["with"] = who
+    if who == "부모":
+        # 어른과 가면 조용한 곳: 시끄럽기 쉬운 주점·고깃집을 뺀다
+        _add(state["exclude_categories"], ["주점", "고기"])
+        _remove(state["categories"], ["주점", "고기"])
+    elif who == "여럿":
+        _add(state["exclude_moods"], ["작은가게"])
+
+
 def apply_parsed(state, p):
     """알아들은 조건을 state 에 더한다. 앞에서 말한 조건은 그대로 둔다."""
     changed = False
@@ -261,7 +288,10 @@ def apply_parsed(state, p):
         _remove(state[s_plus], p[minus])
         _add(state[s_minus], p[minus])
     if p["with"]:
-        state["with"] = p["with"]
+        _set_with(state, p["with"])
+        changed = True
+    if p["walk_min"]:
+        state["max_walk_min"] = p["walk_min"]
         changed = True
     if p["min_years"]:
         state["min_years"] = p["min_years"]
@@ -409,18 +439,46 @@ def _options_years(cands):
 QUESTIONS = {
     "area": "어느 동네로 가셔유?",
     "food": "뭐가 땡겨유?",
+    "walk": "얼마나 걸을 수 있어유?",
+    "with": "혼자 가셔유, 누구랑 가셔유?",
     "mood": "어떤 분위기가 좋아유?",
     "years": "얼마나 오래된 집이 좋아유?",
 }
 
 
+def _options_walk(state, cands):
+    opts = []
+    for minutes, label in WALK_OPTIONS:
+        n = sum(1 for r in cands if (_walk(state, r)[0] or 9999) <= minutes)
+        if 0 < n < len(cands):
+            opts.append({"id": f"walk:{minutes}", "label": label, "count": n})
+    return opts
+
+
+def _options_with(state, cands):
+    opts = []
+    for who, label in WITH_OPTIONS:
+        trial = dict(state, exclude_categories=list(state["exclude_categories"]),
+                     categories=list(state["categories"]), exclude_moods=list(state["exclude_moods"]))
+        _set_with(trial, who)
+        n = sum(1 for r in cands if not _excluded(trial, r) and _food_ok(trial, r))
+        if n:
+            opts.append({"id": f"with:{who}", "label": label, "count": n})
+    return opts
+
+
 def _next_question(state, cands):
-    """아직 안 물은 것 중, 후보를 실제로 나눌 수 있는 질문을 고른다."""
+    """아직 안 물은 것 중, 후보를 실제로 나눌 수 있는 질문을 고른다.
+    순서는 시연 프로토타입과 같이 동네 → 음식 → 걷기 → 동행. 그래도 질문이 남으면 분위기 → 업력."""
     order = []
     if not state["from"] and not state["area"].get("dong") and not state["area"].get("district"):
         order.append("area")  # 지역을 말하지 않으면 가장 먼저 묻는다 (기획서 5-4)
     if not (state["menus"] or state["categories"]):
         order.append("food")  # "뜨끈한 거"처럼 넓게 말했어도 메뉴를 한 번 묻는다 (기획서 5-2 ②)
+    if state["from"] and not state["max_walk_min"]:
+        order.append("walk")  # 출발지를 말했을 때만 묻는다
+    if not state["with"]:
+        order.append("with")
     if not state["moods"]:
         order.append("mood")
     order.append("years")
@@ -431,11 +489,15 @@ def _next_question(state, cands):
             opts = _options_area(state, cands)
         elif kind == "food":
             opts = _options_food(state, cands)
+        elif kind == "walk":
+            opts = _options_walk(state, cands)
+        elif kind == "with":
+            opts = _options_with(state, cands)
         elif kind == "mood":
             opts = _options_tags(cands, MOOD_TAGS)
         else:
             opts = _options_years(cands)
-        if len(opts) >= 2 or (kind in ("area", "years") and opts):
+        if len(opts) >= 2 or (kind in ("area", "walk", "years") and opts):
             return kind, opts
     return None, []
 
@@ -572,7 +634,8 @@ def recommend(state, rows, message, after_another=False):
 def priority_question(state):
     state["phase"] = "priority"
     state["pending"] = None
-    return {"type": "priority", "message": "뭐가 제일 중요해유?",
+    return {"type": "priority",
+            "message": "뭐가 제일 중요해유? 거리, 가격, 위생, 메뉴, 업력, 분위기 중에 골라 줘유.",
             "options": [{"id": i, "label": lb} for i, lb in PRIORITY_OPTIONS],
             "state": state, "examples": []}
 
@@ -603,7 +666,14 @@ def ranked(state, rows, key):
             pool = [r for r in pool if r["menu_keyword"]]
     if key == "years":
         return sorted(pool, key=lambda r: (r["license_date"], r["id"]))
+    if key == "mood":
+        pool = [r for r in pool if _mood_tags(r)]
+        return sorted(pool, key=lambda r: (-len(_mood_tags(r)), r["license_date"], r["id"]))
     return sorted(pool, key=near)
+
+
+def _mood_tags(row):
+    return [t for t in MOOD_RANK_TAGS if t in row["tag_names"]]
 
 
 def priority_page(state, rows, message):
@@ -618,6 +688,8 @@ def priority_page(state, rows, message):
     for i, row in enumerate(page):
         rank = start + i + 1
         reason = f"{RANK_LABELS[key]} {rank}위 ({len(order)}곳 중)"
+        if key == "mood":
+            reason += " · " + " ".join("#" + t for t in _mood_tags(row))
         items.append(_item(state, row, None, reason))
     state["priority_offset"] = start + len(page)
     ids = [it["nopo"]["id"] for it in items]
@@ -665,6 +737,10 @@ def _apply_option(state, option_id):
         _add(state["categories"], [value])
     elif kind == "tag":
         _add(state["moods"] if value in MOOD_TAGS else state["tags"], [value])
+    elif kind == "walk" and value.isdigit():
+        state["max_walk_min"] = int(value)
+    elif kind == "with" and value in dict(WITH_OPTIONS):
+        _set_with(state, value)
     elif kind == "years" and value.isdigit():
         state["min_years"] = int(value)
 
@@ -742,6 +818,13 @@ def handle(req):
     if state["phase"] in ("result", "priority"):
         if state["phase"] == "priority" and state["priority"] and (p["another"] and not understood):
             return priority_page(state, rows, "다음 집들이에유.")
+        if state["phase"] == "priority" and not p["another"]:
+            # "뭐가 제일 중요해유?"에 말로 답함: "가격이요", "분위기 좋은 데"
+            key = next((k for pattern, k in PRIORITY_WORDS if _has(pattern, message)), None)
+            if key:
+                state["priority"] = key
+                state["priority_offset"] = 0
+                return priority_page(state, rows, f"{dict((i[3:], lb) for i, lb in PRIORITY_OPTIONS)[key]} 기준으로 줄 세워 봤어유.")
         changed = apply_parsed(state, p)
         if p["far"] or p["another"]:
             msg = _reject(state, p, rows)
