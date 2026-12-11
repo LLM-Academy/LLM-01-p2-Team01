@@ -1010,7 +1010,7 @@ function drawHome(){
   <div class="h-board"><div class="bd"><small>오늘의 메뉴</small><b>${esc(w.food.split(' ').pop())}</b><i>${t!=null?t+'도엔 딱':'오늘 딱'}</i></div><div class="legs"></div></div>
   <div class="h-awnwrap"><div class="h-awn"></div></div>
   <div class="h-neon"><span><em>영</em><em>업</em><em class="fl">중</em></span></div>
-  <button class="h-top" id="hTop" title="눌러서 다른 날씨 보기">${{cloud:'<svg class="wi" viewBox="0 0 32 32"><path d="M9 24h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#A9B6C0"/></svg>',
+  <button class="h-top" id="hTop" type="button" tabindex="-1" style="cursor:default" aria-label="대전 지금 날씨">${{cloud:'<svg class="wi" viewBox="0 0 32 32"><path d="M9 24h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#A9B6C0"/></svg>',
    rain:'<svg class="wi" viewBox="0 0 32 32"><path d="M9 19h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#8C99A3"/><path d="M11 23l-2 4M17 23l-2 4M23 23l-2 4" stroke="#1F4FB4" stroke-width="2" stroke-linecap="round"/></svg>',
    snow:'<svg class="wi" viewBox="0 0 32 32"><path d="M9 19h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#B7C4CE"/><circle cx="11" cy="25" r="2" fill="#7FA0D6"/><circle cx="17" cy="27" r="2" fill="#7FA0D6"/><circle cx="23" cy="25" r="2" fill="#7FA0D6"/></svg>',
    sun:'<svg class="wi" viewBox="0 0 32 32"><circle cx="16" cy="16" r="7" fill="#F3C21B"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3" stroke="#F3B21B" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -1022,7 +1022,6 @@ function drawHome(){
     <img class="h-otter" src="img/${w.img}.png" alt="날씨에 맞춰 옷을 입은 수달">
   </div>`;
   $('#goChat').onclick=()=>{go('chat');startChat();};
-  $('#hTop').onclick=()=>{const o=[...$('#wxSel').options].map(x=>x.value),i=o.indexOf($('#wxSel').value);$('#wxSel').value=o[(i+1)%o.length];drawHome();toast($('#wxSel').selectedOptions[0].text);};
   const ot=$('#v-home .h-otter');
   ot.onclick=()=>{ot.classList.remove('hop');void ot.offsetWidth;ot.classList.add('hop');};
   ot.addEventListener('animationend',e=>{if(e.animationName==='hop')ot.classList.remove('hop');});
