@@ -969,14 +969,14 @@ const WX_SLOTS=[7,11,17,21];
 function wxSlot(d=new Date()){const h=d.getHours(),k=WX_SLOTS.filter(x=>x<=h).pop();const day=new Date(d);if(k==null)day.setDate(day.getDate()-1);return `${day.getFullYear()}-${day.getMonth()+1}-${day.getDate()}-${k??21}`;}
 function msToNextSlot(){const d=new Date(),h=d.getHours(),n=WX_SLOTS.find(x=>x>h),t=new Date(d);if(n==null){t.setDate(t.getDate()+1);t.setHours(WX_SLOTS[0],0,5,0);}else t.setHours(n,0,5,0);return t-d;}
 async function loadWx(){
-  const slot=wxSlot(), c0=store('wx2');
+  const slot=wxSlot(), c0=store('wx3');
   if(c0&&c0.slot===slot){wxNow=c0.data;}
   else try{
     const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);
-    const j=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,weather_code&hourly=precipitation,snowfall&past_hours=24&forecast_hours=1&timezone=Asia%2FSeoul',{signal:ctl.signal})).json();
+    const j=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,weather_code&hourly=precipitation,snowfall&past_hours=6&forecast_hours=1&timezone=Asia%2FSeoul',{signal:ctl.signal})).json();
     const t=Math.round(j.current.temperature_2m),c=j.current.weather_code,rain=(c>=51&&c<=67)||(c>=80&&c<=82);
     const sum=a=>(a||[]).reduce((x,y)=>x+(y||0),0),pr=sum(j.hourly&&j.hourly.precipitation),sn=sum(j.hourly&&j.hourly.snowfall);
-    wxNow={t,txt:WTXT(c),kind:wxKind(t,rain),wet:pr>=1&&sn<0.5,snowy:sn>=0.5,pr:Math.round(pr*10)/10};store('wx2',{slot,data:wxNow});
+    wxNow={t,txt:WTXT(c),kind:wxKind(t,rain),wet:pr>=1&&sn<0.5,snowy:sn>=0.5,pr:Math.round(pr*10)/10};store('wx3',{slot,data:wxNow});
   }catch(e){wxNow={fail:true};}
   if($('#wxSel').value==='live'&&$('#v-home').classList.contains('on')) drawHome();
   clearTimeout(loadWx.t);loadWx.t=setTimeout(loadWx,msToNextSlot());
