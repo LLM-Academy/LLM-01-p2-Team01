@@ -649,7 +649,20 @@ function chips(list,cls,onPick){
   msgs.appendChild(w);scroll();return w;
 }
 function think(fn,ms=420){const d=bot('<span class="typing"><i></i><i></i><i></i></span>');setTimeout(()=>{d.remove();fn();},ms);}
-function setInput(on,ph){$('#inp').classList.toggle('off',!on);$('#txt').disabled=!on;if(ph)$('#txt').placeholder=ph;}
+/* 입력창 예시 문장: 여러 개를 돌아가며 보여 줌 */
+const PH={
+  '대전역 도착인데 뜨끈한 거':['대전역 도착인데 뜨끈한 거','성심당 빵 사고 걸어갈 만한 데','야구 보기 전에 배 채울 곳','엄마랑 조용히 밥 먹을 데','비 오는데 칼국수 땡겨','혼자 소주 한잔할 노포'],
+  '대전역 근처':['대전역 근처','성심당 쪽','볼파크 근처','유성온천 쪽','중앙시장 근처'],
+  '뜨끈한 국밥':['뜨끈한 국밥','칼국수','두루치기','냉면','고기 구워 먹을 데','아무거나 괜찮아'],
+  '15분 정도':['15분 정도','많이 걷기 싫어','30분까진 괜찮아','가까울수록 좋아'],
+  '엄마랑':['엄마랑','혼자','친구들이랑','회사 사람들이랑','애인이랑'],
+  '첫 번째 좀 멀다':['첫 번째 좀 멀다','국물 말고 다른 거','다른 데 보여 줘','더 싼 데 없어?','코스도 짜 줘']
+};
+let phTimer=null;
+function setInput(on,ph){$('#inp').classList.toggle('off',!on);$('#txt').disabled=!on;
+  if(!ph)return; clearInterval(phTimer); const list=PH[ph]||[ph]; let i=0; $('#txt').placeholder=list[0];
+  if(list.length>1) phTimer=setInterval(()=>{i=(i+1)%list.length;$('#txt').placeholder=list[i];},2600);
+}
 
 /* ── 흐름 ── */
 function startChat(preMode){
