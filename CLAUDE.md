@@ -42,7 +42,7 @@ MVP에 없는 기능(리뷰 커뮤니티, 대중교통 경로, AI 일러스트 �
 - 로그인: **네이버·카카오·구글 소셜 로그인(OAuth)**. 자체 비밀번호는 저장하지 않는다. 각 제공사 키는 `.env`(`NAVER_*`, `KAKAO_*`, `GOOGLE_*`)에만 둔다.
 - DB: PostgreSQL 18. Neon **`dev` 브랜치 = 개발·실험용**(김민선 앱, 김채연 DBeaver), Neon **`production` 브랜치 = 배포용**(Render 앱만, Neon의 기본 브랜치). Docker 검증용 로컬 DB도 `postgres:18`로 버전을 맞춘다.
 - 데이터: Python, pandas, pyproj (중부원점 TM → WGS84)
-- LLM: 제공사 미정(CJ 회신 대기). `LLM_API_KEY`, `LLM_MODEL` 환경변수로만 바꿔 끼울 수 있게 `backend/app/agent/` 안에서만 호출한다.
+- LLM: **Claude API(Anthropic)로 확정**했고 이미 연결했다(`anthropic` 라이브러리). 키와 모델은 `LLM_API_KEY`, `LLM_MODEL` 환경변수로만 주고, `backend/app/agent/` 안에서만 호출한다.
 
 ## 실행 (개발: Docker 없이)
 개발 컴퓨터(김민선)는 Docker 없이 실행한다. 로컬에 DB를 설치하지 않고 Neon `dev` 브랜치에 접속한다.
@@ -98,6 +98,5 @@ npm run dev
 - PR 올리기 전에 내 컴퓨터에서 실행해 확인한다(개발: Docker 없이 / 김지호: 머지 전 Docker로 재확인).
 
 ## 미정 (정해지면 이 파일을 고친다)
-- LLM 제공사
 - 도감 사진: 저장 위치(DB 또는 별도 저장소), AI 확인 방법, 공개 동의 문구, 대표 사진 고르는 기준
 - 달수 그림: 카드 앞면, 스페셜 달수, 달수 옷 (지금은 기존 그림을 임시로 씀)
