@@ -1,13 +1,16 @@
 // 도감: 찜한 노포·도감 카드 (기획서 MVP 저장, 후순위 도감).
 // 로그인한 사용자만 쓴다 (CLAUDE.md). 소셜 로그인이 붙기 전까지는 로그인 안내가 보이고,
 // "로그인 없이 미리 보기"를 누르면 예시 데이터(mocks/book.json)로 채운 화면을 볼 수 있다.
-// 카드는 "+ 등록하기"에서 가게를 고르고 외부 사진·메뉴 사진을 넣어 등록한다. 사진은 등록할 때만 넣는다.
-// 등록한 카드와 사진은 이 기기의 브라우저에만 저장된다. 로그인이 붙으면 /api/favorites, /api/cards 로 바꾼다.
+// 카드는 "+ 등록하기"에서 가게를 고르고 가게 사진·메뉴 사진 두 장을 올리면, 그 가게가 맞는지 확인한 뒤 발급된다.
+//   ※ 지금은 확인 단계가 모양만 있다. 사진을 AI 로 확인하는 것은 로그인·서버 저장이 붙은 뒤에 backend/app/agent 에서 한다.
+// 카드 앞면은 달수, 뒷면은 메뉴 사진. 크게 보기에서 카드를 누르면 뒤집힌다.
+// 책(메뉴별·구별 도감)마다 스페셜 달수가 무작위로 한 집에 숨어 있고, 책을 채워 갈수록 달수 옷이 열린다 (lib/dex.js).
+// 등록한 카드와 사진은 지금은 이 기기의 브라우저에만 저장된다. 로그인이 붙으면 DB(/api/cards)에 저장하도록 바꾼다.
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
-import DexCard from '../components/DexCard.jsx'
+import DexCard, { DexCardBack } from '../components/DexCard.jsx'
 import mock from '../mocks/book.json'
-import { KIND_LABEL, saveDexPhoto, useDexPhotos } from '../lib/dex.js'
+import { BOOK_SKIN, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
 import { avatar, store, useNopo } from '../lib/shared.js'
 
 // 업력 등급 (기획서 4-3 노포 도감). 한정판(모은 노포가 문을 닫았을 때)은 아직 해당 노포가 없어 모은 현황에서 뺐다
@@ -78,15 +81,21 @@ const SET_KINDS = {
   menu: { label: '메뉴별 도감', keys: MENU_SETS, has: (n, key) => n.tags.includes(key) },
   gu: { label: '구별 도감', keys: GU_SETS, has: (n, key) => n.district === key },
 }
-const KINDS = Object.entries(KIND_LABEL)
+// 카드를 발급받으려면 두 장 다 올려야 한다
+const KINDS = [
+  ['out', '가게 사진'],
+  ['menu', '메뉴 사진'],
+]
 
-// 카드 등록 화면: 가게 고르기 → 외부 사진·메뉴 사진 넣기 → 등록
+// 카드 발급 화면: 가게 고르기 → 가게 사진·메뉴 사진 올리기 → 달수가 확인 → 카드 발급
+// onDone(nopo, files) 는 발급 결과 { special, skins } 를 주거나, 저장에 실패하면 null
 function Register({ list, favorites, got, first, onDone, onClose }) {
   const [nopo, setNopo] = useState(first || null)
   const [q, setQ] = useState('')
   const [files, setFiles] = useState({}) // { out: File, menu: File }
   const [views, setViews] = useState({}) // 고른 사진 미리 보기 주소
-  const [busy, setBusy] = useState(false)
+  const [step, setStep] = useState('form') // 'form' 사진 넣기 | 'check' 달수가 확인 중 | 'done' 발급 완료
+  const [result, setResult] = useState(null) // 발급 결과 { special, skins }
   const inputs = { out: useRef(null), menu: useRef(null) }
 
   // 화면을 닫을 때 미리 보기 주소를 정리한다
@@ -115,7 +124,54 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
     setViews((p) => ({ ...p, [kind]: URL.createObjectURL(file) }))
   }
 
-  const ready = nopo && (files.out || files.menu) && !busy
+  const ready = nopo && files.out && files.menu
+
+  async function submit() {
+    setStep('check')
+    // 확인하는 동안 잠깐 기다린다 (AI 확인이 붙으면 여기서 서버 답을 기다린다)
+    const [res] = await Promise.all([onDone(nopo, files), new Promise((r) => setTimeout(r, 1600))])
+    if (!res) return setStep('form')
+    setResult(res)
+    setStep('done')
+  }
+
+  if (step !== 'form') {
+    return (
+      <div className="dxview">
+        <div className="dxreg issue">
+          {step === 'check' ? (
+            <>
+              <img className="chk" src={avatar(false)} alt="" />
+              <h3>달수가 사진을 보고 있어유…</h3>
+              <p className="muted">{nopo.name} 맞는지 확인하는 중이에유.</p>
+              <span className="dots">
+                <i />
+                <i />
+                <i />
+              </span>
+            </>
+          ) : (
+            <>
+              <h3>{result.special ? '✦ 스페셜 달수가 나왔어유!' : '맞네유! 카드 나왔어유'}</h3>
+              <div className="issued">
+                <DexCard nopo={nopo} date={result.date} special={result.special} big />
+              </div>
+              {result.skins.map((k) => (
+                <p key={k} className="unlock">
+                  🎁 <b>{k.split(':')[1]} 달수 옷</b>이 열렸어유. 달수 옷장에서 입혀 봐유.
+                </p>
+              ))}
+              <div className="dxact">
+                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={onClose}>
+                  도감에 넣기
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -125,8 +181,8 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
       }}
     >
       <div className="dxreg">
-        <h3>도감 카드 등록</h3>
-        <p className="muted">다녀온 노포를 고르고 사진을 넣어 주셔유. 사진은 한 장만 있어도 돼유.</p>
+        <h3>도감 카드 받기</h3>
+        <p className="muted">다녀온 노포를 고르고 가게 사진과 메뉴 사진을 올려 주셔유. 달수가 확인하고 카드를 줘유.</p>
 
         <b className="lb">1. 어느 집이에유?</b>
         {nopo ? (
@@ -178,7 +234,7 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
           </div>
         )}
 
-        <b className="lb">2. 사진 넣기</b>
+        <b className="lb">2. 사진 두 장 올리기</b>
         <div className="slots">
           {KINDS.map(([k, label]) => (
             <button key={k} type="button" className={views[k] ? 'has' : ''} onClick={() => inputs[k].current?.click()}>
@@ -194,13 +250,9 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
             type="button"
             className="go"
             disabled={!ready}
-            onClick={async () => {
-              setBusy(true)
-              const ok = await onDone(nopo, files)
-              if (!ok) setBusy(false)
-            }}
+            onClick={submit}
           >
-            {busy ? '등록하는 중…' : '카드 등록'}
+            확인받고 카드 받기
           </button>
           <button type="button" onClick={onClose}>
             취소
@@ -216,9 +268,10 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   const { list, error } = useNopo()
   // 카드로 등록한 노포 { id: 등록한 날짜 }
   const [got, setGot] = useState(() => store('dex_got') || Object.fromEntries(mock.cards.map((c) => [c.nopo_id, c.acquired_at])))
-  const [kind, setKind] = useState('out') // 모아 보는 버전: 'out' 외부 사진 | 'menu' 메뉴 사진
   const photos = useDexPhotos() // 등록한 사진 { 노포 id: { out, menu } } (lib/dex.js)
   const [open, setOpen] = useState(null) // 크게 보는 카드의 노포 id
+  const [flipped, setFlipped] = useState(false) // 크게 보는 카드가 뒷면인지
+  const skin = useSkin() // 입고 있는 달수 옷 (홈 화면 달수에 적용)
   const [reg, setReg] = useState(null) // 등록 화면: null 닫힘 | { first: 미리 고른 노포 }
   const [setKindKey, setSetKindKey] = useState('menu') // 모음별 도감: 'menu' 메뉴별 | 'gu' 구별
   const [openSet, setOpenSet] = useState(null) // 펼쳐서 들어간 책 (예: '칼국수', '중구'). null 이면 책장
@@ -265,9 +318,22 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   // 그 책에서 아직 못 모은 집 (오래된 집부터)
   const missing = openSet ? list.filter((n) => setNow.has(n, openSet) && !got[n.id]).sort((a, b) => b.years - a.years) : []
   const inBookAll = inBook.length + missing.length
+  // 모든 책: { id: "menu:칼국수", kind, key, ids: 그 책에 드는 노포 id 들 }
+  const books = Object.entries(SET_KINDS).flatMap(([k, v]) =>
+    v.keys.map((key) => ({ id: `${k}:${key}`, kind: k, key, ids: list.filter((n) => v.has(n, key)).map((n) => n.id) })),
+  )
+  const haveIn = (b, g = got) => b.ids.filter((id) => g[id]).length
+  // 스페셜 달수: 책마다 무작위 한 집 { 책 id: 노포 id }. 어느 집인지는 카드를 받아 봐야 안다
+  const specials = specialsFor(books)
+  const specialIds = new Set(Object.values(specials))
+  const bookNow = openSet ? books.find((b) => b.id === `${setKindKey}:${openSet}`) : null
   const bookDone = (key) => {
     const all = list.filter((n) => setNow.has(n, key))
     return all.length > 0 && all.every((n) => got[n.id])
+  }
+  function showCard(id) {
+    setFlipped(false)
+    setOpen(id)
   }
   // 책 안으로 들어가거나(key) 책장으로 나온다(null). 화면은 맨 위부터 보이게 한다
   function enterBook(key) {
@@ -278,21 +344,20 @@ export default function BookPage({ needLogin, openDetail, toast }) {
     })
   }
 
-  // 카드 등록: 사진을 저장하고 카드를 만든다. 성공하면 true
+  // 카드 발급: 사진을 저장하고 카드를 만든다. 성공하면 { special, skins }, 실패하면 null
   async function register(nopo, files) {
     try {
       for (const [k] of KINDS) if (files[k]) await saveDexPhoto(nopo.id, k, files[k])
     } catch {
       toast?.('사진을 저장하지 못했어유. 저장 공간이 꽉 찼을 수 있어유.')
-      return false
+      return null
     }
     const next = { ...got, [nopo.id]: new Date().toISOString() }
     store('dex_got', next)
     setGot(next)
-    setReg(null)
-    setKind(files.out ? 'out' : 'menu')
-    toast?.(`${nopo.name} 카드를 등록했어유`)
-    return true
+    // 이번 카드로 새로 열린 달수 옷 (책 id 목록)
+    const skins = books.filter((b) => !skinUnlocked(haveIn(b), b.ids.length) && skinUnlocked(haveIn(b, next), b.ids.length)).map((b) => b.id)
+    return { special: specialIds.has(nopo.id), skins, date: next[nopo.id] }
   }
 
   return (
@@ -316,21 +381,44 @@ export default function BookPage({ needLogin, openDetail, toast }) {
               </p>
             </div>
           </div>
-          <div className="sec-row" style={{ paddingTop: 14 }}>
-            <div className="seg" style={{ margin: 0, flex: 1 }}>
-              {KINDS.map(([k, label]) => (
-                <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-                  {label}
-                </button>
-              ))}
-            </div>
+          {/* 해금: 이 책을 채워 갈수록 달수 옷이 드러나고, 마지막 단계에서 열린다 */}
+          {(() => {
+            const steps = stagesOf(inBookAll)
+            const st = stageOf(inBook.length, inBookAll)
+            const open = st === steps.length
+            const next = steps[st]
+            const spId = specials[bookNow.id]
+            return (
+              <div className="unl">
+                <span className={`sk s${Math.round((st / steps.length) * 3)}`}>
+                  <img src={`/img/${BOOK_SKIN[bookNow.id]}_s.png`} alt="" />
+                </span>
+                <div>
+                  <b>{openSet} 달수 옷</b>
+                  <p>{open ? '열렸어유! 달수 옷장에서 입혀 봐유.' : `${next - inBook.length}곳 더 모으면 ${st + 1 === steps.length ? '옷이 열려유' : '조금 더 보여유'}.`}</p>
+                  <ol>
+                    {steps.map((n, i) => (
+                      <li key={n} className={i < st ? 'on' : ''}>
+                        {n}곳
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="spn">{got[spId] ? `✦ 스페셜 달수를 찾았어유: ${byId.get(spId)?.name}` : '✦ 스페셜 달수가 이 책 어느 한 집에 숨어 있어유.'}</p>
+                </div>
+              </div>
+            )
+          })()}
+          <div className="sec-row" style={{ paddingTop: 16 }}>
+            <p className="sec" style={{ padding: 0 }}>
+              모은 카드 <small>{inBook.length}장</small>
+            </p>
             <button type="button" className="add" onClick={() => setReg({ first: null })}>
               + 등록하기
             </button>
           </div>
           <div className="dex">
             {inBook.map((n) => (
-              <DexCard key={n.id} nopo={n} kind={kind} photo={photos[n.id]?.[kind]} date={got[n.id]} onClick={() => setOpen(n.id)} />
+              <DexCard key={n.id} nopo={n} date={got[n.id]} special={specialIds.has(n.id)} onClick={() => showCard(n.id)} />
             ))}
           </div>
           {/* 아직 못 모은 집: 어디를 가야 이 책이 채워지는지 "?" 카드로 보여 준다. 누르면 그 집으로 등록 화면이 열린다 */}
@@ -341,7 +429,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
               </p>
               <div className="dex">
                 {missing.slice(0, more).map((n) => (
-                  <DexCard key={n.id} nopo={n} kind={kind} locked onClick={() => setReg({ first: n })} />
+                  <DexCard key={n.id} nopo={n} locked onClick={() => setReg({ first: n })} />
                 ))}
               </div>
               {missing.length > more && (
@@ -403,14 +491,9 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           + 등록하기
         </button>
       </div>
-      {/* 같은 카드를 외부 사진 버전과 메뉴 사진 버전으로 따로 모아 본다 */}
-      <div className="seg" style={{ marginTop: 10 }}>
-        {KINDS.map(([k, label]) => (
-          <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <p className="muted" style={{ marginTop: 6 }}>
+        카드를 누르면 크게 보이고, 한 번 더 누르면 뒤집혀서 메뉴 사진이 나와유.
+      </p>
       {tierOn && (
         <p className="tier-note">
           <b>{tierOn}</b> 등급만 보는 중이에유.
@@ -423,7 +506,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
       {tierOn && cards.length > 0 && shown.length === 0 && <p className="muted">아직 {tierOn} 등급 카드가 없어유.</p>}
       <div className="dex">
         {shown.map((n) => (
-          <DexCard key={n.id} nopo={n} kind={kind} photo={photos[n.id]?.[kind]} date={got[n.id]} onClick={() => setOpen(n.id)} />
+          <DexCard key={n.id} nopo={n} date={got[n.id]} special={specialIds.has(n.id)} onClick={() => showCard(n.id)} />
         ))}
       </div>
 
@@ -464,10 +547,47 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           ))}
         </div>
       </div>
+      {/* 달수 옷장: 책을 채워서 연 옷을 홈 화면 달수에게 입힌다 */}
+      <p className="sec" style={{ padding: '26px 0 0' }}>
+        달수 옷장 <small>책을 채우면 열려유 · 그림은 임시</small>
+      </p>
+      <div className="closet">
+        <button type="button" className={!skin ? 'on' : ''} onClick={() => wearSkin(null)}>
+          <span className="sk s3">
+            <img src={avatar()} alt="" />
+          </span>
+          <b>기본 옷</b>
+          <small>날씨에 맞춰 입어유</small>
+        </button>
+        {books.map((b) => {
+          const have = haveIn(b)
+          const open = skinUnlocked(have, b.ids.length)
+          const steps = stagesOf(b.ids.length)
+          const img = BOOK_SKIN[b.id]
+          return (
+            <button
+              key={b.id}
+              type="button"
+              className={`${open ? '' : 'lock'}${skin === img && open ? ' on' : ''}`}
+              onClick={() => {
+                if (!open) return toast?.(`${b.key} 도감을 ${steps[steps.length - 1]}곳 모으면 열려유 (지금 ${have}곳)`)
+                wearSkin(img)
+                toast?.('홈 화면 달수가 갈아입었어유')
+              }}
+            >
+              <span className={`sk s${Math.round((stageOf(have, b.ids.length) / steps.length) * 3)}`}>
+                <img src={`/img/${img}_s.png`} alt="" />
+              </span>
+              <b>{b.key} 달수</b>
+              <small>{open ? (skin === img ? '입는 중' : '눌러서 입히기') : `${have} / ${steps[steps.length - 1]}곳`}</small>
+            </button>
+          )
+        })}
+      </div>
         </>
       )}
 
-      {/* 카드 크게 보기: 외부·메뉴 버전을 넘겨 본다. 사진은 등록할 때만 넣는다 */}
+      {/* 카드 크게 보기: 카드를 누르면 뒤집힌다. 앞면은 달수, 뒷면은 메뉴 사진 */}
       {opened && (
         <div
           className="dxview"
@@ -476,14 +596,13 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           }}
         >
           <div className="dxbox">
-            <div className="seg">
-              {KINDS.map(([k, label]) => (
-                <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <DexCard nopo={opened} kind={kind} photo={photos[opened.id]?.[kind]} date={got[opened.id]} big />
+            <button type="button" className="flipbox" aria-label="카드 뒤집기" onClick={() => setFlipped(!flipped)}>
+              <div className={`flip${flipped ? ' on' : ''}`}>
+                <DexCard nopo={opened} date={got[opened.id]} special={specialIds.has(opened.id)} big />
+                <DexCardBack nopo={opened} photos={photos[opened.id]} date={got[opened.id]} big />
+              </div>
+            </button>
+            <p className="fliphint">↻ 카드를 누르면 {flipped ? '앞면(달수)' : '뒷면(메뉴 사진)'}으로 뒤집혀유</p>
             <div className="dxact two">
               <button type="button" onClick={() => openDetail?.(opened)}>
                 가게 정보
