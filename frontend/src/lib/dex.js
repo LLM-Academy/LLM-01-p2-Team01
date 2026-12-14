@@ -32,7 +32,7 @@ export function useDexPhotos() {
 // ── 대표 사진: 모든 사용자에게 보이는 사진 ──
 // 이용자들이 도감에 올린 사진 중에서 팀이 좋은 사진을 골라 대표 사진으로 정한다.
 // 서버가 노포 객체의 photos 칸({ out, menu })으로 내려 줄 예정이고(API 미정), 그 전까지는 예시(mocks/rep_photos.json)를 쓴다.
-// 내가 도감에 올린 사진(useDexPhotos)은 내 도감에서만 보이고, 골목지도·상세 카드에는 대표 사진만 나온다.
+// 내가 도감에 올린 사진(useDexPhotos)은 내 도감에서만 보이고, 노포지도·상세 카드에는 대표 사진만 나온다.
 export const repPhotos = (nopo) => nopo.photos || rep.photos[nopo.id] || {}
 // 목록에 작게 보여 줄 대표 사진: 외부 사진이 먼저, 없으면 메뉴 사진
 export const repThumb = (nopo) => repPhotos(nopo).out || repPhotos(nopo).menu || null

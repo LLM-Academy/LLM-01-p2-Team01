@@ -24,7 +24,7 @@ function kakaoLinks(nopo) {
 }
 
 // thumb: 대표 사진. 있으면 이름과 저장(하트)·도장 사이에 작게 보여 준다
-// heart: 저장을 카드 위쪽 하트로 두고 아래 버튼은 "자세히"만 남긴다 (골목지도)
+// heart: 저장을 카드 위쪽 하트로 두고 아래 버튼은 "자세히"만 남긴다 (노포지도)
 // onDetail: 이름이나 "자세히"를 누르면 상세 카드를 연다. game: 경기 시각(분)이 있으면 "시간 계산" 줄을 더한다
 export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game, heart, thumb }) {
   const links = kakaoLinks(nopo)

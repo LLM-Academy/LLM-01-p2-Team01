@@ -1,5 +1,5 @@
 // 앱 틀: 1차 시연 프로토타입과 같은 폰 화면 · 상단 로고 · 하단 메뉴 · 로그인 안내 · 알림.
-// 하단 메뉴: 홈(날씨 수달 + 챗봇) · 골목지도(지도) · 코스 · 도감(찜·도감). 챗봇은 홈 안에 합쳐져 있다
+// 하단 메뉴: 노포지도(지도) · 코스 · 홈(가운데, 날씨 수달 + 챗봇) · 도감 · 마이페이지. 챗봇은 홈 안에 합쳐져 있다
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ChatPage from './pages/ChatPage.jsx'
 import HomePage from './pages/HomePage.jsx'
@@ -11,10 +11,9 @@ import MyPage from './pages/MyPage.jsx'
 import { MeContext, api } from './lib/me.js'
 
 const TABS = [
-  { key: 'home', label: '홈', icon: <path d="M3.5 10.5 12 3.5l8.5 7V20H14.5v-5.5h-5V20H3.5z" /> },
   {
     key: 'map',
-    label: '골목지도',
+    label: '노포지도',
     icon: (
       <>
         <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
@@ -33,6 +32,8 @@ const TABS = [
       </>
     ),
   },
+  // 홈은 가운데에 두고 둥글게 튀어나온 버튼으로 그린다 (index.css 의 .t-home)
+  { key: 'home', label: '홈', icon: <path d="M3.5 10.5 12 3.5l8.5 7V20H14.5v-5.5h-5V20H3.5z" /> },
   {
     key: 'book',
     label: '도감',
@@ -40,6 +41,16 @@ const TABS = [
       <>
         <path d="M5 4h11.5A2.5 2.5 0 0 1 19 6.5V20H7.5A2.5 2.5 0 0 1 5 17.5z" />
         <path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H19" />
+      </>
+    ),
+  },
+  {
+    key: 'me',
+    label: '마이페이지',
+    icon: (
+      <>
+        <circle cx="12" cy="8.2" r="3.7" />
+        <path d="M4.5 20c.6-4 3.6-6.2 7.5-6.2s6.9 2.2 7.5 6.2" />
       </>
     ),
   },
@@ -121,13 +132,10 @@ export default function App() {
           <br />
           노포만 추천
         </span>
-        {/* 시연용: 로그인 없이 마이페이지 목업(public/demo/mypage.html)을 앱 안에서 보여 준다 */}
-        <button type="button" className={`demo${tab === 'demo' ? ' on' : ''}`} onClick={() => setTab(tab === 'demo' ? 'home' : 'demo')}>
-          미리보기
-        </button>
-        <button type="button" className={`who${tab === 'me' ? ' on' : ''}`} onClick={() => setTab('me')}>
+        {/* 로그인 전에는 "로그인"(누르면 로그인 창), 로그인한 뒤에는 닉네임(누르면 마이페이지 탭) */}
+        <button type="button" className={`who${me && tab === 'me' ? ' on' : ''}`} onClick={() => (me ? setTab('me') : needLogin())}>
           {me?.avatar_url ? <img src={me.avatar_url} alt="" /> : null}
-          {me ? me.nickname || '마이' : '로그인 전'}
+          {me ? me.nickname || '마이' : '로그인'}
         </button>
       </header>
 
@@ -153,30 +161,33 @@ export default function App() {
         </section>
       )}
 
-      {tab === 'demo' && (
-        <section className="view on" id="v-demo">
-          <iframe className="demo-frame" src="/demo/mypage.html?embed=1" title="마이페이지 미리보기" />
-        </section>
-      )}
-      {tab === 'me' && (
-        <section className="view on" id="v-me">
-          <MyPage toast={toast} />
-        </section>
-      )}
+      {/* 마이페이지 탭: 로그인했으면 내 마이페이지, 아니면 시연용 목업(public/demo/mypage.html)을 보여 준다 */}
+      {tab === 'me' &&
+        (me ? (
+          <section className="view on" id="v-me">
+            <MyPage toast={toast} />
+          </section>
+        ) : (
+          <section className="view on demo" id="v-me">
+            <iframe className="demo-frame" src="/demo/mypage.html?embed=1" title="마이페이지 미리보기" />
+          </section>
+        ))}
 
       <nav className="tabs">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
-            className={tab === t.key ? 'on' : ''}
+            className={`t-${t.key}${tab === t.key ? ' on' : ''}`}
             onClick={() => {
               if (t.key === 'home') setHomeChat(false) // 홈을 누르면 언제나 날씨 수달 화면으로
               setTab(t.key)
             }}
+            aria-label={t.label}
           >
             <svg viewBox="0 0 24 24">{t.icon}</svg>
-            {t.label}
+            {/* 가운데 홈 버튼은 그림만 보여 준다 (글씨 없음) */}
+            {t.key !== 'home' && t.label}
           </button>
         ))}
       </nav>
