@@ -25,7 +25,7 @@ a{color:inherit}
 .view{flex:1;overflow-y:auto;display:none;background:var(--bg)}
 .view.on{display:block}
 #v-chat.on{display:flex;flex-direction:column}
-nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;flex:none;padding:6px 6px 10px;border-radius:22px 22px 0 0;box-shadow:0 -4px 20px rgba(20,20,20,.06);position:relative;z-index:5}
+nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;flex:none;padding:6px 6px 10px;border-radius:22px 22px 0 0;box-shadow:0 -4px 20px rgba(20,20,20,.06);position:relative;z-index:5}
 nav.tabs button{padding:6px 0 2px;font-size:11px;font-weight:600;color:#A29E95;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav.tabs svg{width:42px;height:28px;padding:3px 10px;border-radius:999px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:background .2s}
 nav.tabs button.on{color:var(--blue)}
@@ -505,7 +505,7 @@ button.tc:active{transform:scale(.98)}
 .dxact button{padding:12px 0;border-radius:12px;background:#fff;font-size:13.5px;font-weight:700}
 .dxact .go{background:var(--yellow)}
 
-/* ── 도감 사진을 골목지도·상세 카드에 연결 ── */
+/* ── 도감 사진을 노포지도·상세 카드에 연결 ── */
 .pd-ph{overflow-x:auto;scrollbar-width:none}
 .pd-ph>div{flex:1 0 150px}
 .pd-ph .shot{flex:0 0 170px;overflow:hidden;background:#EFEBE0}
@@ -605,7 +605,7 @@ button.tc.lock{cursor:pointer}
 .grades>button.on{background:var(--c);box-shadow:0 6px 16px rgba(20,20,20,.18)}
 .grades>button.on b,.grades>button.on small,.grades>button.on .num,.grades>button.on .num em{color:#fff}
 
-/* 골목지도의 "♥ 찜한 곳" 버튼: 필터 줄 맨 앞 */
+/* 노포지도의 "♥ 찜한 곳" 버튼: 필터 줄 맨 앞 */
 .fil button.fav{color:var(--red);box-shadow:inset 0 0 0 1.5px #F3B9BC;background:#FFF5F5}
 .fil button.fav.on{background:var(--red);color:#fff;box-shadow:none}
 
@@ -811,9 +811,17 @@ button.tc.lock{cursor:pointer}
 .mybox .warn{background:#FFF1F1;border-radius:12px;padding:12px;margin-top:6px;font-size:13px;color:var(--red)}
 .card .act .heart{color:var(--red)}
 
-/* 시연용 마이페이지 미리보기 (App.jsx 미리보기 버튼) */
-.bar .demo{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:6px 11px;color:var(--blue);background:#fff;box-shadow:inset 0 0 0 1.5px #CFD9F2;white-space:nowrap}
-.bar .demo.on{background:var(--yellow);color:var(--ink);box-shadow:none}
-.bar .demo+.who{margin-left:6px}
-#v-demo.on{display:flex}
+/* 마이페이지 탭: 로그인 전에는 시연용 목업(public/demo/mypage.html)을 꽉 채워 보여 준다 */
+#v-me.demo.on{display:flex}
 .demo-frame{flex:1;width:100%;border:0;background:var(--bg)}
+
+/* 하단 메뉴 가운데의 홈: 메뉴 위로 둥글게 튀어나온 버튼 */
+nav.tabs .t-home{position:relative;color:var(--ink2)}
+nav.tabs .t-home svg{width:60px;height:60px;padding:15px;margin-top:-30px;border-radius:50%;background:var(--blue);color:#fff;stroke-width:2.1;
+  box-shadow:0 0 0 6px #fff,0 -3px 10px 4px rgba(20,20,20,.05),0 8px 16px rgba(31,79,180,.3);transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s}
+nav.tabs .t-home.on{color:var(--blue)}
+nav.tabs .t-home.on svg{background:var(--blue);transform:translateY(-3px)}
+nav.tabs .t-home:not(.on) svg{background:#5F83D6}
+nav.tabs .t-home:active svg{transform:scale(.94)}
+/* 튀어나온 홈 버튼이 채팅 입력창을 가리지 않게 입력창 아래를 띄운다 */
+.h-chat .inp{padding-bottom:36px}

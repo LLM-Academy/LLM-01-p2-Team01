@@ -1,4 +1,4 @@
-// 업종 음식 그림 (1차 시연 프로토타입에서 직접 그린 SVG, 64x64). 골목지도의 업종 메뉴와 상세 카드에서 쓴다.
+// 업종 음식 그림 (1차 시연 프로토타입에서 직접 그린 SVG, 64x64). 노포지도의 업종 메뉴와 상세 카드에서 쓴다.
 // 그림은 이 파일에 적어 둔 고정된 글자라서 그대로 넣어도 안전하다.
 const SV = (b) =>
   `<svg viewBox="0 0 64 64" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`

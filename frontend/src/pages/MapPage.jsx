@@ -1,4 +1,4 @@
-// 골목지도: 구·업종 필터로 노포 찾기 (기획서 MVP 지도 필터). 1차 시연 프로토타입과 같다.
+// 노포지도: 구·업종 필터로 노포 찾기 (기획서 MVP 지도 필터). 1차 시연 프로토타입과 같다.
 // AI 없이 /api/nopo 만 쓴다. 지도는 임시로 Leaflet + OpenStreetMap, 바탕은 흐린 회색 (카카오맵 키가 생기면 바꿈).
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
