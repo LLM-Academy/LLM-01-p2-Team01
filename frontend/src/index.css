@@ -230,6 +230,8 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes b{0%,60%,100%{transform:none}30%{transform:translateY(-4px)}}
 .leaflet-container{font-family:var(--text)}
+/* 지도 안 레이어(z-index 400대)가 아래 메뉴의 홈 버튼을 덮지 않게 지도 안에 가둔다 */
+.lmap,.cmap{isolation:isolate}
 .leaflet-control-attribution{font-size:9px!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:760px){body{padding:0;background:var(--bg)}.phone{border:0;border-radius:0;width:100vw;height:100%;box-shadow:none}}
@@ -355,7 +357,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .err{color:var(--red)}
 
 /* ── 프로토타입 12/14 반영: 처음부터 다시 · 업종 그림 메뉴 · 상세 카드 ── */
-.ctop{flex:none;display:flex;justify-content:flex-end;padding:8px 12px 0}
+.ctop{flex:none;display:flex;justify-content:flex-end;padding:16px 12px 0}
 .ctop button{font-size:12.5px;font-weight:700;color:var(--ink2);background:#fff;border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .ctop button:active{transform:scale(.96)}
 /* 업종 그림 메뉴 (배달앱식 아이콘 칸) */
@@ -554,12 +556,14 @@ button.tc.lock{cursor:pointer}
 .dxreg .drop b{font-size:14.5px}
 .dxreg .drop em{font-style:normal;font-size:11px;font-weight:700;color:var(--red);background:#FDE8E9;border-radius:99px;padding:1px 7px}
 .dxreg .drop small{margin-left:auto;font-size:11.5px;color:var(--sub)}
+.dxreg .drop .got{opacity:.45;cursor:default}.dxreg .drop .got:hover{background:none}
+.dxreg .drop em.has{color:var(--sub);background:#EEE}
 .dxreg .drop .none{cursor:default;color:var(--sub);font-size:12.5px}
 .dxreg .drop .none:hover{background:none}
 
 /* ── 홈과 채팅 합치기: "채팅하기"를 누르면 홈 배경 위에서 대화한다 ── */
 /* 챗봇 층: 차양 아래를 덮는다. 평소엔 숨겨 둔다 */
-.h-chat{position:absolute;left:0;right:0;top:34px;bottom:0;z-index:4;display:none;flex-direction:column;background:rgba(246,244,238,.62);animation:chatIn .25s ease-out}
+.h-chat{position:absolute;left:0;right:0;top:38px;bottom:0;z-index:4;display:none;flex-direction:column;background:rgba(246,244,238,.62);animation:chatIn .25s ease-out}
 @keyframes chatIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 #v-home.chat .h-chat{display:flex}
 .h-chat .inp{background:none}
@@ -849,3 +853,15 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .rv-save{background:#1D4A39;color:#fff}.rv-del{background:#eee;color:var(--ink)}
 .rv-hint{font-size:11.5px;color:var(--sub);margin:8px 0 0}
 .rv-item{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13px}.rv-item b{color:#F2C230}.rv-item span{color:var(--sub);font-size:12px}.rv-item p{margin:3px 0 0}
+
+/* 챗봇 머리 카드: 날짜·시간 설정 */
+/* 글 덩어리는 수달 옆 한 줄에 두고, 펼친 설정 창만 아래 줄로 내린다 */
+.chat-hero{flex-wrap:wrap}.chat-hero>div{flex:1 1 0;min-width:0}
+.when-btn{margin-top:5px;border:1px solid #D9A91C;background:#F2C230;border-radius:999px;padding:3px 9px;font:600 11.5px var(--text);color:var(--ink);cursor:pointer;white-space:nowrap}
+.when-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.when-pick{flex-basis:100%;border-top:1px dashed var(--line);margin-top:6px;padding:10px 4px 4px 8px}
+.when-pick b{display:block;font:700 14px var(--text);color:var(--ink);margin:0 0 8px}
+.when-row{display:flex;gap:6px}.when-row select{flex:1;font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+.when-pick p{font-size:11.5px;color:var(--sub);margin:7px 0 8px}
+.when-act{display:flex;gap:6px}.when-act button{border:0;border-radius:10px;padding:10px 12px;font:700 13.5px var(--text);cursor:pointer}
+.when-act .now{flex:1;background:#E9E6DF;color:var(--ink)}.when-act .ok{flex:2;background:var(--blue);color:#fff}.when-act .x{background:none;color:var(--sub)}

@@ -315,6 +315,9 @@ def set_review(user_id, nopo_id, stars, body):
     with connect() as conn:
         if not conn.execute("select 1 from nopo where id = %s and status <> 'review'", [nopo_id]).fetchone():
             return None
+        # 별점은 다녀온 집(도감 card)에만: 안 가 본 사람이 점수를 매기지 못하게
+        if not conn.execute("select 1 from card where user_id = %s and nopo_id = %s", [user_id, nopo_id]).fetchone():
+            return "not_visited"
         conn.execute(
             """insert into review (user_id, nopo_id, stars, body) values (%s, %s, %s, %s)
                on conflict (user_id, nopo_id) do update set stars = excluded.stars, body = excluded.body,

@@ -250,6 +250,8 @@ def put_review(nopo_id: int, body: Review, user_id: int = Depends(current_user))
     result = svc.set_review(user_id, nopo_id, body.stars, body.body.strip())
     if result is None:
         raise HTTPException(status_code=404, detail="노포를 찾을 수 없습니다")
+    if result == "not_visited":
+        raise HTTPException(status_code=403, detail="다녀온 집만 별점을 남길 수 있어유")
     return result
 
 
