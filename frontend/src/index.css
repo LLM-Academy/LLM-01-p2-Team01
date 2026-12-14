@@ -825,3 +825,15 @@ nav.tabs .t-home:not(.on) svg{background:#5F83D6}
 nav.tabs .t-home:active svg{transform:scale(.94)}
 /* 튀어나온 홈 버튼이 채팅 입력창을 가리지 않게 입력창 아래를 띄운다 */
 .h-chat .inp{padding-bottom:36px}
+
+/* 도감 종류가 3가지(메뉴별 · 구별 · 타이틀별)가 되어 전환 버튼을 3칸으로 */
+.seg.three{grid-template-columns:repeat(3,1fr)}
+/* 다섯 글자 책 제목(백숙삼계탕, 모범음식점)은 세로 띠에 맞게 더 작게 */
+.bk2>b.xlong{font-size:min(15cqw,18px)}
+/* 달수 옷장: 책이 15권으로 늘어 4칸씩. 이름이 길면 줄여서 겹치지 않게 */
+.closet{grid-template-columns:repeat(4,1fr)}
+.closet button{min-width:0}
+.closet b,.closet small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* 튀어나온 홈 버튼에 화면 맨 아래 내용이 가리지 않게, 스크롤 끝에 여백을 둔다 */
+.pad,.my{padding-bottom:52px}
+.mlist{margin-bottom:56px}

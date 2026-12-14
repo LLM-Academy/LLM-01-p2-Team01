@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
 import DexCard, { DexCardBack } from '../components/DexCard.jsx'
 import mock from '../mocks/book.json'
-import { BOOK_SKIN, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
+import { skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
 import { avatar, store, useNopo } from '../lib/shared.js'
 
 // 업력 등급 (기획서 4-3 노포 도감). 한정판(모은 노포가 문을 닫았을 때)은 아직 해당 노포가 없어 모은 현황에서 뺐다
@@ -19,14 +19,28 @@ const TIERS = [
   ['희귀', '40~49년'],
   ['전설', '50년 넘음'],
 ]
-// 메뉴별 도감 (기획서 데이터 현황의 메뉴 태그)
-const MENU_SETS = ['칼국수', '국밥', '냉면', '두루치기']
+// 메뉴별 도감: 메뉴 태그 중 가게 수가 많은 순으로 5개 (12/14 DB 기준 칼국수 31 · 찌개백반 26 · 짜장짬뽕 23 · 백숙삼계탕 22 · 삼겹살 22)
+// 아래는 DB 태그 이름이다. 화면에 보이는 이름은 BOOK_NAME 에서 바꾼다
+const MENU_SETS = ['칼국수', '찌개백반', '짜장짬뽕', '백숙삼계탕', '삼겹살']
+// 타이틀별 도감: 인증·지정·특징으로 묶는다. 이름 → 그 책에 드는 노포인지
+const TITLE_SETS = {
+  백년가게: (n) => n.is_baekyeon || n.tags.includes('백년가게'),
+  대전명물: (n) => n.tags.includes('대전명물'),
+  한우물: (n) => n.tags.includes('한우물'),
+  착한가격: (n) => Boolean(n.good_price),
+  모범음식점: (n) => n.hygiene === '모범음식점',
+}
+// 화면에 보여 줄 책 이름. 책에 드는 노포는 왼쪽의 DB 태그로 고르고, 이름만 바꿔 보여 준다
+// (찌개백반 태그 → "백반", 짜장짬뽕 태그 → "중국집", 백숙삼계탕 태그 → "백숙"). 표지의 세로 제목은 가운뎃점을 뺀다
+const BOOK_NAME = { 찌개백반: '백반', 짜장짬뽕: '중국집', 백숙삼계탕: '백숙' }
+const bookName = (key) => BOOK_NAME[key] || key
+const spineName = (key) => bookName(key).replace('·', '')
 // 구별 도감: 대전 5개 구
 const GU_SETS = ['동구', '중구', '서구', '유성구', '대덕구']
 // 책 표지 색 (책장에 꽂힌 순서대로 돌려 쓴다)
 const BOOK_COLORS = ['#EBDDB2', '#C7D5DE', '#CBD8BF', '#E8C9A9', '#DDC8D6'] // 한지 물들인 색: 치자(노랑)·쪽(푸른빛)·쑥(풀빛)·감물(주황)·오미자(연보라)
 // 메뉴별 책 표지에 붙일 음식 그림 (CatIcon 의 업종 그림을 빌려 쓴다)
-const MENU_ICON = { 칼국수: '면', 국밥: '밥·국', 냉면: '면', 두루치기: '고기' }
+const MENU_ICON = { 칼국수: '면', 찌개백반: '밥·국', 짜장짬뽕: '중식', 백숙삼계탕: '밥·국', 삼겹살: '고기' }
 
 // 책 한 권 그림 (직접 그린 SVG): 한지를 실로 엮은 옛 책. 오른쪽을 다섯 구멍으로 꿰매고(오침 제본),
 // 왼쪽 위에 세로 제목 띠를 붙였다. 표지 색은 --bc
@@ -80,6 +94,7 @@ function BookEmblem({ kindKey, name }) {
 const SET_KINDS = {
   menu: { label: '메뉴별 도감', keys: MENU_SETS, has: (n, key) => n.tags.includes(key) },
   gu: { label: '구별 도감', keys: GU_SETS, has: (n, key) => n.district === key },
+  title: { label: '타이틀별 도감', keys: Object.keys(TITLE_SETS), has: (n, key) => TITLE_SETS[key](n) },
 }
 // 카드를 발급받으려면 두 장 다 올려야 한다
 const KINDS = [
@@ -158,7 +173,7 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
               </div>
               {result.skins.map((k) => (
                 <p key={k} className="unlock">
-                  🎁 <b>{k.split(':')[1]} 달수 옷</b>이 열렸어유. 달수 옷장에서 입혀 봐유.
+                  🎁 <b>{bookName(k.split(':')[1])} 달수 옷</b>이 열렸어유. 달수 옷장에서 입혀 봐유.
                 </p>
               ))}
               <div className="dxact">
@@ -372,7 +387,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
             <BookEmblem kindKey={setKindKey} name={openSet} />
             <div>
               <small>{setNow.label}</small>
-              <h3>{openSet} 도감</h3>
+              <h3>{bookName(openSet)} 도감</h3>
               <span className="prog">
                 <i style={{ width: `${inBookAll ? Math.max(inBook.length ? 5 : 0, (inBook.length / inBookAll) * 100) : 0}%` }} />
               </span>
@@ -391,10 +406,10 @@ export default function BookPage({ needLogin, openDetail, toast }) {
             return (
               <div className="unl">
                 <span className={`sk s${Math.round((st / steps.length) * 3)}`}>
-                  <img src={`/img/${BOOK_SKIN[bookNow.id]}_s.png`} alt="" />
+                  <img src={`/img/${skinOf(bookNow.id)}_s.png`} alt="" />
                 </span>
                 <div>
-                  <b>{openSet} 달수 옷</b>
+                  <b>{bookName(openSet)} 달수 옷</b>
                   <p>{open ? '열렸어유! 달수 옷장에서 입혀 봐유.' : `${next - inBook.length}곳 더 모으면 ${st + 1 === steps.length ? '옷이 열려유' : '조금 더 보여유'}.`}</p>
                   <ol>
                     {steps.map((n, i) => (
@@ -514,10 +529,10 @@ export default function BookPage({ needLogin, openDetail, toast }) {
         모음별 도감 <small>책을 누르면 펼쳐져유</small>
       </p>
       {/* 같은 카드를 메뉴별·구별 책으로 묶는다. 책을 누르면 그 책 안으로 들어간다 */}
-      <div className="seg" style={{ marginTop: 10 }}>
+      <div className="seg three" style={{ marginTop: 10 }}>
         {Object.entries(SET_KINDS).map(([k, v]) => (
           <button key={k} type="button" className={setKindKey === k ? 'on' : ''} onClick={() => setSetKindKey(k)}>
-            {v.label}
+            {v.label.replace(' 도감', '')}
           </button>
         ))}
       </div>
@@ -529,12 +544,12 @@ export default function BookPage({ needLogin, openDetail, toast }) {
               type="button"
               className={`bk2${bookDone(key) ? ' done' : ''}`}
               style={{ '--bc': BOOK_COLORS[i % BOOK_COLORS.length] }}
-              aria-label={`${key} 도감 열기`}
+              aria-label={`${bookName(key)} 도감 열기`}
               onClick={() => enterBook(key)}
             >
               <BookArt emblem={setKindKey === 'menu'} />
               <BookEmblem kindKey={setKindKey} name={key} />
-              <b className={key.length >= 4 ? 'long' : ''}>{key}</b>
+              <b className={spineName(key).length >= 5 ? 'xlong' : spineName(key).length >= 4 ? 'long' : ''}>{spineName(key)}</b>
             </button>
           ))}
         </div>
@@ -557,20 +572,20 @@ export default function BookPage({ needLogin, openDetail, toast }) {
             <img src={avatar()} alt="" />
           </span>
           <b>기본 옷</b>
-          <small>날씨에 맞춰 입어유</small>
+          <small>날씨 옷</small>
         </button>
         {books.map((b) => {
           const have = haveIn(b)
           const open = skinUnlocked(have, b.ids.length)
           const steps = stagesOf(b.ids.length)
-          const img = BOOK_SKIN[b.id]
+          const img = skinOf(b.id)
           return (
             <button
               key={b.id}
               type="button"
               className={`${open ? '' : 'lock'}${skin === img && open ? ' on' : ''}`}
               onClick={() => {
-                if (!open) return toast?.(`${b.key} 도감을 ${steps[steps.length - 1]}곳 모으면 열려유 (지금 ${have}곳)`)
+                if (!open) return toast?.(`${bookName(b.key)} 도감을 ${steps[steps.length - 1]}곳 모으면 열려유 (지금 ${have}곳)`)
                 wearSkin(img)
                 toast?.('홈 화면 달수가 갈아입었어유')
               }}
@@ -578,7 +593,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
               <span className={`sk s${Math.round((stageOf(have, b.ids.length) / steps.length) * 3)}`}>
                 <img src={`/img/${img}_s.png`} alt="" />
               </span>
-              <b>{b.key} 달수</b>
+              <b>{bookName(b.key)}</b>
               <small>{open ? (skin === img ? '입는 중' : '눌러서 입히기') : `${have} / ${steps[steps.length - 1]}곳`}</small>
             </button>
           )
