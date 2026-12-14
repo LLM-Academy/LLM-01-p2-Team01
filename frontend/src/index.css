@@ -416,6 +416,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
 .card .heart{position:absolute;right:14px;top:18px;width:40px;height:40px;border-radius:50%;background:#FDE8E9;color:var(--red);font-size:22px;line-height:40px;text-align:center;z-index:1}
 .card .heart.on{background:var(--red);color:#fff}
+.card .heart i{position:absolute;left:50%;top:41px;transform:translateX(-50%);font:11px/1 var(--mono);font-style:normal;color:var(--red)}
 .card .heart:active{transform:scale(.92)}
 .card .act.one{grid-template-columns:1fr}
 .lmap{height:380px;margin-top:12px;border:1.5px solid var(--line)}
@@ -837,3 +838,14 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 /* 튀어나온 홈 버튼에 화면 맨 아래 내용이 가리지 않게, 스크롤 끝에 여백을 둔다 */
 .pad,.my{padding-bottom:52px}
 .mlist{margin-bottom:56px}
+
+/* 별점 후기 */
+.rv{border:1px solid var(--line);border-radius:12px;padding:12px;margin:4px 0 14px}
+.rv-avg{margin:0 0 6px;font-size:13px;color:var(--sub)}.rv-avg b{color:var(--ink);font-size:16px;margin-right:4px}
+.rv-stars{display:flex;gap:2px}.rv-stars button{background:none;border:0;font-size:28px;line-height:1;color:#D6D2C8;padding:2px;cursor:pointer}
+.rv-stars button.on{color:#F2C230}
+.rv-in{width:100%;box-sizing:border-box;margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13.5px;resize:none}
+.rv-act{display:flex;gap:6px}.rv-act button{border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13.5px;cursor:pointer}
+.rv-save{background:#1D4A39;color:#fff}.rv-del{background:#eee;color:var(--ink)}
+.rv-hint{font-size:11.5px;color:var(--sub);margin:8px 0 0}
+.rv-item{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13px}.rv-item b{color:#F2C230}.rv-item span{color:var(--sub);font-size:12px}.rv-item p{margin:3px 0 0}

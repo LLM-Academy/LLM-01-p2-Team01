@@ -153,13 +153,14 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     if (data.type === 'question') {
       const [summary, q] = splitQuestion(data.message)
       out.push(E('bot', { text: summary, q }))
-      out.push(E('cnt', { text: `질문 ${data.state?.question_count ?? 1} / 최대 4` }))
+      out.push(E('cnt', { text: `질문 ${data.state?.question_count ?? 1} / 최대 5` }))
       if (curMode === 'choice' && data.options?.length) {
         out.push(E('chips', { list: data.options.map((o) => ({ label: o.label, id: o.id, count: o.count })) }))
       }
       setPhase(curMode === 'choice' && data.options?.length ? 'choice' : data.state?.pending || 'first')
     } else if (data.type === 'result') {
       out.push(E('bot', { text: data.message }))
+      if (data.when_note) out.push(E('bot', { text: data.when_note }))
       if (data.widened_note) out.push(E('bot', { text: data.widened_note }))
       const prio = data.state?.phase === 'priority' ? data.state.priority : null
       out.push(E('cards', { items: data.items, prio, game: game.current }))
