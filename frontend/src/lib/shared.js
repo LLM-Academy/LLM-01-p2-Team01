@@ -13,6 +13,12 @@ export function store(key, value) {
   localStorage.setItem('nopo_' + key, JSON.stringify(value))
 }
 
+// 지도 바탕: Leaflet + OpenStreetMap (키 없이 쓸 수 있고 한글 지명이 나온다).
+// 색이 많아 어수선해서 index.css 에서 바탕 지도만 흐린 회색으로 눌러 노포 점이 잘 보이게 한다.
+// 카카오맵 키가 생기면 카카오맵으로 바꾼다 (CLAUDE.md 기술 스택)
+export const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+export const ATTR = '&copy; OpenStreetMap contributors'
+
 // 캐릭터: 프로토타입의 기본값(조개국자)
 export const CHAR = 'chef2'
 export const avatar = (small = true) => `/img/${CHAR}${small ? '_s' : ''}.png`

@@ -1,10 +1,7 @@
-// 도보 코스 "마실 영수증" (기획서 5-2 ⑤). 1차 시연 프로토타입과 같다.
+// 도보 코스 "코스 영수증" (기획서 5-2 ⑤). 1차 시연 프로토타입과 같다.
 // 코스 고르기는 lib/shared.js 의 buildCourse.
 import { Fragment, useEffect, useRef } from 'react'
-import { walkMin } from '../lib/shared.js'
-
-const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const ATTR = '&copy; OpenStreetMap contributors'
+import { ATTR, TILE, walkMin } from '../lib/shared.js'
 
 function CourseMap({ stops }) {
   const ref = useRef(null)
@@ -42,7 +39,8 @@ function CourseMap({ stops }) {
   return <div className="cmap" ref={ref} />
 }
 
-export function CourseReceipt({ course, title, onOther, onSave, saved }) {
+// note: 아래 안내 문구를 바꿀 때 (미리 짠 인기 코스용)
+export function CourseReceipt({ course, title, onOther, onSave, saved, note }) {
   const pts = course.stops
   const legs = pts.map((p, i) => (i === 0 ? null : walkMin(pts[i - 1], p)))
   const total = legs.reduce((a, b) => a + (b || 0), 0)
@@ -70,12 +68,12 @@ export function CourseReceipt({ course, title, onOther, onSave, saved }) {
         ))}
       </ol>
       <p className="disc">
-        카페·놀거리는 시연용 예시예요. 실제로는 코스 AI가 그때 검색해 영업시간이 확인된 곳만 넣어요. 길은 대략이고 시간은 예상이에요.
+        {note || '카페·놀거리는 시연용 예시예요. 실제로는 코스 AI가 그때 검색해 영업시간이 확인된 곳만 넣어요. 길은 대략이고 시간은 예상이에요.'}
       </p>
       {(onOther || onSave) && (
         <div className="act">
           <button type="button" onClick={onOther}>
-            이 노포로 다른 코스 보기
+            다른 코스
           </button>
           <button type="button" data-csave onClick={onSave}>
             {saved ? '저장됨' : '코스 저장'}

@@ -23,8 +23,10 @@ function kakaoLinks(nopo) {
   return { place, route }
 }
 
+// thumb: 대표 사진. 있으면 이름과 저장(하트)·도장 사이에 작게 보여 준다
+// heart: 저장을 카드 위쪽 하트로 두고 아래 버튼은 "자세히"만 남긴다 (골목지도)
 // onDetail: 이름이나 "자세히"를 누르면 상세 카드를 연다. game: 경기 시각(분)이 있으면 "시간 계산" 줄을 더한다
-export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game }) {
+export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game, heart, thumb }) {
   const links = kakaoLinks(nopo)
   const price = nopo.good_price?.menu ? nopo.good_price.menu.split('/')[0].trim() : null
   const hygiene = nopo.hygiene === '모범음식점' ? '대전시 모범음식점' : nopo.hygiene
@@ -32,8 +34,13 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
   return (
     <article className={`card k-${KIND[criterion] || 'x'}`}>
       {no != null && <p className="no">{no}</p>}
+      {heart && (
+        <button type="button" className={`heart${saved ? ' on' : ''}`} aria-label={saved ? '저장됨' : '저장'} onClick={() => onSave?.(nopo)}>
+          {saved ? '♥' : '♡'}
+        </button>
+      )}
       <p className="crit">{label}</p>
-      <div className="sign">
+      <div className={`sign${thumb ? ' has-th' : ''}`}>
         <div>
           <p className={`nm${onDetail ? ' link' : ''}`} onClick={() => onDetail?.(nopo)}>
             {nopo.name}
@@ -43,6 +50,7 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
             {nopo.tags?.includes('백년가게') ? ' · 백년가게' : ''}
           </p>
         </div>
+        {thumb && <img className="th" src={thumb} alt="대표 사진" onClick={() => onDetail?.(nopo)} />}
         <div className="stamp">
           <b>{nopo.license_year}</b>
           <small>인허가</small>
@@ -105,7 +113,7 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
           </>
         )}
       </dl>
-      <div className="act">
+      <div className={`act${heart ? ' one' : ''}`}>
         {onDetail ? (
           <button type="button" onClick={() => onDetail(nopo)}>
             자세히
@@ -115,12 +123,16 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
             카카오맵
           </a>
         )}
-        <a href={links.route} target="_blank" rel="noopener noreferrer">
-          길찾기
-        </a>
-        <button type="button" className={`sv${saved ? ' on' : ''}`} onClick={() => onSave?.(nopo)}>
-          {saved ? '저장됨' : '저장'}
-        </button>
+        {!heart && (
+          <>
+            <a href={links.route} target="_blank" rel="noopener noreferrer">
+              길찾기
+            </a>
+            <button type="button" className={`sv${saved ? ' on' : ''}`} onClick={() => onSave?.(nopo)}>
+              {saved ? '저장됨' : '저장'}
+            </button>
+          </>
+        )}
       </div>
     </article>
   )

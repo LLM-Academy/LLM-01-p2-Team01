@@ -4,10 +4,12 @@
 import { useState } from 'react'
 import CatIcon from './CatIcon.jsx'
 import TimeLine from './TimeLine.jsx'
+import { KIND_LABEL, repPhotos } from '../lib/dex.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
 
 const TABS = [
   ['home', '홈'],
+  ['menu', '메뉴'],
   ['story', '노포 이야기'],
   ['review', '리뷰'],
 ]
@@ -25,6 +27,7 @@ function eulReul(word) {
 
 export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const [tab, setTab] = useState('home')
+  const shots = repPhotos(nopo) // 대표 사진: 이용자가 올린 사진 중 팀이 고른 것
 
   const q = encodeURIComponent(`대전 ${nopo.name}`)
   const ll = `${encodeURIComponent(nopo.name)},${nopo.lat},${nopo.lng}`
@@ -33,6 +36,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const state = openState(nopo)
   const walks = WALKS.filter(([k]) => nopo.walk_min?.[k] != null)
   const price = nopo.good_price?.menu
+  const menus = nopo.menus || []
 
   function share(e) {
     e.preventDefault()
@@ -64,6 +68,15 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           {nopo.good_price && <span className="pd-b r">착한가격</span>}
         </div>
         <div className="pd-ph">
+          {['out', 'menu'].map(
+            (k) =>
+              shots[k] && (
+                <div key={k} className="shot">
+                  <img src={shots[k]} alt={`${nopo.name} ${KIND_LABEL[k]}`} />
+                  <small>대표 사진 · {k === 'out' ? '외부' : '메뉴'}</small>
+                </div>
+              ),
+          )}
           <div>
             <div>
               <b>{nopo.license_year}</b>
@@ -84,9 +97,6 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           </a>
           <a href="#" onClick={share}>
             공유
-          </a>
-          <a href={kakao} target="_blank" rel="noopener noreferrer">
-            카카오맵
           </a>
         </div>
         <div className="pd-tab">
@@ -177,6 +187,32 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
                   {price} <small>(착한가격업소 지정 당시 가격)</small>
                 </div>
               </div>
+            )}
+          </section>
+        )}
+
+        {tab === 'menu' && (
+          <section className="pd-p">
+            {menus.length > 0 ? (
+              <>
+                <ul className="pd-mn">
+                  {menus.map((m, i) => (
+                    <li key={m.name + i}>
+                      <span>
+                        {m.name}
+                        {m.is_main && <em>대표</em>}
+                      </span>
+                      {m.price != null && <b>{m.price.toLocaleString('ko-KR')}원</b>}
+                    </li>
+                  ))}
+                </ul>
+                <p className="pd-k">
+                  메뉴·가격: {nopo.menus_source}
+                  {nopo.menus_checked_on && ` (${nopo.menus_checked_on} 확인)`}. 바뀌었을 수 있으니 방문 전 확인해 주셔유.
+                </p>
+              </>
+            ) : (
+              <p className="pd-k">메뉴 자료가 아직 없어유. {nopo.menu ? `${nopo.menu} 하는 ` : ''}{nopo.category} 집이에유.</p>
             )}
           </section>
         )}

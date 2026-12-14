@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+<rect width="800" height="600" fill="#3E6B52"/>
+<path d="M0 120h800M0 300h800M0 480h800M160 0v600M400 0v600M640 0v600" stroke="rgba(255,255,255,.35)" stroke-width="14"/>
+<ellipse cx="400" cy="330" rx="250" ry="70" fill="rgba(20,20,20,.18)" transform="translate(0 120)"/>
+<path d="M150 300h500c0 120-110 200-250 200S150 420 150 300z" fill="#FFFDF6" stroke="#141414" stroke-width="8"/>
+<ellipse cx="400" cy="300" rx="250" ry="62" fill="#8A4B2A" stroke="#141414" stroke-width="8"/>
+<path d="M300 290c30-22 60 22 90 0s60 22 90 0" stroke="#FFFDF6" stroke-width="10" fill="none" stroke-linecap="round"/>
+<circle cx="330" cy="315" r="14" fill="#6FBF4A"/><circle cx="470" cy="282" r="14" fill="#6FBF4A"/><circle cx="410" cy="322" r="12" fill="#FFFDF6" stroke="#141414" stroke-width="3"/>
+<path d="M620 70L470 250M660 96L500 262" stroke="#8A5A35" stroke-width="14" stroke-linecap="round"/>
+<circle cx="130" cy="130" r="62" fill="#FFFDF6" stroke="#141414" stroke-width="6"/><circle cx="130" cy="130" r="40" fill="#E2552E"/>
+<circle cx="690" cy="470" r="56" fill="#FFFDF6" stroke="#141414" stroke-width="6"/><circle cx="690" cy="470" r="36" fill="#F3C21B"/>
+<rect x="250" y="528" width="300" height="50" rx="10" fill="rgba(255,253,246,.92)"/><text x="400" y="563" font-family="sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#141414">돼지갈비</text>
+<rect x="20" y="20" width="150" height="36" rx="8" fill="rgba(20,20,20,.75)"/><text x="95" y="45" font-family="sans-serif" font-size="22" text-anchor="middle" fill="#fff">테스트 사진</text>
+</svg>
