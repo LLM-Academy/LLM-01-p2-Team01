@@ -353,3 +353,57 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .bb.note{background:#FFF8DC;font-size:13px;color:var(--ink2)}
 .gate .ghost{margin-top:4px}
 .err{color:var(--red)}
+
+/* ── 프로토타입 12/14 반영: 처음부터 다시 · 업종 그림 메뉴 · 상세 카드 ── */
+.ctop{flex:none;display:flex;justify-content:flex-end;padding:8px 12px 0}
+.ctop button{font-size:12.5px;font-weight:700;color:var(--ink2);background:#fff;border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.ctop button:active{transform:scale(.96)}
+/* 업종 그림 메뉴 (배달앱식 아이콘 칸) */
+.catg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px;padding:14px 12px 2px}
+.catg button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
+.catg .ci{width:52px;height:52px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px var(--line);transition:.15s}
+.catg .ci svg{width:40px;height:40px}
+.catg button.on{color:var(--ink);font-weight:800}
+.catg button.on .ci{background:#FFF3C9;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.catg button:active .ci{transform:scale(.94)}
+/* 상세 카드 (아래에서 올라오는 화면). 홈 바닥 웅덩이가 .pd 를 써서 바깥 칸 이름은 .pdsheet */
+.pdsheet{position:absolute;inset:0;background:rgba(10,10,10,.4);display:none;align-items:flex-end;z-index:800}
+.pdsheet.on{display:flex}
+.pd-in{background:#fff;width:100%;max-height:88%;overflow-y:auto;border-radius:24px 24px 0 0;animation:pdUp .22s ease-out}
+@keyframes pdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.pd-top{display:flex;align-items:center;gap:6px;padding:16px 16px 6px}
+.pd-top h3{font:26px/1.15 var(--disp);flex:1;word-break:keep-all}
+.pd-top button{font-size:13px;font-weight:700;padding:7px 11px;border-radius:99px;background:#FDE8E9;color:var(--red)}
+.pd-top .pd-x{background:none;color:var(--ink);font-size:22px;padding:4px 8px}
+.pd-sub{padding:0 16px 12px;font-size:12.5px;color:var(--sub);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pd-b{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px}
+.pd-b.y{background:#FFF3C9;color:#8a6a00}.pd-b.g{background:#E3F1EA;color:var(--green)}.pd-b.r{background:#FDE8E9;color:var(--red)}
+.pd-ph{display:flex;gap:6px;padding:0 16px 12px}
+.pd-ph>div{flex:1;height:120px;border-radius:12px;position:relative;display:flex;align-items:center;justify-content:center;text-align:center}
+.pd-ph>div:first-child{background:#FBE9D7}.pd-ph>div:nth-child(2){background:#E8EEF9}
+.pd-ph b{font:40px/1 var(--disp)}.pd-ph span{display:block;font-size:12px;color:var(--sub);margin-top:6px;line-height:1.35}
+.pd-ph small{position:absolute;left:7px;bottom:5px;font-size:10.5px;color:var(--ink2);background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px}
+.pd-ph .pd-ic{display:flex;margin:0}.pd-ph .pd-ic svg{width:84px;height:84px}
+.pd-btn{display:flex;gap:7px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
+.pd-btn a{flex:0 0 auto;text-decoration:none;font-size:13.5px;font-weight:700;padding:9px 15px;border-radius:99px;background:#EAF0FB;color:var(--blue)}
+.pd-btn a.m{background:var(--blue);color:#fff}
+.pd-tab{display:flex;border-bottom:1px solid var(--line);padding:0 6px;position:sticky;top:0;background:#fff;z-index:1}
+.pd-tab button{flex:1;font-size:14.5px;color:var(--sub);padding:11px 0;border-bottom:2px solid transparent}
+.pd-tab button.on{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.pd-p{padding:14px 16px 26px;font-size:14px;line-height:1.5}
+.pd-box{background:#F1EEE6;border-radius:12px;padding:12px 14px;margin-bottom:10px;color:var(--ink2)}
+.pd-box h4{font-size:14.5px;color:var(--ink);margin-bottom:4px}
+.pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.pd-r:last-child{border:0}
+.pd-r i{font-style:normal;width:18px;text-align:center;flex:0 0 auto}
+.pd-r small{color:var(--sub);font-size:12.5px}
+.pd-k2{margin-top:6px;color:var(--ink2)}
+.pd-h4{font-size:14.5px;margin-top:6px}
+.pd-open{color:var(--green);font-weight:700}.pd-close{color:var(--red);font-weight:700}
+.pd-tg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pd-tg span{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.pd-w{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0 12px}
+.pd-w div{border:1px solid var(--line);border-radius:10px;padding:9px 4px;text-align:center;font-size:12px;color:var(--sub)}
+.pd-w b{display:block;font:22px/1.1 var(--disp);color:var(--ink)}
+.pd-since{font:28px "Nanum Pen Script",cursive;color:var(--red);transform:rotate(-4deg);display:inline-block}
+.pd-out{display:flex;gap:7px;margin:12px 0}.pd-out a{flex:1;text-align:center;text-decoration:none;padding:11px 4px;border-radius:10px;font-weight:700;font-size:13.5px}
+.pd-out .nv{background:#03C75A;color:#fff}.pd-out .kk{background:#FEE500;color:#191919}
+.card .nm.link{cursor:pointer}

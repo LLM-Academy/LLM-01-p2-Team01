@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import ChatPage from './pages/ChatPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import MapPage from './pages/MapPage.jsx'
+import NopoDetail from './components/NopoDetail.jsx'
 import CoursePage from './pages/CoursePage.jsx'
 import BookPage from './pages/BookPage.jsx'
 
@@ -69,6 +70,7 @@ export default function App() {
   const [tab, setTab] = useState('home')
   const [chatKey, setChatKey] = useState(0) // 홈에서 "채팅으로 이동하기"를 누르면 새 대화
   const [sheet, setSheet] = useState(false)
+  const [detail, setDetail] = useState(null) // 상세 카드에 띄운 노포: { nopo, game }
   const [toastText, setToastText] = useState('')
   const [toastOn, setToastOn] = useState(false)
   const toastTimer = useRef(null)
@@ -83,6 +85,8 @@ export default function App() {
 
   // 찜·코스 저장·단골은 로그인한 사용자만 (CLAUDE.md). 소셜 로그인(김지호)이 붙기 전까지는 안내만 한다
   const needLogin = useCallback(() => setSheet(true), [])
+  // 노포 카드의 이름·"자세히"를 누르면 상세 카드를 연다. game 은 챗봇에서 말한 경기 시각(분)
+  const openDetail = useCallback((nopo, game = null) => setDetail({ nopo, game }), [])
 
   return (
     <div className="phone">
@@ -107,11 +111,11 @@ export default function App() {
       )}
       {/* 챗봇은 다른 탭에 다녀와도 대화가 남도록 숨기기만 한다 */}
       <section className={`view${tab === 'chat' ? ' on' : ''}`} id="v-chat">
-        <ChatPage key={chatKey} needLogin={needLogin} />
+        <ChatPage key={chatKey} needLogin={needLogin} openDetail={openDetail} toast={toast} />
       </section>
       {tab === 'map' && (
         <section className="view on" id="v-map">
-          <MapPage toast={toast} needLogin={needLogin} />
+          <MapPage toast={toast} needLogin={needLogin} openDetail={openDetail} />
         </section>
       )}
       {tab === 'course' && (
@@ -134,6 +138,16 @@ export default function App() {
         ))}
       </nav>
 
+      {detail && (
+        <NopoDetail
+          key={detail.nopo.id}
+          nopo={detail.nopo}
+          game={detail.game}
+          onClose={() => setDetail(null)}
+          onSave={needLogin}
+          toast={toast}
+        />
+      )}
       <div
         className={`sheet${sheet ? ' on' : ''}`}
         onClick={(e) => {

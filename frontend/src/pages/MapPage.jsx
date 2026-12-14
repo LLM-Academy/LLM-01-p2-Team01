@@ -1,6 +1,7 @@
 // 골목지도: 구·업종 필터로 노포 찾기 (기획서 MVP 지도 필터). 1차 시연 프로토타입과 같다.
 // AI 없이 /api/nopo 만 쓴다. 지도는 임시로 Leaflet + OpenStreetMap (카카오맵 키가 생기면 바꿈).
 import { useEffect, useRef, useState } from 'react'
+import CatIcon from '../components/CatIcon.jsx'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseReceipt } from '../components/Course.jsx'
 import { buildCourse, distFrom, fmtDist, useNopo } from '../lib/shared.js'
@@ -13,7 +14,7 @@ const ATTR = '&copy; OpenStreetMap contributors'
 let guPromise = null
 const loadGu = () => (guPromise ||= fetch('/data/gu.json').then((r) => r.json()).catch(() => null))
 
-export default function MapPage({ needLogin }) {
+export default function MapPage({ needLogin, openDetail }) {
   const { list, error } = useNopo()
   const [gu, setGu] = useState('전체')
   const [cat, setCat] = useState('전체')
@@ -77,10 +78,12 @@ export default function MapPage({ needLogin }) {
           </button>
         ))}
       </div>
-      <div className="fil">
+      {/* 업종 그림 메뉴 (배달앱처럼 그림을 눌러 고른다) */}
+      <div className="catg">
         {CATS.map((c) => (
           <button key={c} type="button" className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>
-            {c === '전체' ? '모든 업종' : c}
+            <CatIcon cat={c} />
+            {c}
           </button>
         ))}
       </div>
@@ -101,6 +104,7 @@ export default function MapPage({ needLogin }) {
               why={`${picked.dong} ${picked.years}년 노포`}
               distance={fmtDist(distFrom(picked))}
               onSave={needLogin}
+              onDetail={openDetail}
             />
             <button type="button" className="cta" style={{ margin: '8px 0 0', width: '100%' }} onClick={() => setCourse({ ...buildCourse(picked, 0), off: 0 })}>
               이 집으로 코스 보기
