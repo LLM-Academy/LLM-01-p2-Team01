@@ -230,3 +230,29 @@ def add_history(body: History, user_id: int = Depends(current_user)):
 def clear_history(history_id: int | None = Query(default=None, alias="id"), user_id: int = Depends(current_user)):
     svc.delete_history(user_id, history_id)
     return {"ok": True}
+
+
+# ---------- 후기(별점) ----------
+
+@router.get("/reviews/{nopo_id}")
+def reviews(nopo_id: int, user_id: int | None = Depends(optional_user)):
+    """평균 별점·후기. 로그인 없이도 볼 수 있다."""
+    return svc.reviews_of(nopo_id, user_id)
+
+
+class Review(BaseModel):
+    stars: int = Field(ge=1, le=5)
+    body: str = Field(default="", max_length=200)
+
+
+@router.put("/reviews/{nopo_id}")
+def put_review(nopo_id: int, body: Review, user_id: int = Depends(current_user)):
+    result = svc.set_review(user_id, nopo_id, body.stars, body.body.strip())
+    if result is None:
+        raise HTTPException(status_code=404, detail="노포를 찾을 수 없습니다")
+    return result
+
+
+@router.delete("/reviews/{nopo_id}")
+def remove_review(nopo_id: int, user_id: int = Depends(current_user)):
+    return svc.delete_review(user_id, nopo_id)

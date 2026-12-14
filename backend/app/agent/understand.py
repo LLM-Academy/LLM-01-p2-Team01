@@ -13,7 +13,7 @@ MOODS = ["골목안", "시장통", "작은가게", "넓은가게", "2층숨은�
 WITH = ["혼자", "부모", "친구", "연인", "아이", "여럿"]
 PRIORITIES = ["distance", "price", "hygiene", "years", "menu", "mood"]
 KINDS = ["search", "here", "ask_info", "outside", "off_topic"]
-PENDING = {"area": "동네", "food": "음식", "walk": "걷는 시간", "with": "같이 가는 사람",
+PENDING = {"area": "동네", "when": "언제", "food": "음식", "walk": "걷는 시간", "with": "같이 가는 사람",
            "mood": "분위기", "years": "오래된 정도"}
 
 
