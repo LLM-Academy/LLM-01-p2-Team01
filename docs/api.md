@@ -16,6 +16,8 @@
   "address": "대전 중구 ...", "lat": 36.3268, "lng": 127.4251,
   "license_year": 1969, "years": 57, "tier": "전설",
   "menu": "두부두루치기",
+  "menus": [ { "name": "두부두루치기(소)", "price": 13000, "is_main": true } ],
+  "menus_source": "네이버플레이스", "menus_checked_on": "2026-12-11",
   "tags": ["골목안", "뜨끈한국물"],
   "is_baekyeon": false,
   "good_price": { "menu": "두루치기 9,000원" },
@@ -31,6 +33,8 @@
 | `years`, `license_year` | `license_date` | `years` = 올해 − 인허가 연도 |
 | `tier` | 계산 | `일반` `희귀` `전설` `한정판` (기준: 기획서 4-3 노포 도감) |
 | `menu` | `menu_keyword` | 없으면 `null` |
+| `menus` | `nopo_menu` 표 (`sort_order` 순) | 상세 화면 메뉴 탭용. `price`는 원, 없으면 `null`. 메뉴 자료가 없는 가게는 `[]` |
+| `menus_source`, `menus_checked_on` | `nopo_menu.source`, `checked_on` | 메뉴 출처와 확인한 날짜. `menus`가 비면 `null` |
 | `tags` | `tag`, `nopo_tag` | 태그 이름 목록 |
 | `good_price` | `is_good_price`, `good_price_menu` | 착한가격업소면 `{ "menu": "메뉴와 가격" }`, 아니면 `null` |
 | `hygiene` | `is_model_restaurant`, `is_food_safe` | `"모범음식점"` `"안심식당"` `null` |
