@@ -2,6 +2,7 @@
 // 설명은 사투리 없이 명사형으로만 적고, DB에 있는 사실만 보여 준다.
 
 import TimeLine from './TimeLine.jsx'
+import { api, setLike, useLike, useMe } from '../lib/me.js'
 
 // 기준 → 카드 색 (프로토타입: 걷기 파랑, 가격 빨강, 위생 초록, 메뉴 노랑)
 const KIND = { distance: 'walk', price: 'price', hygiene: 'clean', menu: 'menu', years: 'old' }
@@ -30,13 +31,28 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
   const links = kakaoLinks(nopo)
   const price = nopo.good_price?.menu ? nopo.good_price.menu.split('/')[0].trim() : null
   const hygiene = nopo.hygiene === '모범음식점' ? '대전시 모범음식점' : nopo.hygiene
+  // 찜: 하트 옆 숫자(찜한 사람 수)는 /api/likes, 누르면 로그인한 사람만 /api/favorites 에 저장
+  const { me, needLogin } = useMe()
+  const like = useLike(nopo.id)
+  const on = like.saved || (!me && saved)
+  async function toggle() {
+    if (!me) return needLogin ? needLogin() : onSave?.(nopo)
+    try {
+      const r = await api(`/favorites/${nopo.id}`, { method: like.saved ? 'DELETE' : 'POST' })
+      setLike(nopo.id, { likes: r.likes, saved: r.on })
+      onSave?.(nopo, r.on)
+    } catch {
+      /* 실패하면 숫자를 그대로 둔다 */
+    }
+  }
 
   return (
     <article className={`card k-${KIND[criterion] || 'x'}`}>
       {no != null && <p className="no">{no}</p>}
       {heart && (
-        <button type="button" className={`heart${saved ? ' on' : ''}`} aria-label={saved ? '저장됨' : '저장'} onClick={() => onSave?.(nopo)}>
-          {saved ? '♥' : '♡'}
+        <button type="button" className={`heart${on ? ' on' : ''}`} aria-label={`${on ? '찜함' : '찜하기'}, ${like.likes}명이 찜함`} onClick={toggle}>
+          {on ? '♥' : '♡'}
+          <i>{like.likes}</i>
         </button>
       )}
       <p className="crit">{label}</p>
@@ -128,8 +144,8 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
             <a href={links.route} target="_blank" rel="noopener noreferrer">
               길찾기
             </a>
-            <button type="button" className={`sv${saved ? ' on' : ''}`} onClick={() => onSave?.(nopo)}>
-              {saved ? '저장됨' : '저장'}
+            <button type="button" className={`sv${on ? ' on' : ''}`} aria-label={`${on ? '찜함' : '찜하기'}, ${like.likes}명이 찜함`} onClick={toggle}>
+              {on ? '♥' : '♡'} {like.likes}
             </button>
           </>
         )}

@@ -1,6 +1,6 @@
 """마이페이지: 내 정보·사진·취향 설정·찜·다녀온 곳·추천 기록 (규칙 기반, AI 안 씀).
 
-DB 표: users(닉네임), user_avatar, user_pref, rec_history (005), favorite, card (001).
+DB 표: users(닉네임), user_avatar, user_pref, rec_history (006), favorite, card (001), review (007).
 """
 
 import os
@@ -225,12 +225,13 @@ def delete_history(user_id, history_id=None):
 # ---------- 노포 취향 ----------
 
 def taste(conn, user_id, pref, counts):
-    """찜·다녀온 곳은 2점, 추천받은 노포는 1점, 취향 설정 태그는 3점으로 태그를 센다 (쿼리 한 번)."""
+    """찜·다녀온 곳은 2점, 추천받은 노포는 1점, 별점 4점 이상 준 노포와 취향 설정 태그는 3점으로 태그를 센다."""
     rows = conn.execute(
         """with src as (
                select nopo_id, 2 as w from favorite where user_id = %s
                union all select nopo_id, 2 from card where user_id = %s
                union all select unnest(nopo_ids), 1 from rec_history where user_id = %s
+               union all select nopo_id, 3 from review where user_id = %s and stars >= 4
            )
            select t.name, sum(src.w) as score
              from src
@@ -238,7 +239,7 @@ def taste(conn, user_id, pref, counts):
              join nopo_tag nt on nt.nopo_id = n.id
              join tag t on t.id = nt.tag_id
             group by t.name""",
-        [user_id, user_id, user_id],
+        [user_id, user_id, user_id, user_id],
     ).fetchall()
     score = Counter({r["name"]: int(r["score"]) for r in rows})
     for t in pref["tags"]:
@@ -280,3 +281,79 @@ def get_me(user_id):
             "pref": pref,
             "taste": taste(conn, user_id, pref, counts),
         }
+
+
+# ---------- 후기(별점) ----------
+
+def reviews_of(nopo_id, user_id=None, limit=20):
+    """노포 한 곳의 평균 별점·후기 수·최근 후기, 로그인했으면 내 후기."""
+    with connect() as conn:
+        stat = conn.execute(
+            "select round(avg(stars), 1) as avg, count(*) as n from review where nopo_id = %s and not hidden", [nopo_id]
+        ).fetchone()
+        rows = conn.execute(
+            """select r.stars, r.body, r.updated_at, u.nickname, r.user_id = %s as mine
+                 from review r join users u on u.id = r.user_id
+                where r.nopo_id = %s and not r.hidden and r.body <> ''
+                order by r.updated_at desc limit %s""",
+            [user_id or 0, nopo_id, limit],
+        ).fetchall()
+        mine = conn.execute(
+            "select stars, body from review where user_id = %s and nopo_id = %s", [user_id, nopo_id]
+        ).fetchone() if user_id else None
+    return {
+        "nopo_id": nopo_id,
+        "avg": float(stat["avg"]) if stat["avg"] is not None else None,
+        "count": stat["n"],
+        "mine": dict(mine) if mine else None,
+        "items": [{"nickname": r["nickname"] or "손님", "stars": r["stars"], "body": r["body"],
+                   "date": r["updated_at"].date().isoformat(), "mine": r["mine"]} for r in rows],
+    }
+
+
+def set_review(user_id, nopo_id, stars, body):
+    with connect() as conn:
+        if not conn.execute("select 1 from nopo where id = %s and status <> 'review'", [nopo_id]).fetchone():
+            return None
+        conn.execute(
+            """insert into review (user_id, nopo_id, stars, body) values (%s, %s, %s, %s)
+               on conflict (user_id, nopo_id) do update set stars = excluded.stars, body = excluded.body,
+                                                            updated_at = now()""",
+            [user_id, nopo_id, stars, body],
+        )
+    return reviews_of(nopo_id, user_id)
+
+
+def delete_review(user_id, nopo_id):
+    with connect() as conn:
+        conn.execute("delete from review where user_id = %s and nopo_id = %s", [user_id, nopo_id])
+    return reviews_of(nopo_id, user_id)
+
+
+# ---------- 챗봇 추천에 쓸 것 ----------
+
+def for_chat(user_id=None):
+    """챗봇 추천 점수에 쓰는 값 (docs/api.md "추천 챗봇 · 내 취향 반영").
+    pop: 노포별 찜 수·평균 별점(누구나). 로그인했으면 취향 태그 점수, 우선순위, 자주 가는 동네,
+    다시 추천하지 않을 집(내가 별점 2점 이하 준 집)도 준다. DB 오류면 빈 값으로 추천만 계속한다."""
+    out = {"pop": {}, "tags": {}, "priority": list(PRIORITIES), "areas": [], "disliked": set()}
+    try:
+        with connect() as conn:
+            for r in conn.execute("select nopo_id, count(*) as n from favorite group by nopo_id").fetchall():
+                out["pop"][r["nopo_id"]] = {"likes": r["n"], "avg": None, "reviews": 0}
+            for r in conn.execute(
+                "select nopo_id, avg(stars)::float as avg, count(*) as n from review where not hidden group by nopo_id"
+            ).fetchall():
+                out["pop"].setdefault(r["nopo_id"], {"likes": 0})
+                out["pop"][r["nopo_id"]].update(avg=r["avg"], reviews=r["n"])
+            if user_id:
+                pref = get_pref(conn, user_id)
+                t = taste(conn, user_id, pref, {})
+                out["tags"] = {x["tag"]: x["score"] for x in t["tags"]}
+                out["priority"] = pref["priority"]
+                out["areas"] = pref["areas"]
+                out["disliked"] = {r["nopo_id"] for r in conn.execute(
+                    "select nopo_id from review where user_id = %s and stars <= 2", [user_id]).fetchall()}
+    except Exception:  # 취향을 못 읽어도 추천은 계속한다
+        pass
+    return out

@@ -124,6 +124,15 @@
 | `widened` | 넓힌 조건 이름 (`"음식"` 등). 안 넓혔으면 `null` |
 | priority `options[].id` | `by:distance` `by:price` `by:hygiene` `by:menu` `by:years` `by:mood` |
 
+### 내 취향 반영 (12/14 김채연)
+로그인 쿠키가 있으면 서버가 마이페이지 정보를 추천 점수에 넣는다. 화면이 따로 보내는 것은 없다.
+- 내가 별점 **2점 이하** 준 집은 추천하지 않는다.
+- 기준별로 고를 때 걷는 시간에서 '취향 점수(분)'를 빼 준다: 취향 태그(취향 설정·찜·다녀온 곳·추천 기록·별점 4점 이상 준 집, `GET /api/me`의 `taste.tags`)가 겹치면 겹친 태그 하나에 2분(최대 6분), 자주 가는 동네 태그면 2분, 인기(찜 수·평균 별점)는 `priority`에서 `likes`가 앞일수록 크게 본다.
+- '걷기 귀찮다면'은 가장 가까운 집에서 5분 안쪽 집들 중에서만 취향 점수로 고른다. 가장 가까운 집이 아니면 이유가 "가까운 집 중 내 취향·인기에 맞는 집"이 된다.
+- `priority`의 거리·가격 순서는 대화에서 말한 기준 다음, 위생 앞에 온다.
+- `reason` 끝에 ` · 내 취향 #얼큰한국물`, ` · 별점 4.5 (3명)`, ` · 찜 5명` 중 하나가 붙을 수 있다.
+- 평균 별점은 후기 2개 이상일 때만 쓴다. 로그인 안 했으면 찜 수·평균 별점만 쓴다.
+
 ### 사용 기록
 `/api/chat`을 부를 때마다 서버가 남긴다. 화면이 따로 보내는 것은 없다. 무엇을 남기는지는 기획서 **6-2**.
 표: `chat_log` (김채연, `db/init/002_*.sql`). `session_id`, 순서, `mode`, `message`, `option_id`, 응답 `type`, 추천 노포 id 3개, 토큰 수, 시각.
@@ -159,17 +168,20 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
                "areas": [{ "tag": "성심당근처", "score": 4 }],
                "based_on": { "favorites": 3, "visited": 1, "history": 1, "pref_tags": 1 } } }
   ```
-  취향 점수: 찜·다녀온 곳의 태그 2점, 추천받은 노포 1점, 취향 설정에서 고른 태그 3점 (영업상태 태그 제외)
+  취향 점수: 찜·다녀온 곳의 태그 2점, 추천받은 노포 1점, 별점 4점 이상 준 노포와 취향 설정에서 고른 태그 3점 (영업상태 태그 제외)
 - `PATCH /api/me` `{ "nickname": "1~20자" }` → 내 정보
 - `DELETE /api/me` → 탈퇴 (계정·사진·취향·기록·찜·도감 삭제, 쿠키 지움)
 - `PUT /api/me/avatar` (multipart `file`, JPG·PNG·WEBP, 300KB까지. 화면에서 256px JPEG로 줄여 올림) → 내 정보
 - `GET /api/me/avatar` → 사진 / `DELETE /api/me/avatar` → 내 정보
 - `GET /api/me/pref/options` → `{ "tags": [{ "tag", "count" }], "areas": [{ "tag": "성심당근처", "count": 37 }] }`
 - `PUT /api/me/pref` `{ "tags": [최대 10], "priority": ["distance","price","likes" 순서], "areas": [최대 5] }`
-  `priority` = 추천 3곳이 취향을 다 못 맞출 때 먼저 볼 순서 (거리·가격·찜 수). 챗봇 반영은 김지호와 정할 것
+  `priority` = 추천 3곳이 취향을 다 못 맞출 때 먼저 볼 순서 (거리·가격·찜 수). 챗봇 반영은 "추천 챗봇 · 내 취향 반영"
 - `GET /api/me/history` → `[{ "id", "asked": "손님이 한 말", "created_at", "nopo": [마이 노포] }]` (최근 30개)
 - `POST /api/me/history` `{ "asked": "300자까지", "nopo_ids": [1, 2, 3] }` 화면이 추천 카드를 받으면 남김
 - `DELETE /api/me/history?id=3` (id 없으면 전부)
+- 후기(별점) (`db/init/007_review.sql`, 한 사람이 한 노포에 하나. 다시 쓰면 고침)
+  - `GET /api/reviews/{nopo_id}` → `{ "nopo_id", "avg": 4.5 | null, "count": 2, "mine": { "stars", "body" } | null, "items": [{ "nickname", "stars", "body", "date", "mine" }] }` (로그인 없이도 됨, 글 있는 후기 최근 20개, 숨긴 후기 제외)
+  - `PUT /api/reviews/{nopo_id}` `{ "stars": 1~5, "body": "200자까지(선택)" }` → 위와 같음 / `DELETE /api/reviews/{nopo_id}` → 위와 같음
 - 로그인 쿠키: `nopo_uid` (서명, httponly). 소셜 로그인 콜백도 이 쿠키를 만들면 된다
 - 로컬 테스트 로그인: `GET /api/auth/config` → `{ "dev_login": true }`, `POST /api/me/dev-login` `{ "nickname" }`. **`DEV_LOGIN=1`일 때만** 열림, 배포에는 넣지 않는다
 
