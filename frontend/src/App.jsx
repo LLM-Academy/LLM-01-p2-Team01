@@ -7,6 +7,8 @@ import MapPage from './pages/MapPage.jsx'
 import NopoDetail from './components/NopoDetail.jsx'
 import CoursePage from './pages/CoursePage.jsx'
 import BookPage from './pages/BookPage.jsx'
+import MyPage from './pages/MyPage.jsx'
+import { MeContext, api } from './lib/me.js'
 
 const TABS = [
   { key: 'home', label: '홈', icon: <path d="M3.5 10.5 12 3.5l8.5 7V20H14.5v-5.5h-5V20H3.5z" /> },
@@ -78,7 +80,39 @@ export default function App() {
   // 노포 카드의 이름·"자세히"를 누르면 상세 카드를 연다. game 은 챗봇에서 말한 경기 시각(분)
   const openDetail = useCallback((nopo, game = null) => setDetail({ nopo, game }), [])
 
+  // 마이페이지: 로그인한 사용자 (쿠키). 소셜 로그인 전에는 로컬 테스트 로그인(DEV_LOGIN=1)만 있다
+  const [me, setMe] = useState(null)
+  const [devLogin, setDevLogin] = useState(false)
+  const [devNick, setDevNick] = useState('')
+  const refreshMe = useCallback(
+    () =>
+      api('/me')
+        .then(setMe)
+        .catch(() => setMe(null)),
+    [],
+  )
+  useEffect(() => {
+    refreshMe()
+    api('/auth/config')
+      .then((c) => setDevLogin(c.dev_login))
+      .catch(() => {})
+  }, [refreshMe])
+
+  const meCtx = { me, setMe, refreshMe, needLogin }
+
+  async function doDevLogin() {
+    try {
+      setMe(await api('/me/dev-login', { method: 'POST', body: { nickname: devNick.trim() } }))
+      setSheet(false)
+      setTab('me')
+      toast('로컬 테스트 계정으로 로그인했어유')
+    } catch (e) {
+      toast(e.message)
+    }
+  }
+
   return (
+    <MeContext.Provider value={meCtx}>
     <div className="phone">
       <header className="bar">
         <span className="logo">오늘의 노포</span>
@@ -87,7 +121,14 @@ export default function App() {
           <br />
           노포만 추천
         </span>
-        <span className="who">로그인 전</span>
+        {/* 시연용: 로그인 없이 마이페이지 목업(public/demo/mypage.html)을 앱 안에서 보여 준다 */}
+        <button type="button" className={`demo${tab === 'demo' ? ' on' : ''}`} onClick={() => setTab(tab === 'demo' ? 'home' : 'demo')}>
+          미리보기
+        </button>
+        <button type="button" className={`who${tab === 'me' ? ' on' : ''}`} onClick={() => setTab('me')}>
+          {me?.avatar_url ? <img src={me.avatar_url} alt="" /> : null}
+          {me ? me.nickname || '마이' : '로그인 전'}
+        </button>
       </header>
 
       {/* 홈은 날씨에 따라 바탕색이 바뀌어서 HomePage가 section을 직접 그린다.
@@ -109,6 +150,17 @@ export default function App() {
       {tab === 'book' && (
         <section className="view on" id="v-book">
           <BookPage needLogin={needLogin} openDetail={openDetail} toast={toast} />
+        </section>
+      )}
+
+      {tab === 'demo' && (
+        <section className="view on" id="v-demo">
+          <iframe className="demo-frame" src="/demo/mypage.html?embed=1" title="마이페이지 미리보기" />
+        </section>
+      )}
+      {tab === 'me' && (
+        <section className="view on" id="v-me">
+          <MyPage toast={toast} />
         </section>
       )}
 
@@ -167,6 +219,15 @@ export default function App() {
               </button>
             ))}
           </div>
+          {devLogin && (
+            <div className="devlogin">
+              <p>로컬 테스트 로그인 (배포에는 안 보여유)</p>
+              <input value={devNick} maxLength={20} placeholder="테스트 닉네임" onChange={(e) => setDevNick(e.target.value)} />
+              <button type="button" disabled={!devNick.trim()} onClick={doDevLogin}>
+                테스트 계정으로 시작
+              </button>
+            </div>
+          )}
           <button type="button" className="x" onClick={() => setSheet(false)}>
             나중에 할게요
           </button>
@@ -174,5 +235,6 @@ export default function App() {
       </div>
       <div className={`toast${toastOn ? ' on' : ''}`}>{toastText}</div>
     </div>
+    </MeContext.Provider>
   )
 }

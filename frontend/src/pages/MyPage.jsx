@@ -1,0 +1,525 @@
+// 마이페이지: 처음엔 내 정보 + 노포 취향, 아래 카테고리를 누르면 그 내용이 열린다.
+// 카테고리: 저장한 노포 · 추천받은 기록 · 다녀온 곳(도감) · 취향 설정 · 개인 설정 · 계정
+// 로그인한 사용자만 (CLAUDE.md). 데이터는 /api/me* (docs/api.md "마이페이지")
+import { useEffect, useRef, useState } from 'react'
+import { PRIO, api, setLike, shrinkImage, useMe } from '../lib/me.js'
+import { avatar } from '../lib/shared.js'
+
+const CATS = [
+  { key: 'favorites', icon: '♥', label: '저장한 노포', count: (m) => m.counts.favorites },
+  { key: 'history', icon: '🧾', label: '추천받은 기록', count: (m) => m.counts.history },
+  { key: 'visited', icon: '📖', label: '다녀온 곳 · 도감', count: (m) => m.counts.visited },
+  { key: 'pref', icon: '🎚', label: '취향 설정' },
+  { key: 'profile', icon: '🙂', label: '개인 설정', sub: '닉네임 · 프로필 사진' },
+  { key: 'account', icon: '⚙', label: '계정' },
+]
+const TITLE = { taste: '나의 노포 취향', ...Object.fromEntries(CATS.map((c) => [c.key, c.label])) }
+
+const tier = (years) => (years >= 50 ? '전설' : years >= 40 ? '희귀' : '일반')
+const when = (iso) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${'일월화수목금토'[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+export default function MyPage({ toast }) {
+  const { me, needLogin } = useMe()
+  const [view, setView] = useState('home')
+  const top = useRef(null)
+
+  const go = (v) => {
+    setView(v)
+    top.current?.scrollIntoView()
+  }
+
+  if (!me) {
+    return (
+      <div className="gate">
+        <img src={avatar(false)} alt="" />
+        <p className="sec" style={{ justifyContent: 'center', padding: 0 }}>
+          마이페이지
+        </p>
+        <p>로그인하면 저장한 노포, 추천받은 기록, 내 노포 취향을 볼 수 있어유.</p>
+        <button type="button" className="ghost" onClick={needLogin}>
+          로그인하기
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="my" ref={top}>
+      {view === 'home' ? (
+        <>
+          <ProfileCard me={me} onEdit={() => go('profile')} />
+          <TasteCard me={me} onOpen={() => go('taste')} />
+          <div className="mycats">
+            {CATS.map((c) => (
+              <button key={c.key} type="button" onClick={() => go(c.key)}>
+                <i>{c.icon}</i>
+                <span>
+                  {c.label}
+                  {c.sub && <small>{c.sub}</small>}
+                </span>
+                {c.count && <em>{c.count(me)}</em>}
+                <b>›</b>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <button type="button" className="myback" onClick={() => go('home')}>
+            ‹ 마이페이지
+          </button>
+          <h2 className="mytitle">{TITLE[view]}</h2>
+          {view === 'taste' && <TasteDetail me={me} onPref={() => go('pref')} />}
+          {view === 'favorites' && <NopoList kind="favorites" toast={toast} empty="아직 저장한 노포가 없어유. 추천 카드의 ♡를 눌러 보세요." />}
+          {view === 'visited' && <NopoList kind="cards" toast={toast} empty="다녀온 노포를 표시하면 도감이 채워져유." book />}
+          {view === 'history' && <HistoryList toast={toast} />}
+          {view === 'pref' && <PrefForm toast={toast} />}
+          {view === 'profile' && <ProfileForm toast={toast} />}
+          {view === 'account' && <Account toast={toast} />}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Avatar({ me, big }) {
+  return me.avatar_url ? (
+    <img className={`myav${big ? ' big' : ''}`} src={me.avatar_url} alt="프로필 사진" />
+  ) : (
+    <span className={`myav${big ? ' big' : ''}`}>{(me.nickname || '노')[0]}</span>
+  )
+}
+
+function ProfileCard({ me, onEdit }) {
+  return (
+    <div className="myprof">
+      <div className="who2">
+        <Avatar me={me} />
+        <div>
+          <b>{me.nickname || '이름 없음'}</b>
+          <small>노포 탐방 {me.days}일째</small>
+        </div>
+        <button type="button" onClick={onEdit}>
+          편집
+        </button>
+      </div>
+      <div className="mystats">
+        <div>
+          <b>{me.counts.favorites}</b>
+          <small>저장한 노포</small>
+        </div>
+        <div>
+          <b>{me.counts.history}</b>
+          <small>추천받은 기록</small>
+        </div>
+        <div>
+          <b>{me.counts.visited}</b>
+          <small>다녀온 곳</small>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Bars({ list, n }) {
+  const max = Math.max(1, ...list.map((t) => t.score))
+  return (
+    <div className="mybars">
+      {list.slice(0, n).map((t) => (
+        <div key={t.tag}>
+          <span>#{t.tag}</span>
+          <i style={{ '--w': `${Math.round((t.score / max) * 100)}%` }} />
+          <em>{t.score}</em>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TasteCard({ me, onOpen }) {
+  const t = me.taste
+  return (
+    <button type="button" className="mytaste" onClick={onOpen}>
+      <span className="lab">나의 노포 취향 · 자세히 ›</span>
+      <span className="me">{t.label}</span>
+      {t.tags.length > 0 && <Bars list={t.tags} n={4} />}
+    </button>
+  )
+}
+
+function TasteDetail({ me, onPref }) {
+  const t = me.taste
+  const b = t.based_on
+  return (
+    <>
+      <div className="mytaste solo">
+        <span className="lab">
+          찜 {b.favorites} · 다녀온 곳 {b.visited} · 추천 기록 {b.history} · 고른 태그 {b.pref_tags}로 계산
+        </span>
+        <span className="me">{t.label}</span>
+        {t.tags.length > 0 ? <Bars list={t.tags} n={12} /> : <p className="mynote">노포를 찜하거나 취향 설정에서 태그를 고르면 채워져유.</p>}
+      </div>
+      {t.areas.length > 0 && (
+        <div className="mybox">
+          <p className="myh">자주 보는 동네</p>
+          <div className="mychips">
+            {t.areas.map((a) => (
+              <span key={a.tag} className="on">
+                #{a.tag}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="mybox">
+        <p className="myh">추천할 때 먼저 보는 순서</p>
+        <p className="mynote">
+          {me.pref.priority.map((p, i) => `${i + 1}. ${PRIO[p]}`).join('  ›  ')}
+          <br />
+          조건이 다 맞는 노포가 없으면 이 순서대로 일부만 맞는 곳을 골라유.
+        </p>
+      </div>
+      <p className="mynote">점수: 찜·다녀온 곳 2점, 추천받은 노포 1점, 취향 설정에서 고른 태그 3점</p>
+      <button type="button" className="mybtn" onClick={onPref}>
+        취향 설정 바꾸기
+      </button>
+    </>
+  )
+}
+
+function useLoad(path) {
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState(null)
+  const reload = () =>
+    api(path)
+      .then(setData)
+      .catch((e) => setErr(e.message))
+  useEffect(() => {
+    reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path])
+  return [data, setData, err, reload]
+}
+
+function NopoRow({ n, onHeart, onVisit }) {
+  return (
+    <div className="myrow">
+      <div className={`th t-${tier(n.years)}`}>
+        {n.license_year}
+        <small>{tier(n.years)}</small>
+      </div>
+      <div className="bd">
+        <b>{n.name}</b>
+        <small>
+          {n.district} {n.dong} · {n.category} · {n.years}년째
+        </small>
+        <div>
+          {n.tags.slice(0, 3).map((t) => (
+            <span key={t} className="tg">
+              #{t}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="side">
+        <button type="button" className={`heart${n.saved ? ' on' : ''}`} onClick={() => onHeart(n)} aria-label="찜">
+          {n.saved ? '♥' : '♡'} <i>{n.likes}</i>
+        </button>
+        <button type="button" className={`visit${n.visited ? ' on' : ''}`} onClick={() => onVisit(n)}>
+          {n.visited ? '✓ 다녀옴' : '다녀왔어요'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function NopoList({ kind, toast, empty, book }) {
+  const { refreshMe } = useMe()
+  const [list, setList, err] = useLoad(`/${kind}`)
+  if (err) return <p className="mynote">{err}</p>
+  if (!list) return <p className="mynote">불러오는 중…</p>
+
+  async function flip(n, table, field) {
+    const on = !n[field]
+    try {
+      const r = await api(`/${table}/${n.id}`, { method: on ? 'POST' : 'DELETE' })
+      setList((l) => l.map((x) => (x.id === n.id ? { ...x, [field]: on, likes: r.likes } : x)))
+      setLike(n.id, { likes: r.likes, saved: field === 'saved' ? on : n.saved })
+      refreshMe()
+    } catch (e) {
+      toast(e.message)
+    }
+  }
+
+  const counts = { 일반: 0, 희귀: 0, 전설: 0 }
+  list.forEach((n) => (counts[tier(n.years)] += 1))
+  return (
+    <>
+      {book && (
+        <div className="mygrades">
+          {Object.entries(counts).map(([k, v]) => (
+            <div key={k} className={`t-${k}`}>
+              <b>{v}</b>
+              <small>{k}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      {list.length === 0 ? (
+        <p className="mynote">{empty}</p>
+      ) : (
+        <div className="mybox list">
+          {list.map((n) => (
+            <NopoRow key={n.id} n={n} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')} />
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+function HistoryList({ toast }) {
+  const { refreshMe } = useMe()
+  const [list, setList, err] = useLoad('/me/history')
+  if (err) return <p className="mynote">{err}</p>
+  if (!list) return <p className="mynote">불러오는 중…</p>
+
+  async function remove(id) {
+    try {
+      await api(`/me/history${id ? `?id=${id}` : ''}`, { method: 'DELETE' })
+      setList((l) => (id ? l.filter((h) => h.id !== id) : []))
+      refreshMe()
+    } catch (e) {
+      toast(e.message)
+    }
+  }
+
+  if (list.length === 0) return <p className="mynote">아직 추천받은 기록이 없어유. '물어봐유'에서 추천을 받으면 여기에 남아유.</p>
+  return (
+    <>
+      {list.map((h, i) => (
+        <div key={h.id} className="myrcpt">
+          <div className="d">
+            <span>No.{String(list.length - i).padStart(4, '0')}</span>
+            <span>{when(h.created_at)}</span>
+          </div>
+          <p className="q">"{h.asked}"</p>
+          <ol>
+            {h.nopo.map((n, j) => (
+              <li key={n.id}>
+                <b>
+                  {j + 1}. {n.name}
+                </b>
+                <span>
+                  {n.district} · ♥{n.likes}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="del" onClick={() => remove(h.id)}>
+            지우기
+          </button>
+        </div>
+      ))}
+      <button type="button" className="mybtn line" onClick={() => remove(null)}>
+        기록 모두 지우기
+      </button>
+    </>
+  )
+}
+
+function PrefForm({ toast }) {
+  const { me, refreshMe } = useMe()
+  const [opts, , err] = useLoad('/me/pref/options')
+  const [tags, setTags] = useState(me.pref.tags)
+  const [areas, setAreas] = useState(me.pref.areas)
+  const [prio, setPrio] = useState(me.pref.priority)
+  const [busy, setBusy] = useState(false)
+  if (err) return <p className="mynote">{err}</p>
+  if (!opts) return <p className="mynote">불러오는 중…</p>
+
+  const pick = (list, set, t, max) => {
+    if (list.includes(t)) set(list.filter((x) => x !== t))
+    else if (list.length >= max) toast(`${max}개까지 고를 수 있어유`)
+    else set([...list, t])
+  }
+  const move = (i, d) => {
+    const p = [...prio]
+    ;[p[i], p[i + d]] = [p[i + d], p[i]]
+    setPrio(p)
+  }
+  async function save() {
+    setBusy(true)
+    try {
+      await api('/me/pref', { method: 'PUT', body: { tags, areas, priority: prio } })
+      await refreshMe()
+      toast('취향을 저장했어유')
+    } catch (e) {
+      toast(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="mybox">
+        <p className="myh">
+          좋아하는 것 <small>{tags.length}/10</small>
+        </p>
+        <div className="mychips">
+          {opts.tags.map((t) => (
+            <button key={t.tag} type="button" className={tags.includes(t.tag) ? 'on' : ''} onClick={() => pick(tags, setTags, t.tag, 10)}>
+              #{t.tag}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mybox">
+        <p className="myh">
+          자주 가는 동네 <small>{areas.length}/5</small>
+        </p>
+        <p className="mynote">고른 동네 근처 노포를 먼저 추천해유.</p>
+        <div className="mychips">
+          {opts.areas.map((t) => (
+            <button key={t.tag} type="button" className={areas.includes(t.tag) ? 'on g' : ''} onClick={() => pick(areas, setAreas, t.tag, 5)}>
+              {t.tag.replace('근처', '')}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mybox">
+        <p className="myh">조건이 다 안 맞을 때 먼저 볼 것</p>
+        <p className="mynote">추천 3곳이 취향을 다 맞추지 못하면 이 순서대로 일부만 맞는 곳을 골라유.</p>
+        <ol className="myprio">
+          {prio.map((p, i) => (
+            <li key={p}>
+              <b>{i + 1}</b> {PRIO[p]}
+              <span>
+                <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="위로">
+                  ▲
+                </button>
+                <button type="button" disabled={i === prio.length - 1} onClick={() => move(i, 1)} aria-label="아래로">
+                  ▼
+                </button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <button type="button" className="mybtn" disabled={busy} onClick={save}>
+        {busy ? '저장 중…' : '취향 저장'}
+      </button>
+    </>
+  )
+}
+
+function ProfileForm({ toast }) {
+  const { me, setMe } = useMe()
+  const [nick, setNick] = useState(me.nickname || '')
+  const [busy, setBusy] = useState(false)
+  const file = useRef(null)
+
+  async function run(fn, done) {
+    setBusy(true)
+    try {
+      setMe(await fn())
+      toast(done)
+    } catch (e) {
+      toast(e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function upload(e) {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    run(async () => {
+      const form = new FormData()
+      form.append('file', await shrinkImage(f), 'avatar.jpg')
+      return api('/me/avatar', { method: 'PUT', form })
+    }, '프로필 사진을 바꿨어유')
+  }
+
+  return (
+    <>
+      <div className="mybox center">
+        <Avatar me={me} big />
+        <div className="row2">
+          <button type="button" className="mybtn small" disabled={busy} onClick={() => file.current?.click()}>
+            사진 바꾸기
+          </button>
+          {me.avatar_url && (
+            <button type="button" className="mybtn small line" disabled={busy} onClick={() => run(() => api('/me/avatar', { method: 'DELETE' }), '사진을 지웠어유')}>
+              사진 지우기
+            </button>
+          )}
+        </div>
+        <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={upload} />
+        <p className="mynote">사진은 256px로 줄여서 저장해유. 탈퇴하면 바로 지워져유.</p>
+      </div>
+      <div className="mybox">
+        <p className="myh">
+          닉네임 <small>{nick.trim().length}/20</small>
+        </p>
+        <input className="myin" value={nick} maxLength={20} onChange={(e) => setNick(e.target.value)} placeholder="닉네임" />
+        <button
+          type="button"
+          className="mybtn"
+          disabled={busy || !nick.trim() || nick.trim() === me.nickname}
+          onClick={() => run(() => api('/me', { method: 'PATCH', body: { nickname: nick.trim() } }), '닉네임을 바꿨어유')}
+        >
+          닉네임 저장
+        </button>
+      </div>
+    </>
+  )
+}
+
+function Account({ toast }) {
+  const { me, setMe } = useMe()
+  const [ask, setAsk] = useState(false)
+  async function out(path, method, done) {
+    try {
+      await api(path, { method })
+      setMe(null)
+      toast(done)
+    } catch (e) {
+      toast(e.message)
+    }
+  }
+  return (
+    <div className="mybox menu">
+      <p>
+        로그인: <b>{{ kakao: '카카오', naver: '네이버', google: '구글' }[me.provider]}</b> · 가입 {me.joined}
+      </p>
+      <a href="#" onClick={(e) => (e.preventDefault(), toast('개인정보처리방침은 준비 중이에유'))}>
+        개인정보처리방침 <small>›</small>
+      </a>
+      <button type="button" onClick={() => out('/auth/logout', 'POST', '로그아웃했어유')}>
+        로그아웃 <small>›</small>
+      </button>
+      {!ask ? (
+        <button type="button" className="danger" onClick={() => setAsk(true)}>
+          회원 탈퇴 · 내 데이터 삭제 <small>›</small>
+        </button>
+      ) : (
+        <div className="warn">
+          <p>탈퇴하면 닉네임·사진·취향·추천 기록·찜·도감이 모두 지워지고 되돌릴 수 없어유.</p>
+          <div className="row2">
+            <button type="button" className="mybtn small danger" onClick={() => out('/me', 'DELETE', '탈퇴했어유. 그동안 고마웠어유')}>
+              탈퇴하기
+            </button>
+            <button type="button" className="mybtn small line" onClick={() => setAsk(false)}>
+              취소
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
