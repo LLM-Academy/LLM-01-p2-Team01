@@ -22,7 +22,12 @@ WALK_M_PER_MIN = 80  # 걷는 속도: 분당 80m (기획서·DB와 같은 값)
 
 _SELECT = """
 select n.*,
-       coalesce(array_agg(t.name order by t.name) filter (where t.name is not null), '{}') as tag_names
+       coalesce(array_agg(t.name order by t.name) filter (where t.name is not null), '{}') as tag_names,
+       (select coalesce(json_agg(json_build_object('name', m.name, 'price', m.price, 'is_main', m.is_main)
+                                 order by m.sort_order), '[]'::json)
+          from nopo_menu m where m.nopo_id = n.id) as menus,
+       (select max(m.source) from nopo_menu m where m.nopo_id = n.id) as menus_source,
+       (select max(m.checked_on) from nopo_menu m where m.nopo_id = n.id) as menus_checked_on
   from nopo n
   left join nopo_tag nt on nt.nopo_id = n.id
   left join tag t on t.id = nt.tag_id
@@ -67,6 +72,9 @@ def to_public(row):
         "years": years,
         "tier": tier(years, row["status"]),
         "menu": row["menu_keyword"],
+        "menus": row["menus"],
+        "menus_source": row["menus_source"],
+        "menus_checked_on": row["menus_checked_on"].isoformat() if row["menus_checked_on"] else None,
         "tags": list(row["tag_names"]),
         "is_baekyeon": row["is_baekyeon"],
         "good_price": {"menu": row["good_price_menu"]} if row["is_good_price"] else None,
