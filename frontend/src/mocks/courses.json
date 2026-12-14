@@ -1,0 +1,129 @@
+{
+  "_설명": "인기 코스: 팀이 미리 짠 코스 (AI 안 씀, 기획서 MVP 코스 메뉴). 노포는 Neon dev 의 노포 id 로만 적고 이름·메뉴·업력은 화면이 /api/nopo 에서 가져온다. 볼거리(spot)는 이름·좌표를 여기 적는다. /api/course 가 정해지면 서버 응답으로 바꾼다.",
+  "courses": [
+    {
+      "id": "ss-1",
+      "area": "sungsimdang",
+      "title": "성심당 빵 사고 두루치기 한 끼",
+      "desc": "빵부터 사고, 골목 안 노포에서 밥 먹고, 옛 도청 건물까지 걷는 코스",
+      "stops": [
+        {
+          "type": "spot",
+          "kind": "cafe",
+          "name": "성심당 본점",
+          "note": "빵집",
+          "lat": 36.32766,
+          "lng": 127.4273
+        },
+        {
+          "type": "nopo",
+          "id": 1
+        },
+        {
+          "type": "spot",
+          "kind": "play",
+          "name": "옛 충남도청사",
+          "note": "근대 건축 구경",
+          "lat": 36.3275,
+          "lng": 127.4205
+        }
+      ]
+    },
+    {
+      "id": "ss-2",
+      "area": "sungsimdang",
+      "title": "원도심 시장 골목 한 바퀴",
+      "desc": "성심당에서 으능정이, 목척교를 지나 시장통 국밥집까지 걷는 코스",
+      "stops": [
+        {
+          "type": "spot",
+          "kind": "cafe",
+          "name": "성심당 본점",
+          "note": "빵집",
+          "lat": 36.32766,
+          "lng": 127.4273
+        },
+        {
+          "type": "spot",
+          "kind": "play",
+          "name": "으능정이 문화의거리",
+          "note": "거리 구경",
+          "lat": 36.329,
+          "lng": 127.4279
+        },
+        {
+          "type": "spot",
+          "kind": "play",
+          "name": "목척교·대전천",
+          "note": "산책",
+          "lat": 36.3293,
+          "lng": 127.4316
+        },
+        {
+          "type": "nopo",
+          "id": 21
+        },
+        {
+          "type": "spot",
+          "kind": "play",
+          "name": "대전 중앙시장",
+          "note": "시장 구경",
+          "lat": 36.3305,
+          "lng": 127.4335
+        }
+      ]
+    },
+    {
+      "id": "bp-1",
+      "area": "ballpark",
+      "title": "직관 전 든든하게 한 끼",
+      "desc": "관사촌 골목을 걷고, 밥 먹고, 걸어서 볼파크로 들어가는 코스",
+      "stops": [
+        {
+          "type": "spot",
+          "kind": "play",
+          "name": "테미오래",
+          "note": "옛 관사촌 산책",
+          "lat": 36.3194,
+          "lng": 127.4229
+        },
+        {
+          "type": "nopo",
+          "id": 36
+        },
+        {
+          "type": "spot",
+          "kind": "play",
+          "name": "한화생명 볼파크",
+          "note": "야구장",
+          "lat": 36.3168,
+          "lng": 127.429
+        }
+      ]
+    },
+    {
+      "id": "bp-2",
+      "area": "ballpark",
+      "title": "칼국수 먹고 빵 사서 직관",
+      "desc": "칼국수로 배 채우고, 오래된 빵집에서 간식 사서 볼파크로 가는 코스",
+      "stops": [
+        {
+          "type": "nopo",
+          "id": 407
+        },
+        {
+          "type": "nopo",
+          "id": 7
+        },
+        {
+          "type": "spot",
+          "kind": "play",
+          "name": "한화생명 볼파크",
+          "note": "야구장",
+          "lat": 36.3168,
+          "lng": 127.429
+        }
+      ]
+    }
+  ]
+}

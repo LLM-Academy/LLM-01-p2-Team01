@@ -1,4 +1,4 @@
-// 홈 "오늘": 날씨 수달 (기획서 MVP 날씨 마스코트). 1차 시연 프로토타입과 같다.
+// 홈: 날씨 수달 (기획서 MVP 날씨 마스코트). 1차 시연 프로토타입과 같다.
 // 대전 날씨는 하루 4번(7·11·17·21시)만 새로 불러와, 같은 시간대엔 누구나 같은 날씨·문구를 본다.
 // 마스코트 문구는 날씨 AI가 정해지면 바꾼다. 지금은 날씨별로 정해 둔 음식.
 import { useEffect, useMemo, useState } from 'react'
@@ -144,7 +144,8 @@ function fxOf(kind, txt) {
   return 'cloud'
 }
 
-export default function HomePage({ onGoChat }) {
+// active: 홈 탭이 보이는 중인지. chatting: "채팅하기"를 눌러 대화 중인지. children: 홈 배경 위에 올릴 챗봇 화면
+export default function HomePage({ active, chatting, onChat, children }) {
   const [wx, setWx] = useState(null) // null = 불러오는 중, {fail:true} = 실패
   const [hop, setHop] = useState(false)
 
@@ -185,7 +186,7 @@ export default function HomePage({ onGoChat }) {
   const tail = /상|공기/.test(w.food) ? '어뗘유?' : '한 그릇 어뗘유?'
 
   return (
-    <section className={`view on fx-${fx}`} id="v-home">
+    <section className={`view${active ? ' on' : ''} fx-${fx}${chatting ? ' chat' : ''}`} id="v-home">
       <div className="h-scene">
         <div className={`fx fx-${fx}`}>
           {fx === 'sun' && (
@@ -292,8 +293,8 @@ export default function HomePage({ onGoChat }) {
           )}
         </div>
         <div className={`h-reply${loading ? ' wait' : ''}`}>
-          <button type="button" onClick={onGoChat}>
-            채팅으로 이동하기
+          <button type="button" onClick={onChat}>
+            채팅하기
           </button>
           <small>눌러서 수달이랑 노포 찾기</small>
         </div>
@@ -310,6 +311,8 @@ export default function HomePage({ onGoChat }) {
           }}
         />
       </div>
+      {/* 챗봇: 홈 배경 위에 겹쳐 놓고, "채팅하기"를 누르면 보인다. 입력창도 이 안에 있어서 그때 나타난다 */}
+      <div className="h-chat">{children}</div>
     </section>
   )
 }

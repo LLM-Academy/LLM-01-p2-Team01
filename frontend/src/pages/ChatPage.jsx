@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseReceipt } from '../components/Course.jsx'
 import { LMK, avatar, buildCourse, fmtDist } from '../lib/shared.js'
+import { parseGame } from '../lib/time.js'
 
 const SAY = {
   hello: '어서 와유. 나는 달수여.\n대전 노포 골라 주는 수달이여.\n어떻게 얘기하는 게 편혀유?',
@@ -53,7 +54,8 @@ function itemDistance(item) {
   return fmtDist({ from: item.distance_from.name, m: item.distance_m, min: item.walk_min })
 }
 
-export default function ChatPage({ needLogin }) {
+// 홈 화면 배경 위에 겹쳐서 그려진다 (HomePage). onHome: 대화를 접고 날씨 수달 화면으로 돌아가기
+export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const [entries, setEntries] = useState(() => [E('hero'), E('bot', { text: SAY.hello }), E('mode')])
   const [mode, setMode] = useState(null) // 'choice' 골라서 | 'chat' 말로
   const [state, setState] = useState(null)
@@ -63,12 +65,22 @@ export default function ChatPage({ needLogin }) {
   const [lastItems, setLastItems] = useState([])
   const [tick, setTick] = useState(0)
   const sessionId = useRef(newSessionId())
+  const gen = useRef(0) // "처음부터 다시"를 누르면 올라간다. 그 전에 기다리던 답은 버린다
+  const game = useRef(null) // 손님이 말한 경기 시각(분). 있으면 카드에 "시간 계산" 줄을 더한다
   const msgs = useRef(null)
   const inputRef = useRef(null)
 
+  const scrollTo = useRef(null) // 추천이 나오면 맨 아래가 아니라 이 줄(추천 첫머리)이 위에 오게 한다
+
   useEffect(() => {
     const el = msgs.current
-    if (el) requestAnimationFrame(() => (el.scrollTop = el.scrollHeight))
+    if (!el) return
+    const id = scrollTo.current
+    scrollTo.current = null
+    requestAnimationFrame(() => {
+      const target = id != null && el.querySelector(`[data-eid="${id}"]`)
+      el.scrollTop = target ? target.offsetTop - el.offsetTop - 8 : el.scrollHeight
+    })
   }, [entries])
 
   // 입력창 예시 문장 돌리기
@@ -85,9 +97,11 @@ export default function ChatPage({ needLogin }) {
     setEntries((prev) => prev.map((e) => (e.k === 'chips' && !e.used ? { ...e, used: true, pick: e.id === pickedId?.entry ? pickedId.i : e.pick } : e)))
 
   const think = (fn, ms = 420) => {
+    const g = gen.current
     setBusy(true)
     push(E('typing'))
     setTimeout(() => {
+      if (g !== gen.current) return
       setEntries((prev) => prev.filter((e) => e.k !== 'typing'))
       setBusy(false)
       fn()
@@ -106,7 +120,26 @@ export default function ChatPage({ needLogin }) {
     }, 300)
   }
 
+  // 대화 도중에 방식 바꾸기: 하던 대화는 그대로 두고, 다음 질문부터 새 방식으로 묻는다
+  function switchMode(m) {
+    if (m === mode || busy) return
+    setMode(m)
+    lockChips(null)
+    push(
+      E('me', { text: m === 'choice' ? '골라서 답할래유' : '말로 할래유' }),
+      E('bot', { text: m === 'choice' ? '알겠어유. 다음 질문부터 보기를 드릴게유.' : '알겠어유. 이제 편하게 말로 해 줘유.' }),
+    )
+    if (m === 'chat') {
+      setPhase(state?.pending || (lastItems.length ? 'result' : 'first'))
+      inputRef.current?.focus()
+    }
+  }
+
   function restart() {
+    gen.current += 1
+    game.current = null
+    setBusy(false)
+    setInput('')
     setState(null)
     setLastItems([])
     setMode(null)
@@ -129,8 +162,9 @@ export default function ChatPage({ needLogin }) {
       out.push(E('bot', { text: data.message }))
       if (data.widened_note) out.push(E('bot', { text: data.widened_note }))
       const prio = data.state?.phase === 'priority' ? data.state.priority : null
-      out.push(E('cards', { items: data.items, prio }))
+      out.push(E('cards', { items: data.items, prio, game: game.current }))
       setLastItems(data.items)
+      scrollTo.current = out[0].id
       if (curMode === 'choice') {
         const ex = (data.examples || []).map((l) => ({ label: l, send: l }))
         out.push(E('chips', { ex: true, list: [...ex, { label: '처음부터', reset: true }] }))
@@ -162,6 +196,9 @@ export default function ChatPage({ needLogin }) {
       setMode('choice')
       setEntries((prev) => prev.map((e) => (e.k === 'mode' ? { ...e, used: true, pick: 'choice' } : e)))
     }
+    const g = gen.current
+    const said = parseGame(text)
+    if (said != null) game.current = said
     push(E('me', { text }))
     setBusy(true)
     push(E('typing'))
@@ -180,6 +217,7 @@ export default function ChatPage({ needLogin }) {
     }
     // 너무 빨리 답하면 어색해서 조금 기다린다
     await new Promise((r) => setTimeout(r, Math.max(0, 420 - (Date.now() - started))))
+    if (g !== gen.current) return // 그 사이 "처음부터 다시"를 눌렀으면 이 답은 버린다
     setEntries((prev) => prev.filter((e) => e.k !== 'typing'))
     setBusy(false)
     if (!data) return push(E('bot', { text: SAY.error }))
@@ -196,7 +234,8 @@ export default function ChatPage({ needLogin }) {
 
   function startOf() {
     const f = state?.from
-    return f?.said && LMK[f.key] ? LMK[f.key] : null
+    if (!f?.said) return null
+    return LMK[f.key] || (f.lat ? f : null) // 대전역·성심당·볼파크가 아니면 서버가 준 좌표를 쓴다
   }
 
   function showCourse(nopo, off) {
@@ -241,6 +280,34 @@ export default function ChatPage({ needLogin }) {
 
   return (
     <>
+      <div className="ctop">
+        {onHome && (
+          <button type="button" onClick={onHome}>
+            ‹ 접기
+          </button>
+        )}
+        {/* 방식을 고른 뒤에도 여기서 바꿀 수 있다 */}
+        {mode && (
+          <div className="msw" role="group" aria-label="대화 방식">
+            <button type="button" className={mode === 'choice' ? 'on' : ''} onClick={() => switchMode('choice')}>
+              골라서
+            </button>
+            <button type="button" className={mode === 'chat' ? 'on' : ''} onClick={() => switchMode('chat')}>
+              말로
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          className="re"
+          onClick={() => {
+            restart()
+            toast?.('새 대화를 시작했어유')
+          }}
+        >
+          ↺ 처음부터 다시
+        </button>
+      </div>
       <div className="msgs" ref={msgs}>
         {entries.map((e, idx) => {
           const prev = entries[idx - 1]
@@ -259,7 +326,7 @@ export default function ChatPage({ needLogin }) {
             case 'bot': {
               const cont = prev?.k === 'bot'
               return (
-                <div key={e.id} className={`m bot${cont ? ' cont' : ''}`}>
+                <div key={e.id} data-eid={e.id} className={`m bot${cont ? ' cont' : ''}`}>
                   <span className="av">
                     <img src={avatar()} alt="" />
                   </span>
@@ -338,6 +405,8 @@ export default function ChatPage({ needLogin }) {
                       why={it.reason + (it.widened ? ` (${it.widened} 조건을 넓혀 찾음)` : '')}
                       distance={itemDistance(it)}
                       onSave={needLogin}
+                      onDetail={(n) => openDetail?.(n, e.game)}
+                      game={e.game}
                     />
                   ))}
                 </div>
@@ -364,7 +433,7 @@ export default function ChatPage({ needLogin }) {
                   <CourseReceipt
                     course={e.co}
                     onOther={() => {
-                      push(E('me', { text: '이 노포로 다른 코스 보기' }))
+                      push(E('me', { text: '다른 코스' }))
                       if (!e.co.more) return think(() => push(E('bot', { text: '이 근처엔 다른 데가 없네유.' })))
                       think(() => showCourse(e.nopo, e.off + 2))
                     }}

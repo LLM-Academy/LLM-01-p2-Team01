@@ -1,41 +1,78 @@
-// 마실(코스 메뉴): 인기 코스 + 저장한 코스 (기획서 MVP 코스 메뉴). 1차 시연 프로토타입과 같다.
-// 인기 코스는 AI 없이 미리 정한 규칙으로 고른다. 저장한 코스는 로그인한 사용자만.
+// 코스: 인기 코스 + 저장한 코스 (기획서 MVP 코스 메뉴).
+// 인기 코스는 팀이 미리 짠 코스(mocks/courses.json)이고 AI를 쓰지 않는다. 저장한 코스는 로그인한 사용자만.
+// 코스에 든 노포의 이름·메뉴·업력은 /api/nopo 의 값(DB에 있는 사실)만 보여 준다.
+import { useState } from 'react'
 import { CourseReceipt } from '../components/Course.jsx'
-import { LMK, buildCourse, useNopo } from '../lib/shared.js'
+import data from '../mocks/courses.json'
+import { useNopo } from '../lib/shared.js'
 
-function nearest(list, key, ok) {
-  return list
-    .filter(ok)
-    .sort((a, b) => (a.walk_min?.[key] ?? 99) - (b.walk_min?.[key] ?? 99) || b.years - a.years)[0]
+const AREAS = [
+  ['sungsimdang', '성심당 근처'],
+  ['ballpark', '야구장 근처'],
+]
+
+// 미리 짠 코스 → 영수증(CourseReceipt)이 그리는 모양. 노포가 DB에 없으면 그 코스는 보여 주지 않는다
+function toCourse(c, byId) {
+  const stops = c.stops.map((s) => {
+    if (s.type !== 'nopo') return { n: s.name, c: s.note, t: s.kind, lat: s.lat, lng: s.lng }
+    const n = byId.get(s.id)
+    return n && { n: n.name, c: `노포 · ${n.menu || n.category} · 인허가 기준 ${n.years}년`, t: 'nopo', lat: n.lat, lng: n.lng, nopo: n }
+  })
+  if (stops.some((s) => !s)) return null
+  return { nopo: stops.find((s) => s.nopo).nopo, stops }
 }
 
 export default function CoursePage({ needLogin }) {
   const { list, error } = useNopo()
+  const [view, setView] = useState('popular') // 'popular' 인기 코스 | 'saved' 저장한 코스
+  const [area, setArea] = useState('sungsimdang') // 인기 코스를 어느 근처로 볼지
+  const byId = new Map((list || []).map((n) => [n.id, n]))
   const popular = list
-    ? [
-        { t: '성심당에서 노포 한 끼', n: nearest(list, 'sungsimdang', (n) => n.tags.includes('백년가게') || n.tags.includes('대전명물')), start: LMK.sungsimdang },
-        { t: '직관 전 노포 한 끼', n: nearest(list, 'ballpark', (n) => n.years >= 40), start: LMK.ballpark },
-      ].filter((p) => p.n)
+    ? data.courses
+        .filter((c) => c.area === area)
+        .map((c) => ({ ...c, course: toCourse(c, byId) }))
+        .filter((c) => c.course)
     : []
 
   return (
     <div className="pad">
-      <p className="sec" style={{ padding: '0 0 8px' }}>
-        인기 코스 <small>AI 없이 바로 보는 코스</small>
-      </p>
-      {!list && <p className="muted">{error ? '코스를 못 불러왔어유.' : '불러오는 중…'}</p>}
-      {popular.map((p) => (
-        <CourseReceipt key={p.t} course={buildCourse(p.n, 0, p.start)} title={p.t} />
-      ))}
-      <p className="sec" style={{ padding: '8px 0' }}>
-        저장한 코스 <small>로그인 필요</small>
-      </p>
-      <p className="muted">
-        코스를 저장하려면 로그인해 주세요.{' '}
-        <button type="button" className="ghost" onClick={needLogin}>
-          로그인
+      <div className="seg">
+        <button type="button" className={view === 'popular' ? 'on' : ''} onClick={() => setView('popular')}>
+          인기 코스
         </button>
-      </p>
+        <button type="button" className={view === 'saved' ? 'on' : ''} onClick={() => setView('saved')}>
+          저장한 코스
+        </button>
+      </div>
+      {view === 'popular' ? (
+        <>
+          <div className="fil" style={{ padding: '0 0 12px' }}>
+            {AREAS.map(([k, label]) => (
+              <button key={k} type="button" className={area === k ? 'on' : ''} onClick={() => setArea(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {!list && <p className="muted">{error ? '코스를 못 불러왔어유.' : '불러오는 중…'}</p>}
+          {popular.map((c) => (
+            <div key={c.id} className="pcourse">
+              <p className="muted">{c.desc}</p>
+              <CourseReceipt
+                course={c.course}
+                title={c.title}
+                note="팀이 미리 짠 코스예요. 걷는 시간은 직선거리로 어림잡은 값이고, 영업시간은 방문 전에 확인해 주세요."
+              />
+            </div>
+          ))}
+        </>
+      ) : (
+        <p className="muted">
+          코스를 저장하려면 로그인해 주세요.{' '}
+          <button type="button" className="ghost" onClick={needLogin}>
+            로그인
+          </button>
+        </p>
+      )}
     </div>
   )
 }

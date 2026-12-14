@@ -1,24 +1,15 @@
 // 앱 틀: 1차 시연 프로토타입과 같은 폰 화면 · 상단 로고 · 하단 메뉴 · 로그인 안내 · 알림.
-// 하단 메뉴: 오늘(홈) · 물어봐유(챗봇) · 골목지도(지도) · 마실(코스) · 단골(찜·도감) (기획서 5장 화면 구성)
+// 하단 메뉴: 홈(날씨 수달 + 챗봇) · 골목지도(지도) · 코스 · 도감(찜·도감). 챗봇은 홈 안에 합쳐져 있다
 import { useCallback, useEffect, useRef, useState } from 'react'
 import ChatPage from './pages/ChatPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import MapPage from './pages/MapPage.jsx'
+import NopoDetail from './components/NopoDetail.jsx'
 import CoursePage from './pages/CoursePage.jsx'
 import BookPage from './pages/BookPage.jsx'
 
 const TABS = [
-  { key: 'home', label: '오늘', icon: <path d="M3.5 10.5 12 3.5l8.5 7V20H14.5v-5.5h-5V20H3.5z" /> },
-  {
-    key: 'chat',
-    label: '물어봐유',
-    icon: (
-      <>
-        <path d="M4 5.5h16v10.5H9.5L5 20v-4H4z" />
-        <path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" />
-      </>
-    ),
-  },
+  { key: 'home', label: '홈', icon: <path d="M3.5 10.5 12 3.5l8.5 7V20H14.5v-5.5h-5V20H3.5z" /> },
   {
     key: 'map',
     label: '골목지도',
@@ -31,7 +22,7 @@ const TABS = [
   },
   {
     key: 'course',
-    label: '마실',
+    label: '코스',
     icon: (
       <>
         <circle cx="6" cy="18" r="2.2" />
@@ -42,7 +33,7 @@ const TABS = [
   },
   {
     key: 'book',
-    label: '단골',
+    label: '도감',
     icon: (
       <>
         <path d="M5 4h11.5A2.5 2.5 0 0 1 19 6.5V20H7.5A2.5 2.5 0 0 1 5 17.5z" />
@@ -67,8 +58,9 @@ function useFitStage() {
 
 export default function App() {
   const [tab, setTab] = useState('home')
-  const [chatKey, setChatKey] = useState(0) // 홈에서 "채팅으로 이동하기"를 누르면 새 대화
+  const [homeChat, setHomeChat] = useState(false) // 홈에서 "채팅하기"를 눌러 대화 중인지
   const [sheet, setSheet] = useState(false)
+  const [detail, setDetail] = useState(null) // 상세 카드에 띄운 노포: { nopo, game }
   const [toastText, setToastText] = useState('')
   const [toastOn, setToastOn] = useState(false)
   const toastTimer = useRef(null)
@@ -83,6 +75,8 @@ export default function App() {
 
   // 찜·코스 저장·단골은 로그인한 사용자만 (CLAUDE.md). 소셜 로그인(김지호)이 붙기 전까지는 안내만 한다
   const needLogin = useCallback(() => setSheet(true), [])
+  // 노포 카드의 이름·"자세히"를 누르면 상세 카드를 연다. game 은 챗봇에서 말한 경기 시각(분)
+  const openDetail = useCallback((nopo, game = null) => setDetail({ nopo, game }), [])
 
   return (
     <div className="phone">
@@ -96,22 +90,15 @@ export default function App() {
         <span className="who">로그인 전</span>
       </header>
 
-      {/* 홈은 날씨에 따라 바탕색이 바뀌어서 HomePage가 section을 직접 그린다 */}
-      {tab === 'home' && (
-        <HomePage
-          onGoChat={() => {
-            setChatKey((k) => k + 1)
-            setTab('chat')
-          }}
-        />
-      )}
-      {/* 챗봇은 다른 탭에 다녀와도 대화가 남도록 숨기기만 한다 */}
-      <section className={`view${tab === 'chat' ? ' on' : ''}`} id="v-chat">
-        <ChatPage key={chatKey} needLogin={needLogin} />
-      </section>
+      {/* 홈은 날씨에 따라 바탕색이 바뀌어서 HomePage가 section을 직접 그린다.
+          "채팅하기"를 누르면 홈 배경은 그대로 두고 그 위에서 대화한다.
+          다른 탭에 다녀와도 대화가 남도록 홈은 지우지 않고 숨기기만 한다 */}
+      <HomePage active={tab === 'home'} chatting={homeChat} onChat={() => setHomeChat(true)}>
+        <ChatPage needLogin={needLogin} openDetail={openDetail} toast={toast} onHome={() => setHomeChat(false)} />
+      </HomePage>
       {tab === 'map' && (
         <section className="view on" id="v-map">
-          <MapPage toast={toast} needLogin={needLogin} />
+          <MapPage toast={toast} needLogin={needLogin} openDetail={openDetail} />
         </section>
       )}
       {tab === 'course' && (
@@ -121,19 +108,37 @@ export default function App() {
       )}
       {tab === 'book' && (
         <section className="view on" id="v-book">
-          <BookPage needLogin={needLogin} />
+          <BookPage needLogin={needLogin} openDetail={openDetail} toast={toast} />
         </section>
       )}
 
       <nav className="tabs">
         {TABS.map((t) => (
-          <button key={t.key} type="button" className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)}>
+          <button
+            key={t.key}
+            type="button"
+            className={tab === t.key ? 'on' : ''}
+            onClick={() => {
+              if (t.key === 'home') setHomeChat(false) // 홈을 누르면 언제나 날씨 수달 화면으로
+              setTab(t.key)
+            }}
+          >
             <svg viewBox="0 0 24 24">{t.icon}</svg>
             {t.label}
           </button>
         ))}
       </nav>
 
+      {detail && (
+        <NopoDetail
+          key={detail.nopo.id}
+          nopo={detail.nopo}
+          game={detail.game}
+          onClose={() => setDetail(null)}
+          onSave={needLogin}
+          toast={toast}
+        />
+      )}
       <div
         className={`sheet${sheet ? ' on' : ''}`}
         onClick={(e) => {

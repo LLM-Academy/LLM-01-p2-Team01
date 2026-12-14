@@ -1,0 +1,46 @@
+{
+  "_설명": "도감 미리보기용 예시 데이터. 로그인과 /api/favorites, /api/cards 가 준비되면 실제 응답으로 바꾼다. nopo_id 는 Neon dev 의 노포 id. photos 는 직접 그린 테스트 그림(public/img/mock)이고 진짜 가게 사진이 아니다.",
+  "favorites": [
+    1,
+    18,
+    20,
+    35,
+    16,
+    12,
+    30
+  ],
+  "cards": [
+    {
+      "nopo_id": 1,
+      "acquired_at": "2026-11-22T12:30:00Z",
+      "photos": {
+        "out": "/img/mock/out-1.svg",
+        "menu": "/img/mock/menu-1.svg"
+      }
+    },
+    {
+      "nopo_id": 20,
+      "acquired_at": "2026-11-29T11:50:00Z",
+      "photos": {
+        "out": "/img/mock/out-20.svg",
+        "menu": "/img/mock/menu-20.svg"
+      }
+    },
+    {
+      "nopo_id": 35,
+      "acquired_at": "2026-12-05T18:20:00Z",
+      "photos": {
+        "out": "/img/mock/out-35.svg",
+        "menu": "/img/mock/menu-35.svg"
+      }
+    },
+    {
+      "nopo_id": 16,
+      "acquired_at": "2026-12-12T08:40:00Z",
+      "photos": {
+        "out": "/img/mock/out-16.svg",
+        "menu": "/img/mock/menu-16.svg"
+      }
+    }
+  ]
+}
