@@ -294,11 +294,11 @@ export default function HomePage({ active, chatting, onChat, children }) {
             </>
           )}
         </div>
-        <div className={`h-reply${loading ? ' wait' : ''}`}>
+        {/* 채팅하기는 날씨와 상관없어서 날씨를 기다리지 않고 흰 말풍선 바로 뒤에 띄운다 */}
+        <div className="h-reply">
           <button type="button" onClick={onChat}>
             채팅하기
           </button>
-          <small>눌러서 수달이랑 노포 찾기</small>
         </div>
         <img
           className={`h-otter${hop ? ' hop' : ''}`}

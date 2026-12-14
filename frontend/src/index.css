@@ -63,7 +63,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .h-bub .dots i{width:8px;height:8px;border-radius:50%;background:#C9C6BE;animation:b 1s infinite}
 .h-bub .dots i:nth-child(2){animation-delay:.15s}.h-bub .dots i:nth-child(3){animation-delay:.3s}
 .h-reply{align-self:flex-end;margin-top:10px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:1}
-.h-reply button{background:var(--yellow);color:var(--ink);font:20px/1 var(--disp);border-radius:24px 8px 24px 24px;padding:15px 20px;box-shadow:0 8px 20px rgba(243,194,27,.45);animation:pop .4s .9s both;display:flex;align-items:center;gap:8px}
+.h-reply button{background:var(--yellow);color:var(--ink);font:20px/1 var(--disp);border-radius:24px 8px 24px 24px;padding:15px 20px;box-shadow:0 8px 20px rgba(243,194,27,.45);animation:pop .4s .45s both;display:flex;align-items:center;gap:8px}
 .h-reply button:after{content:"";width:9px;height:9px;border:solid var(--ink);border-width:3px 3px 0 0;transform:rotate(45deg)}
 .h-reply button:active{transform:scale(.97)}
 .h-reply small{font:11.5px var(--mono);color:var(--sub)}

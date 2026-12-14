@@ -148,7 +148,7 @@
   (12/14 김채연: 마이페이지 목록용으로 노포 객체보다 가볍게 바꿈. 상세는 `GET /api/nopo/{id}`)
 
 ## 마이페이지 (12/14 김채연, 로그인 필요, 비로그인 `401`)
-DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/005_mypage.sql`). 탈퇴하면 CASCADE로 모두 지워진다.
+DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_mypage.sql`). 탈퇴하면 CASCADE로 모두 지워진다.
 - `GET /api/me` → 내 정보 + 노포 취향
   ```json
   { "id": 1, "nickname": "채연", "provider": "kakao", "joined": "2026-12-14", "days": 1,
