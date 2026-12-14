@@ -44,6 +44,76 @@ let uid = 0
 const E = (k, props = {}) => ({ id: ++uid, k, ...props })
 
 // 서버 질문 "대전역 근처에 노포가 14곳 있어유. 뭐가 땡겨유?" → 요약과 질문으로 나눠 질문을 굵게
+// ── 언제 가는지 (머리 카드의 날짜·시간 설정) ──
+// 서버 state.when 과 같은 모양: { date: 'YYYY-MM-DD', min: 분 | null(종일), label }
+const DOW = '일월화수목금토'
+const pad = (n) => String(n).padStart(2, '0')
+const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const hhmm = (m) => `${Math.floor(m / 60)}:${pad(m % 60)}`
+function whenOf(dateStr, min) {
+  const d = new Date(`${dateStr}T00:00:00`)
+  const today = dateStr === isoDay(new Date())
+  const day = today ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`
+  return { date: dateStr, min, label: min == null ? day : `${day} ${hhmm(min)}` }
+}
+function nowWhen() {
+  const n = new Date()
+  return { date: isoDay(n), min: n.getHours() * 60 + n.getMinutes(), label: '지금' }
+}
+// 서버 규칙(parse_when)이 그대로 알아듣는 문장. 오전 시각은 '오전'을 붙여야 저녁으로 안 읽는다
+function whenSentence(w) {
+  if (w.label === '지금') return '지금 바로 갈래유'
+  const [, mo, da] = w.date.split('-').map(Number)
+  if (w.min == null) return `${mo}월 ${da}일에 갈래유`
+  const h = Math.floor(w.min / 60)
+  return `${mo}월 ${da}일 ${h < 12 ? '오전 ' : ''}${h}시${w.min % 60 ? ' 반' : ''}에 갈래유`
+}
+const DAY_OPTIONS = Array.from({ length: 14 }, (_, i) => {
+  const d = new Date()
+  d.setDate(d.getDate() + i)
+  const s = isoDay(d)
+  return [s, i === 0 ? `오늘 ${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})` : whenOf(s, null).label]
+}) // 예보가 16일치라 2주 안에서만 고른다
+const TIME_OPTIONS = Array.from({ length: 36 }, (_, i) => 360 + i * 30) // 6:00 ~ 23:30, 30분 단위
+
+// 오늘이면 이미 지난 시간은 빼고 보여 준다. 오늘 남은 시간이 없으면 날짜도 내일부터
+function timesFor(day) {
+  const n = new Date()
+  if (day !== isoDay(n)) return TIME_OPTIONS
+  return TIME_OPTIONS.filter((m) => m > n.getHours() * 60 + n.getMinutes())
+}
+
+function WhenPicker({ value, onPick, onClose }) {
+  const days = DAY_OPTIONS.filter(([v]) => timesFor(v).length)
+  const [day, setDay] = useState(value && value.label !== '지금' && days.some(([v]) => v === value.date) ? value.date : days[0][0])
+  const fit = (d, m) => (m === '' || timesFor(d).includes(Number(m)) ? m : String(timesFor(d)[0])) // 고른 시간이 지났으면 가장 가까운 다음 시간으로
+  const [min, setMin] = useState(() => fit(day, value && value.label !== '지금' ? (value.min == null ? '' : String(value.min)) : '720'))
+  return (
+    <div className="when-pick" role="dialog" aria-label="가는 날짜와 시간">
+      <b>언제 가셔유?</b>
+      <div className="when-row">
+        <select value={day} onChange={(e) => { setDay(e.target.value); setMin((m) => fit(e.target.value, m)) }} aria-label="날짜">
+          {days.map(([v, l]) => (
+            <option key={v} value={v}>{l}</option>
+          ))}
+        </select>
+        <select value={min} onChange={(e) => setMin(e.target.value)} aria-label="시간">
+          <option value="">종일</option>
+          {timesFor(day).map((m) => (
+            <option key={m} value={m}>{`${m < 720 ? '오전' : '오후'} ${hhmm(m > 779 ? m - 720 : m)}`}</option>
+          ))}
+        </select>
+      </div>
+      <p>그날 문 여는 집만, 그날 날씨에 맞춰 골라 드려유.</p>
+      <div className="when-act">
+        <button type="button" className="now" onClick={() => onPick(nowWhen())}>지금 바로</button>
+        <button type="button" className="ok" onClick={() => onPick(whenOf(day, min === '' ? null : Number(min)))}>확인</button>
+        <button type="button" className="x" onClick={onClose} aria-label="닫기">✕</button>
+      </div>
+    </div>
+  )
+}
+
 function splitQuestion(text) {
   const i = text.lastIndexOf('. ')
   return i < 0 ? ['', text] : [text.slice(0, i + 1), text.slice(i + 2)]
@@ -55,6 +125,10 @@ function itemDistance(item) {
 }
 
 // 홈 화면 배경 위에 겹쳐서 그려진다 (HomePage). onHome: 대화를 접고 날씨 수달 화면으로 돌아가기
+// 추천 결과 아래 버튼: 같은 조건으로 다음 세 곳 / 지난 대화는 두고 처음부터 새로
+const MORE = '다른 데 보여 줘' // 서버가 이미 아는 말: 본 집은 빼고 다음 후보를 준다
+const NEXT = [{ label: '더 추천받기', send: MORE }, { label: '새로 추천받기', again: true }]
+
 export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const [entries, setEntries] = useState(() => [E('hero'), E('bot', { text: SAY.hello }), E('mode')])
   const [mode, setMode] = useState(null) // 'choice' 골라서 | 'chat' 말로
@@ -64,6 +138,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const [busy, setBusy] = useState(false)
   const [lastItems, setLastItems] = useState([])
   const [tick, setTick] = useState(0)
+  const [whenPick, setWhenPick] = useState(null) // 머리 카드에서 고른 날짜·시간 (다음 요청에 실어 보냄)
+  const [whenOpen, setWhenOpen] = useState(false)
   const sessionId = useRef(newSessionId())
   const gen = useRef(0) // "처음부터 다시"를 누르면 올라간다. 그 전에 기다리던 답은 버린다
   const game = useRef(null) // 손님이 말한 경기 시각(분). 있으면 카드에 "시간 계산" 줄을 더한다
@@ -110,7 +186,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
 
   function chooseMode(m) {
     setMode(m)
-    setEntries((prev) => prev.map((e) => (e.k === 'mode' ? { ...e, used: true, pick: m } : e)))
+    setEntries((prev) => prev.map((e) => (e.k === 'mode' && !e.used ? { ...e, used: true, pick: m } : e)))
     push(E('me', { text: m === 'choice' ? '골라서 답할래유' : '말로 할래유' }))
     think(() => {
       push(E('bot', { text: SAY.first }))
@@ -148,6 +224,21 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setEntries([E('hero'), E('bot', { text: SAY.hello }), E('mode')])
   }
 
+  // 지난 대화는 화면에 남겨 두고, 추천만 새로 시작한다 (방식도 다시 고름)
+  function again() {
+    gen.current += 1
+    game.current = null
+    setBusy(false)
+    setInput('')
+    setState(null)
+    setLastItems([])
+    setMode(null)
+    setPhase('mode')
+    lockChips(null)
+    sessionId.current = newSessionId()
+    push(E('me', { text: '새로 추천받을래유' }), E('bot', { text: '좋아유, 새로 골라 드릴게유. 이번엔 어떻게 얘기하는 게 편혀유?' }), E('mode'))
+  }
+
   function showResponse(data, curMode) {
     const out = []
     if (data.type === 'question') {
@@ -167,11 +258,12 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       setLastItems(data.items)
       scrollTo.current = out[0].id
       if (curMode === 'choice') {
-        const ex = (data.examples || []).map((l) => ({ label: l, send: l }))
-        out.push(E('chips', { ex: true, list: [...ex, { label: '처음부터', reset: true }] }))
+        const ex = (data.examples || []).filter((l) => l !== MORE).map((l) => ({ label: l, send: l }))
+        out.push(E('chips', { ex: true, list: [...ex, ...NEXT] }))
         out.push(E('cta'))
       } else {
         out.push(E('bot', { text: SAY.afterChat }))
+        out.push(E('chips', { ex: true, list: NEXT }))
       }
       setPhase('result')
     } else if (data.type === 'priority') {
@@ -195,7 +287,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     if (!curMode) {
       curMode = 'choice'
       setMode('choice')
-      setEntries((prev) => prev.map((e) => (e.k === 'mode' ? { ...e, used: true, pick: 'choice' } : e)))
+      setEntries((prev) => prev.map((e) => (e.k === 'mode' && !e.used ? { ...e, used: true, pick: 'choice' } : e)))
     }
     const g = gen.current
     const said = parseGame(text)
@@ -209,7 +301,11 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId.current, mode: curMode, message: text, option_id: optionId, state }),
+        body: JSON.stringify({
+          session_id: sessionId.current, mode: curMode, message: text, option_id: optionId,
+          // 머리 카드에서 고른 날짜는 대화 상태에 넣어 보낸다. 그러면 서버가 "언제 가셔유?"를 다시 묻지 않는다
+          state: whenPick ? { ...(state || {}), when: whenPick, when_said: false } : state,
+        }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       data = await res.json()
@@ -223,6 +319,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setBusy(false)
     if (!data) return push(E('bot', { text: SAY.error }))
     setState(data.state)
+    setWhenPick(null) // 서버 state 에 들어갔으니 이제 state.when 을 따른다
     showResponse(data, curMode)
   }
 
@@ -255,6 +352,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     }
     lockChips({ entry: entry.id, i })
     if (c.reset) return restart()
+    if (c.again) return again()
     if (c.course) {
       push(E('me', { text: c.label }))
       return think(() => {
@@ -266,6 +364,15 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     return ask(c.send)
   }
 
+  function pickWhen(w) {
+    setWhenOpen(false)
+    setWhenPick(w)
+    // 이미 추천을 받았으면 그 날짜로 바로 다시 고른다. 아직이면 다음 질문·추천부터 반영된다
+    if (lastItems.length && mode && !busy) ask(whenSentence(w))
+    else toast?.(`${w.label} 기준으로 골라 드릴게유`)
+  }
+  const whenNow = whenPick || state?.when
+
   function sendText() {
     const t = input.trim()
     if (!t || busy || !mode) return
@@ -275,7 +382,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       push(E('me', { text: t }))
       return think(askCourse)
     }
-    if (/^(처음|처음부터|새로)/.test(t)) return restart()
+    if (/^(처음|처음부터)/.test(t)) return restart()
+    if (/^새로/.test(t)) return again()
     ask(t)
   }
 
@@ -321,7 +429,11 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                     <small>오늘의 노포</small>
                     <b>달수의 추천</b>
                     <span>대전 노포만 30년 넘게 다닌 수달, 달수가 골라 드려유</span>
+                    <button type="button" className={`when-btn${whenNow ? ' on' : ''}`} onClick={() => setWhenOpen((o) => !o)} aria-expanded={whenOpen}>
+                      🗓 {whenNow ? `${whenNow.label}에 가유` : '날짜·시간 설정'}
+                    </button>
                   </div>
+                  {whenOpen && <WhenPicker value={whenNow} onPick={pickWhen} onClose={() => setWhenOpen(false)} />}
                 </div>
               )
             case 'bot': {
@@ -408,6 +520,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                       onSave={needLogin}
                       onDetail={(n) => openDetail?.(n, e.game)}
                       game={e.game}
+                      heart
+                      route
                     />
                   ))}
                 </div>

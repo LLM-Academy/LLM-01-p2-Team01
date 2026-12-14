@@ -27,7 +27,8 @@ select n.*,
                                  order by m.sort_order), '[]'::json)
           from nopo_menu m where m.nopo_id = n.id) as menus,
        (select max(m.source) from nopo_menu m where m.nopo_id = n.id) as menus_source,
-       (select max(m.checked_on) from nopo_menu m where m.nopo_id = n.id) as menus_checked_on
+       (select max(m.checked_on) from nopo_menu m where m.nopo_id = n.id) as menus_checked_on,
+       (select h.hours from nopo_hours h where h.nopo_id = n.id) as naver_hours  -- 챗봇 날짜 추천에만 씀, 화면엔 안 보냄
   from nopo n
   left join nopo_tag nt on nt.nopo_id = n.id
   left join tag t on t.id = nt.tag_id

@@ -1,12 +1,12 @@
 // 상세 카드: 노포 카드의 이름이나 "자세히"를 누르면 아래에서 올라오는 화면 (1차 시연 프로토타입과 같은 모양).
 // 다른 집을 열면 처음(홈 탭)부터 보이도록 App 이 key 를 노포 id 로 준다.
 // /api/nopo 가 주는 노포 객체(docs/api.md)에 있는 사실만 보여 주고, 없는 정보는 줄을 아예 그리지 않는다.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import CatIcon from './CatIcon.jsx'
 import TimeLine from './TimeLine.jsx'
 import { KIND_LABEL, repPhotos } from '../lib/dex.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
-import { api, useMe } from '../lib/me.js'
+import { ReviewList } from './Review.jsx'
 
 const TABS = [
   ['home', '홈'],
@@ -249,14 +249,14 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
 
         {tab === 'review' && (
           <section className="pd-p">
-            <Stars nopoId={nopo.id} toast={toast} />
+            <ReviewList nopoId={nopo.id} />
             <p className="pd-k2">다른 사람들 리뷰는 각 지도 앱에서 볼 수 있어유.</p>
             <div className="pd-out">
               <a className="nv" href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noopener noreferrer">
-                네이버에서 리뷰 보기
+                네이버 리뷰
               </a>
               <a className="kk" href={kakao} target="_blank" rel="noopener noreferrer">
-                카카오에서 보기
+                카카오 리뷰
               </a>
             </div>
           </section>
@@ -266,67 +266,3 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   )
 }
 
-// 별점 후기 (docs/api.md "후기"): 내가 준 별점은 다음 추천에 반영된다
-function Stars({ nopoId, toast }) {
-  const { me, needLogin } = useMe()
-  const [data, setData] = useState(null)
-  const [stars, setStars] = useState(0)
-  const [body, setBody] = useState('')
-  useEffect(() => {
-    api(`/reviews/${nopoId}`)
-      .then((d) => {
-        setData(d)
-        setStars(d.mine?.stars || 0)
-        setBody(d.mine?.body || '')
-      })
-      .catch(() => setData({ avg: null, count: 0, items: [], mine: null }))
-  }, [nopoId, me?.id])
-
-  async function save() {
-    if (!me) return needLogin()
-    if (!stars) return toast?.('별을 먼저 눌러 줘유')
-    try {
-      setData(await api(`/reviews/${nopoId}`, { method: 'PUT', body: { stars, body } }))
-      toast?.(stars <= 2 ? '알겠슈. 이 집은 다음부터 추천 안 할게유' : '고마워유. 다음 추천에 반영할게유')
-    } catch (e) {
-      toast?.(e.message)
-    }
-  }
-  async function remove() {
-    try {
-      setData(await api(`/reviews/${nopoId}`, { method: 'DELETE' }))
-      setStars(0)
-      setBody('')
-    } catch (e) {
-      toast?.(e.message)
-    }
-  }
-
-  if (!data) return null
-  return (
-    <div className="rv">
-      <p className="rv-avg">
-        {data.avg != null ? <><b>★ {data.avg.toFixed(1)}</b> 후기 {data.count}개</> : '아직 별점이 없어유. 첫 별점을 남겨 줘유'}
-      </p>
-      <div className="rv-stars" role="radiogroup" aria-label="내 별점">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n}점`}
-            className={n <= stars ? 'on' : ''} onClick={() => (me ? setStars(n) : needLogin())}>★</button>
-        ))}
-      </div>
-      <textarea className="rv-in" maxLength={200} rows={2} placeholder="한 줄 후기 (선택, 200자까지)"
-        value={body} onChange={(e) => setBody(e.target.value)} onFocus={() => !me && needLogin()} />
-      <div className="rv-act">
-        <button type="button" className="rv-save" onClick={save}>{data.mine ? '고치기' : '남기기'}</button>
-        {data.mine && <button type="button" className="rv-del" onClick={remove}>지우기</button>}
-      </div>
-      <p className="rv-hint">2점 이하는 다시 추천하지 않고, 4점 이상은 비슷한 집을 더 추천해유.</p>
-      {data.items.map((r, i) => (
-        <div key={i} className="rv-item">
-          <b>{'★'.repeat(r.stars)}</b> <span>{r.nickname}{r.mine ? ' (나)' : ''} · {r.date}</span>
-          <p>{r.body}</p>
-        </div>
-      ))}
-    </div>
-  )
-}

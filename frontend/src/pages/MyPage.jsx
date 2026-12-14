@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PRIO, api, setLike, shrinkImage, useMe } from '../lib/me.js'
 import { avatar } from '../lib/shared.js'
+import { ReviewEditor } from '../components/Review.jsx'
 
 const CATS = [
   { key: 'favorites', icon: '♥', label: '저장한 노포', count: (m) => m.counts.favorites },
@@ -204,8 +205,10 @@ function useLoad(path) {
   return [data, setData, err, reload]
 }
 
-function NopoRow({ n, onHeart, onVisit }) {
+function NopoRow({ n, onHeart, onVisit, toast }) {
+  const [rate, setRate] = useState(false)
   return (
+    <>
     <div className="myrow">
       <div className={`th t-${tier(n.years)}`}>
         {n.license_year}
@@ -231,8 +234,16 @@ function NopoRow({ n, onHeart, onVisit }) {
         <button type="button" className={`visit${n.visited ? ' on' : ''}`} onClick={() => onVisit(n)}>
           {n.visited ? '✓ 다녀옴' : '다녀왔어요'}
         </button>
+        {n.visited && (
+          <button type="button" className={`visit${rate ? ' on' : ''}`} onClick={() => setRate(!rate)}>
+            ★ 별점
+          </button>
+        )}
       </div>
     </div>
+    {/* 별점은 다녀온 집에만 (서버도 확인) */}
+    {rate && n.visited && <ReviewEditor nopoId={n.id} toast={toast} onDone={() => setRate(false)} />}
+    </>
   )
 }
 
@@ -273,7 +284,7 @@ function NopoList({ kind, toast, empty, book }) {
       ) : (
         <div className="mybox list">
           {list.map((n) => (
-            <NopoRow key={n.id} n={n} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')} />
+            <NopoRow key={n.id} n={n} toast={toast} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')} />
           ))}
         </div>
       )}

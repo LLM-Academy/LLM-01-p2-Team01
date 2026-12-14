@@ -122,12 +122,13 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
 
   const [drop, setDrop] = useState(false) // 드롭다운이 열려 있는지
   const word = q.trim()
-  // 드롭다운 목록: 글자를 쳤을 때만, 그 글자가 이름에 들어간 집만 (이미 카드가 있는 집은 뺀다). 찜한 집이 먼저, 그다음 가나다순
+  // 드롭다운 목록: 글자를 쳤을 때만, 그 글자가 이름에 들어간 집만. 찜한 집이 먼저, 그다음 가나다순.
+  // 이미 카드가 있는 집은 고를 수 없게 맨 아래에 흐리게 "카드 있음"으로 둔다
   const favIds = new Set(favorites.map((n) => n.id))
   const options = word
     ? list
-        .filter((n) => !got[n.id] && n.name.includes(word))
-        .sort((x, y) => favIds.has(y.id) - favIds.has(x.id) || x.name.localeCompare(y.name, 'ko'))
+        .filter((n) => n.name.includes(word))
+        .sort((x, y) => !!got[x.id] - !!got[y.id] || favIds.has(y.id) - favIds.has(x.id) || x.name.localeCompare(y.name, 'ko'))
     : []
 
   function pickFile(kind, e) {
@@ -235,15 +236,16 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
               <ul className="drop" id="dex-nopo-list" role="listbox">
                 {options.map((n) => (
                   // 입력창이 포커스를 잃기 전에 고르도록 onMouseDown 을 쓴다
-                  <li key={n.id} role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => { setNopo(n); setDrop(false) }}>
+                  <li key={n.id} role="option" aria-selected="false" aria-disabled={!!got[n.id]} className={got[n.id] ? 'got' : ''}
+                    onMouseDown={(e) => e.preventDefault()} onClick={() => { if (got[n.id]) return; setNopo(n); setDrop(false) }}>
                     <b>{n.name}</b>
-                    {favIds.has(n.id) && <em>찜</em>}
+                    {got[n.id] ? <em className="has">카드 있음</em> : favIds.has(n.id) && <em>찜</em>}
                     <small>
                       {n.district} {n.dong} · {n.menu || n.category}
                     </small>
                   </li>
                 ))}
-                {options.length === 0 && <li className="none">그런 이름의 노포가 없거나 이미 등록했어유.</li>}
+                {options.length === 0 && <li className="none">그런 이름의 노포가 없어유.</li>}
               </ul>
             )}
           </div>

@@ -29,7 +29,7 @@ def _schema(menus, dongs):
     """고를 수 있는 값을 DB 에 실제로 있는 것으로 묶어, 없는 음식·동네를 지어내지 못하게 한다."""
     return obj({
         "kind": {"type": "string", "enum": KINDS},
-        "place": _one(PLACES), "departs": {"type": "boolean"},
+        "place": _one(PLACES), "spot": {"type": "string"}, "departs": {"type": "boolean"},
         "district": _one(DISTRICTS), "dong": _one(dongs),
         "menus": _many(menus), "ex_menus": _many(menus),
         "tags": _many(TAGS), "ex_tags": _many(TAGS),
@@ -73,7 +73,7 @@ def to_parsed(ai, dong_district):
     if ai["kind"] != "search":
         # 먹을 곳 찾기가 아니면 조건으로 쓰지 않는다
         ai = {**ai, **{k: [] for k, v in ai.items() if isinstance(v, list)},
-              "place": "", "district": "", "dong": "", "with": "", "priority": "",
+              "place": "", "spot": "", "district": "", "dong": "", "with": "", "priority": "",
               "min_years": 0, "walk_min": 0, "far": False, "another": False}
     priority = ai["priority"] or ("distance" if ai["far"] else "")
     parsed = {k: ai[k] for k in ("menus", "ex_menus", "tags", "ex_tags", "moods", "ex_moods",
@@ -83,7 +83,7 @@ def to_parsed(ai, dong_district):
         "by_ai": True, "no_matter": [topics[t] for t in ai["no_matter"]],
         "categories": [CATEGORIES[c] for c in ai["categories"]],
         "ex_categories": [CATEGORIES[c] for c in ai["ex_categories"]],
-        "place": PLACES.get(ai["place"]), "place_said": ai["departs"],
+        "place": PLACES.get(ai["place"]), "place_said": ai["departs"], "spot": (ai.get("spot") or "").strip()[:40] or None,
         "districts": [ai["district"]] if ai["district"] else [],
         "dongs": [(ai["dong"], dong_district[ai["dong"]])] if ai["dong"] else [],
         "with": ai["with"] or None,
