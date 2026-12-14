@@ -1,21 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- 노포 탭 아이콘: 바랜 4색 천막 아래, 빨간 국물이 끓는 뚝배기 -->
+  <!-- 천막은 얇은 띠로, 뚝배기는 크게 -->
   <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
   <g clip-path="url(#c)">
     <rect width="64" height="64" fill="#F3E7CF"/>
-    <path d="M0 0h16v13H0z" fill="#DDBA6A"/><path d="M16 0h16v13H16z" fill="#5E8C6C"/><path d="M32 0h16v13H32z" fill="#BE6A5E"/><path d="M48 0h16v13H48z" fill="#5F7FA6"/>
-    <path d="M0 13q8 7 16 0z" fill="#DDBA6A"/><path d="M16 13q8 7 16 0z" fill="#5E8C6C"/><path d="M32 13q8 7 16 0z" fill="#BE6A5E"/><path d="M48 13q8 7 16 0z" fill="#5F7FA6"/>
-    <path d="M0 3h64" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>
+    <path d="M0 0h16v7H0z" fill="#DDBA6A"/><path d="M16 0h16v7H16z" fill="#5E8C6C"/><path d="M32 0h16v7H32z" fill="#BE6A5E"/><path d="M48 0h16v7H48z" fill="#5F7FA6"/>
   </g>
-  <path d="M24 29c-2.5-3 2.5-4.5 0-8M32 29c-2.5-3 2.5-4.5 0-8M40 29c-2.5-3 2.5-4.5 0-8" stroke="#9A8B74" stroke-width="2.8" fill="none" stroke-linecap="round"/>
-  <!-- 뚝배기 몸통: 아래로 둥글게, 진한 유약 -->
-  <path d="M7 36h50c0 12-8 22-25 22S7 48 7 36z" fill="#3E2B22"/>
-  <path d="M12 44c4 7 11 10 20 10" stroke="#6E5145" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-  <!-- 귀(손잡이) -->
-  <path d="M7 39H3.5M57 39h3.5" stroke="#3E2B22" stroke-width="5" stroke-linecap="round"/>
-  <!-- 테두리 + 빨간 국물 -->
-  <ellipse cx="32" cy="36" rx="26" ry="5.5" fill="#5A3F33"/>
-  <ellipse cx="32" cy="36" rx="21.5" ry="3.6" fill="#D9542B"/>
-  <path d="M22 35.5h4M30 37h4M39 35h4" stroke="#7DBB4E" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="27" cy="36.6" r="1.6" fill="#FFF4DC"/><circle cx="37" cy="35.8" r="1.6" fill="#FFF4DC"/>
+  <path d="M21 22c-3-4 3-5 0-10M32 22c-3-4 3-5 0-10M43 22c-3-4 3-5 0-10" stroke="#9A8B74" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M3 30h58c0 17-11 30-29 30S3 47 3 30z" fill="#2E1F19"/>
+  <ellipse cx="32" cy="30" rx="29" ry="8" fill="#4A332A"/>
+  <ellipse cx="32" cy="30" rx="24" ry="5.6" fill="#E04A26"/>
+  <path d="M9 44c5 8 13 11 23 11" stroke="#6E5145" stroke-width="3" fill="none" stroke-linecap="round"/>
 </svg>
