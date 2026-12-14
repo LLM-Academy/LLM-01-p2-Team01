@@ -2,6 +2,7 @@
 // 대전 날씨는 하루 4번(7·11·17·21시)만 새로 불러와, 같은 시간대엔 누구나 같은 날씨·문구를 본다.
 // 마스코트 문구는 날씨 AI가 정해지면 바꾼다. 지금은 날씨별로 정해 둔 음식.
 import { useEffect, useMemo, useState } from 'react'
+import { useSkin } from '../lib/dex.js'
 import { store } from '../lib/shared.js'
 
 const WX = {
@@ -148,6 +149,7 @@ function fxOf(kind, txt) {
 export default function HomePage({ active, chatting, onChat, children }) {
   const [wx, setWx] = useState(null) // null = 불러오는 중, {fail:true} = 실패
   const [hop, setHop] = useState(false)
+  const skin = useSkin() // 도감에서 해금해 입힌 달수 옷. 없으면 날씨에 맞춘 옷
 
   useEffect(() => {
     let alive = true
@@ -300,7 +302,7 @@ export default function HomePage({ active, chatting, onChat, children }) {
         </div>
         <img
           className={`h-otter${hop ? ' hop' : ''}`}
-          src={`/img/${w.img}.png`}
+          src={`/img/${skin || w.img}.png`}
           alt="날씨에 맞춰 옷을 입은 수달"
           onClick={() => {
             setHop(false)

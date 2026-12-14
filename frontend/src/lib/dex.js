@@ -1,4 +1,4 @@
-// 도감 사진: 같은 카드를 외부 사진과 메뉴 사진 두 가지로 모은다.
+// 도감 사진: 카드를 발급받을 때 가게(외부) 사진과 메뉴 사진 두 장을 올린다.
 // 로그인과 사진 저장 API 가 생기기 전까지는 이 기기의 브라우저에만 저장한다 (다른 기기·다른 사람에게는 안 보인다).
 // 브라우저 저장 공간이 작아서 사진은 긴 쪽 720px 의 JPEG 로 줄여서 넣는다.
 // 나중에 서버에 저장하게 되면 이 파일의 saveDexPhoto 와 처음 불러오는 부분만 API 호출로 바꾸면 된다.
@@ -55,4 +55,61 @@ export async function saveDexPhoto(id, kind, file) {
   mine = next
   photos = merge()
   listeners.forEach((fn) => fn())
+}
+
+// ── 도감 책(모음) · 스페셜 달수 · 해금 ── (모두 규칙으로만 판정한다. AI 안 씀)
+// 책 id 는 "menu:칼국수", "gu:중구" 처럼 "종류:이름"
+
+// 책마다 주는 달수 옷(스킨). 그림은 나중에 새로 그릴 예정이라 지금은 있는 달수 그림을 임시로 쓴다
+export const BOOK_SKIN = {
+  'menu:칼국수': 'chef1',
+  'menu:국밥': 'chef3',
+  'menu:냉면': 'hot',
+  'menu:두루치기': 'autumn',
+  'gu:동구': 'spring',
+  'gu:중구': 'cold',
+  'gu:서구': 'freezing',
+  'gu:유성구': 'chef2',
+  'gu:대덕구': 'chef3',
+}
+
+// 해금 단계: 그 책에서 1곳·3곳·5곳을 모을 때마다 한 단계씩. 책이 작으면 전체 곳 수에 맞춘다
+export function stagesOf(total) {
+  return [...new Set([1, 3, 5].map((n) => Math.min(n, total)))].filter((n) => n > 0)
+}
+// 지금 몇 단계인지 (0 = 아직 하나도 못 모음). 마지막 단계에 닿으면 달수 옷이 열린다
+export const stageOf = (have, total) => stagesOf(total).filter((n) => have >= n).length
+export const skinUnlocked = (have, total) => total > 0 && stageOf(have, total) === stagesOf(total).length
+
+// 스페셜 달수: 책마다 한 집. 아무 조건 없이 무작위로 한 번 뽑아 이 기기에 적어 둔다 { 책 id: 노포 id }
+// 로그인·DB 가 붙으면 서버에서 뽑아 저장하는 것으로 바꾼다
+export function specialsFor(books) {
+  const saved = store('dex_special') || {}
+  let changed = false
+  for (const b of books) {
+    if (saved[b.id] == null && b.ids.length) {
+      saved[b.id] = b.ids[Math.floor(Math.random() * b.ids.length)]
+      changed = true
+    }
+  }
+  if (changed) store('dex_special', saved)
+  return saved
+}
+
+// 입고 있는 달수 옷 (홈 화면 달수가 이 옷을 입는다). null 이면 날씨에 맞춘 기본 옷
+let skin = store('dex_skin') || null
+const skinListeners = new Set()
+export function useSkin() {
+  return useSyncExternalStore(
+    (fn) => {
+      skinListeners.add(fn)
+      return () => skinListeners.delete(fn)
+    },
+    () => skin,
+  )
+}
+export function wearSkin(next) {
+  skin = next
+  store('dex_skin', next)
+  skinListeners.forEach((fn) => fn())
 }

@@ -673,3 +673,60 @@ button.tc.lock{cursor:pointer}
 /* 인기 코스: 한 줄 설명 + 영수증 */
 .pcourse{margin-bottom:18px}
 .pcourse>.muted{margin:0 2px 8px;font-size:13.5px;color:var(--ink2)}
+
+/* ── 도감 카드: 앞면 달수 · 뒷면 메뉴 사진 · 뒤집기 ── */
+.tc-ph .tc-otter{object-fit:contain;object-position:center bottom;padding:8% 6% 0;filter:drop-shadow(0 .3em .2em rgba(20,20,20,.18))}
+.tc-ph.tall{aspect-ratio:4/3.9}
+.tc-none{font-size:1em;color:var(--sub)}
+.tc-side{font:1em var(--mono)!important;color:var(--sub)!important}
+.tc-side:after{content:none!important}
+.tc-inset{position:absolute;left:.4em;bottom:.4em;width:34%;aspect-ratio:4/3;border-radius:.4em;overflow:hidden;box-shadow:0 0 0 .18em #fff,0 .2em .5em rgba(0,0,0,.35)}
+.tc-inset small{position:absolute;left:.2em;top:.2em;font:.75em var(--mono);background:rgba(255,255,255,.9);border-radius:.3em;padding:0 .35em;color:var(--ink2)}
+/* 스페셜 달수 카드: 무지갯빛 테두리와 반짝이 */
+.tc.sp{background:linear-gradient(135deg,#FF9AA2,#FFD36E,#B5EAD7,#9AD0FF,#C7B6FF,#FF9AA2);background-size:300% 300%;animation:spHue 5s linear infinite}
+@keyframes spHue{to{background-position:300% 0}}
+.tc.sp .tc-ph{background:radial-gradient(circle at 50% 35%,#FFFBE0,#FFE1EE 55%,#D8ECFF);box-shadow:0 0 0 .25em #fff,0 0 0 .4em #FFD36E}
+.tc-sp{position:absolute;right:.4em;top:.5em;font:800 .95em var(--text);background:var(--ink);color:#FFE08A;border-radius:99px;padding:.2em .6em}
+.flipbox{display:block;width:100%;perspective:1200px;text-align:left}
+.flip{display:grid;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.2,.5,1)}
+.flip>.tc{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip>.tc.back{transform:rotateY(180deg)}
+.flip.on{transform:rotateY(180deg)}
+.fliphint{text-align:center;font-size:12.5px;color:#fff;opacity:.9}
+/* 카드 발급: 확인 중 · 발급 완료 */
+.dxreg.issue{align-items:center;text-align:center;gap:10px}
+.dxreg.issue .chk{width:150px;animation:bob 1.6s ease-in-out infinite}
+.dxreg.issue .dots{display:inline-flex;gap:6px;padding:6px 0 10px}
+.dxreg.issue .dots i{width:9px;height:9px;border-radius:50%;background:#C9C6BE;animation:b 1s infinite}
+.dxreg.issue .dots i:nth-child(2){animation-delay:.15s}.dxreg.issue .dots i:nth-child(3){animation-delay:.3s}
+.dxreg.issue .issued{width:min(100%,250px);animation:pop .5s cubic-bezier(.3,1.5,.5,1) both}
+.dxreg.issue .issued .tc.big{font-size:13px;text-align:left}
+.dxreg.issue .unlock{font-size:13px;background:#FFF8DC;border-radius:12px;padding:9px 12px;align-self:stretch}
+.dxreg.issue .dxact{align-self:stretch}
+/* 해금 칸 (책 안) */
+.unl{display:flex;gap:12px;align-items:center;margin-top:12px;background:#FFFEFA;border-radius:18px;padding:12px 14px;box-shadow:var(--sh)}
+.unl>div{flex:1}
+.unl b{font-size:15px}
+.unl p{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.unl ol{list-style:none;display:flex;gap:6px;margin:7px 0 0}
+.unl li{font:11.5px var(--mono);padding:2px 9px;border-radius:99px;background:#EFEBE0;color:var(--sub)}
+.unl li.on{background:var(--red);color:#fff}
+.unl .spn{margin-top:7px;color:#8A6A00}
+/* 달수 옷 그림: 단계가 오를수록 실루엣에서 제 색으로 (s0 까만 실루엣 → s3 다 보임) */
+.sk{flex:none;display:flex;align-items:flex-end;justify-content:center;width:64px;height:64px;border-radius:50%;background:#F1EEE6;overflow:hidden}
+.sk img{width:118%;transition:filter .3s}
+.sk.s0 img{filter:brightness(0) opacity(.35)}
+.sk.s1 img{filter:brightness(0) opacity(.75)}
+.sk.s2 img{filter:grayscale(1) contrast(.8) brightness(1.1)}
+/* 달수 옷장 */
+.closet{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 6px;margin-top:10px}
+.closet button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px}
+.closet .sk{width:100%;height:auto;aspect-ratio:1;max-width:64px}
+.closet b{font-size:11.5px;white-space:nowrap}
+.closet small{font-size:10px;color:var(--sub);white-space:nowrap}
+.closet button.on{background:#FFF3C9;box-shadow:inset 0 0 0 2px var(--ink)}
+.closet button.lock b{color:var(--sub)}
+/* 앞·뒷면 높이를 같게: 뒷면은 사진 창이 남는 높이를 채운다 */
+.flip>.tc{display:flex}
+.flip>.tc>.tc-in{flex:1}
+.flip>.tc.back .tc-ph.tall{flex:1;aspect-ratio:auto;min-height:0}
