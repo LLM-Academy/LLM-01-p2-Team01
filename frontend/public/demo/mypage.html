@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>오늘의 노포 · 마이페이지 목업</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Pen+Script&family=Nanum+Gothic+Coding:wght@400;700&family=Do+Hyeon&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css" rel="stylesheet">
+<style>
+/* 로그인 없이 여는 목업. 숫자는 예시, 노포 이름·업력·태그는 실제 DB 값. 색·글꼴은 frontend/src/index.css 와 같게 */
+:root{--blue:#1F4FB4;--red:#D8262F;--green:#17784A;--yellow:#F3C21B;--ink:#141414;--ink2:#3A3A3A;--sub:#77736B;--line:#E7E3D9;--bg:#F6F4EE;--wall:#EDEAE2;
+--disp:"Black Han Sans",sans-serif;--hand:"Nanum Pen Script",cursive;--mono:"Nanum Gothic Coding",monospace;--text:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;--sh:0 6px 20px rgba(20,20,20,.07)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 var(--text);color:var(--ink);background:#151515;display:flex;justify-content:center;gap:48px;padding:24px;letter-spacing:-.01em;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.note{color:#ddd;max-width:330px;font-size:13.5px;line-height:1.7;align-self:center}
+.note h1{font:28px/1.2 var(--disp);color:#fff;margin-bottom:12px}.note b{color:var(--yellow)}.note li{margin:0 0 6px 18px}
+.phone{width:392px;height:850px;background:var(--bg);border-radius:44px;border:10px solid #0B0B0B;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5);position:relative}
+.bar{padding:14px 18px 12px;display:flex;align-items:center;gap:10px;flex:none}
+.bar .logo{font:27px/1 var(--disp);color:var(--blue);letter-spacing:.01em;white-space:nowrap}.bar .sub{font:10.5px/1.3 var(--mono);color:var(--sub);white-space:nowrap}
+.bar .who{margin-left:auto;font-size:12px;font-weight:700;background:var(--blue);color:#fff;border-radius:999px;padding:5px 11px 5px 5px;display:flex;gap:6px;align-items:center}
+.bar .who i{width:20px;height:20px;border-radius:50%;background:var(--yellow);color:var(--ink);font:11px/20px var(--disp);text-align:center;font-style:normal}
+.view{flex:1;overflow-y:auto;padding:4px 16px 24px}.view::-webkit-scrollbar{width:0}
+.back{font-size:13px;color:var(--sub);padding:4px 0}
+.title{font:24px/1.2 var(--disp);margin:2px 0 12px}
+.box{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px}
+.h{font-weight:800;font-size:14.5px;margin-bottom:8px}.h small{font:11.5px var(--mono);color:var(--sub);font-weight:400;margin-left:4px}
+.muted{font-size:12.5px;color:var(--sub);margin:4px 2px 10px}
+/* 내 정보 = 간판 */
+.prof{background:var(--blue);color:#fff;border-radius:18px;padding:22px 16px 16px;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.prof:before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--red) 0 22px,#fff 22px 44px)}
+.who2{display:flex;align-items:center;gap:12px}
+.av{width:52px;height:52px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font:24px var(--disp);color:var(--ink);flex:none}
+.av.big{width:110px;height:110px;font-size:46px;margin:0 auto}
+.who2 b{font:22px/1.2 var(--disp);display:block}.who2 small{font-size:12px;opacity:.8}
+.who2 button{margin-left:auto;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);margin-top:14px;background:rgba(255,255,255,.12);border-radius:12px}
+.stats div{text-align:center;padding:9px 0}.stats b{font:22px/1.1 var(--disp);display:block}.stats small{font-size:11.5px;opacity:.85}
+/* 노포 취향 = 손글씨 차림표 */
+.taste{display:block;width:100%;text-align:left;background:#FFFEFA;border:0;box-shadow:var(--sh);border-radius:18px;padding:14px 16px;margin:14px 0 0}
+.taste.solo{margin:0 0 12px}
+/* 내 정보 + 노포 취향 한 장 */
+.prof .inner{background:#FFFEFA;border-radius:14px;margin-top:12px;padding:12px 14px;color:var(--ink)}
+.prof .inner .lab,.taste .tlab{display:inline-block;font:12px/1 var(--disp);color:#fff;background:var(--ink);padding:6px 9px 4px;border-radius:4px;transform:rotate(-2deg)}
+.prof .inner .me,.taste .me{font:20px/1.35 "Do Hyeon",var(--text);color:var(--ink);display:block;margin:10px 0 8px;letter-spacing:0}
+.me em{font-style:normal;color:var(--ink);background:linear-gradient(transparent 58%,#FFE27A 58%,#FFE27A 92%,transparent 92%);padding:0 2px}.me .pa{color:var(--ink2);font-size:17px}
+.prof .inner .more{width:100%;text-align:center;font-size:12.5px;font-weight:700;color:var(--blue);padding:8px 0 0;border-top:1px solid var(--line)}
+.prof .inner .bars{margin:4px 0 10px}
+.prof .inner .full{display:block;text-align:right;font-size:12px;color:var(--sub);margin:-4px 0 8px}
+.taste .lab{font:11px var(--mono);color:var(--sub);display:flex;justify-content:space-between}
+
+.bars div{display:grid;grid-template-columns:104px 1fr 26px;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+.bars i{display:block;height:9px;border-radius:9px;background:var(--wall);overflow:hidden}.bars i:after{content:"";display:block;height:100%;width:var(--w);background:var(--blue);border-radius:9px}
+.bars em{font:12px var(--mono);color:var(--sub);font-style:normal;text-align:right}
+/* 카테고리 */
+.cats{background:#fff;border-radius:18px;box-shadow:var(--sh);margin-top:14px;overflow:hidden}
+.cats button{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-top:1px solid var(--line);text-align:left}
+.cats button:first-child{border-top:0}.cats button:hover{background:var(--bg)}
+.cats i{font-style:normal;font-size:18px;width:24px;text-align:center}
+.cats span{flex:1;font-weight:700}.cats span small{display:block;font-weight:400;font-size:11.5px;color:var(--sub)}
+.cats em{font:13px var(--mono);font-style:normal;color:var(--sub)}.cats b{color:var(--sub);font-size:18px}
+/* 노포 줄 */
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.th{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;align-content:center;font:14px/1 var(--disp);color:#fff;flex:none;background:var(--blue)}
+.th small{font:10px var(--text);margin-top:3px}.th.희귀{background:var(--green)}.th.전설{background:var(--red)}
+.bd{flex:1;min-width:0}.bd b{font:18px/1.2 "Do Hyeon",var(--text);display:block}.bd small{font-size:11.5px;color:var(--sub)}
+.tg{display:inline-block;font-size:10.5px;background:var(--bg);border-radius:999px;padding:1px 7px;margin:3px 3px 0 0;color:var(--ink2)}
+.side{display:grid;gap:5px;justify-items:end}
+.heart{color:var(--red);font-size:17px;white-space:nowrap}.heart i{font:12px var(--mono);font-style:normal;color:var(--sub)}
+.visit{font-size:11px;border-radius:999px;padding:3px 8px;box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}.visit.on{background:var(--green);color:#fff;box-shadow:none}
+.filter{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}.filter button{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;background:#fff}
+.filter .on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.grades div{background:#fff;border-radius:14px;padding:10px;text-align:center;box-shadow:var(--sh)}
+.grades b{font:24px/1 var(--disp);display:block}.grades small{font-size:11.5px;color:var(--sub)}
+.gu div{display:grid;grid-template-columns:48px 1fr 54px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}
+.gu i{height:8px;border-radius:8px;background:var(--wall);overflow:hidden;display:block}.gu i:after{content:"";display:block;height:100%;width:var(--w);background:var(--blue)}
+.gu em{font:11.5px var(--mono);color:var(--sub);font-style:normal;text-align:right}
+/* 추천 기록 = 영수증 */
+.rcpt{background:#FFFEFA;font-family:var(--mono);font-size:12.5px;border-radius:14px 14px 0 0;position:relative;padding:14px 16px 16px;margin-bottom:24px;box-shadow:var(--sh)}
+.rcpt:after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:radial-gradient(circle at 7px 0,transparent 6px,#FFFEFA 6.5px) 0 0/14px 10px repeat-x}
+.rcpt .d{color:var(--sub);font-size:11px;display:flex;justify-content:space-between}
+.rcpt .q{font-family:var(--text);font-weight:700;font-size:14px;margin:4px 0 8px}
+.rcpt ol{list-style:none;border-top:1px dashed #CFC8B6;padding-top:7px}.rcpt li{display:flex;justify-content:space-between;padding:2px 0}.rcpt li b{font-family:var(--text)}
+.rcpt .fit{font-size:11px;color:var(--green)}.rcpt .fit.part{color:#B7791F}
+/* 칩·순서·버튼 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;background:#fff}
+.chips .on{background:var(--ink);color:#fff;border-color:var(--ink)}.chips .on.g{background:var(--green);border-color:var(--green)}
+.prio{list-style:none}.prio li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line);font-weight:700}.prio li:first-child{border-top:0}
+.prio li>b{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:13px var(--disp)}
+.prio span{margin-left:auto;display:flex;gap:4px}.prio span button{width:30px;height:28px;border-radius:8px;background:var(--bg);font-size:11px}.prio span button:disabled{opacity:.3}
+.btn{display:block;width:100%;background:var(--blue);color:#fff;border-radius:14px;padding:13px;font-weight:800;margin:6px 0 10px}
+.btn.line{background:#fff;color:var(--ink2);box-shadow:inset 0 0 0 1.5px var(--line)}.btn.small{display:inline-block;width:auto;padding:8px 14px;font-size:13px;margin:0}.btn.danger{background:var(--red)}
+.row2{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.in{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;width:100%;margin-bottom:8px}
+.menu a,.menu>button{display:flex;justify-content:space-between;width:100%;padding:13px 2px;border-top:1px solid var(--line);text-decoration:none;color:inherit;text-align:left}
+.menu>:first-child{border-top:0}.menu .danger{color:var(--red)}.menu small{color:var(--sub)}
+.warn{background:#FFF1F1;border-radius:12px;padding:12px;margin-top:6px;font-size:13px;color:var(--red)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;padding:6px 6px 12px;border-top:1px solid var(--line)}
+nav span{text-align:center;font-size:11px;color:var(--sub)}nav span i{display:block;font-style:normal;font-size:19px}
+.rcpt li{align-items:center;gap:6px}.rcpt li .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.rv{font-family:var(--text);font-size:11.5px;color:var(--ink2);background:var(--bg);border-radius:10px;padding:6px 9px;margin:2px 0 6px}
+.rv .st{color:#E0A100;letter-spacing:1px}.rv .ai{display:block;color:var(--blue);margin-top:3px}
+.wr{font-family:var(--text);font-size:11px;font-weight:700;color:var(--blue);border-radius:999px;padding:2px 8px;box-shadow:inset 0 0 0 1px #CFD9F2;white-space:nowrap}
+.guide{background:#EEF3FF;border-radius:14px;padding:11px 13px;font-size:12.5px;color:#22407F;margin-bottom:14px;line-height:1.55}
+.guide b{color:var(--blue)}
+.learn li{list-style:none;font-size:13px;padding:7px 0;border-top:1px solid var(--line);display:flex;gap:8px}.learn li:first-child{border-top:0}
+.learn li i{font-style:normal}.learn small{color:var(--sub);display:block;font-size:11px}
+.sheet{position:absolute;inset:0;background:rgba(10,10,10,.4);display:none;align-items:flex-end;z-index:50}.sheet.on{display:flex}
+.sheet .bx{background:#fff;width:100%;border-radius:26px 26px 0 0;padding:20px 18px 22px;max-height:88%;overflow-y:auto}
+.sheet h3{font:22px/1.2 var(--disp)}.sheet .sub2{font-size:12px;color:var(--sub);margin:2px 0 12px}
+.stars{display:flex;gap:6px;justify-content:center;margin:6px 0 4px}.stars button{font-size:34px;color:#DDD6C4;line-height:1}.stars button.on{color:#F3B400}
+.stars+p{text-align:center;font-size:12px;color:var(--sub);margin-bottom:12px}
+.sheet .chips{margin-bottom:6px}.sheet .chips .on.bad{background:var(--red);border-color:var(--red)}.sheet .chips .on.good{background:var(--green);border-color:var(--green)}
+.sheet .lbl{font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 6px}
+.sheet textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;resize:none}
+.sheet .cnt{text-align:right;font:11px var(--mono);color:var(--sub)}
+.hint1{font-size:12.5px;color:var(--sub);margin:0 2px 12px}
+.mini{margin-left:auto;display:flex;align-items:center;gap:1px;cursor:pointer;font-family:var(--text)}
+.mini i{font-style:normal;color:#DDD6C4;font-size:17px;line-height:1;padding:0 1px}.mini i:hover,.mini i:hover~i{color:#DDD6C4}
+.mini:hover i{color:#F3B400}.mini i:hover~i{color:#DDD6C4!important}
+.mini .done{font-style:normal;color:#E0A100;font-weight:800;font-size:13px}.mini small{font-size:11px;color:var(--sub);margin-left:5px}
+.rvt{text-align:center;font-size:15px;color:var(--sub);margin-top:4px}.rvt b{display:block;font:24px/1.3 var(--disp);color:var(--ink)}
+.stars button{font-size:40px}
+.rvq{text-align:center;font-weight:800;margin:8px 0 10px}
+.chips.c{justify-content:center;margin-bottom:12px}
+.in.one{margin:2px 0 6px}
+.rvn{text-align:center;font-size:11.5px;color:var(--sub);margin:4px 0 10px}
+body.embed{background:var(--bg);padding:0;display:block}
+.embed .phone{width:100%;height:100vh;border:0;border-radius:0;box-shadow:none}
+.embed .bar,.embed nav,.embed .note{display:none}
+.toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style></head>
+<body>
+<div class="phone">
+  <div class="bar"><span class="logo">오늘의 노포</span><span class="sub">대전 30년 넘은<br>노포만 추천</span><span class="who"><i id="whoA">채</i><span id="whoN">채연</span></span></div>
+  <div class="view" id="view"></div>
+  <nav><span><i>🏠</i>오늘</span><span><i>💬</i>물어봐유</span><span><i>📍</i>골목지도</span><span><i>🧭</i>마실</span><span><i>📖</i>단골</span></nav>
+  <div class="sheet" id="sheet" onclick="if(event.target===this)closeRv()"><div class="bx" id="sheetBx"></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<div class="note">
+  <h1>마이페이지 목업</h1>
+  로그인 없이 눌러 볼 수 있는 목업이에요. 반영한 것:
+  <ol>
+    <li><b>기본 화면</b>: 내 정보 + 노포 취향만</li>
+    <li><b>노포 취향</b>을 누르면 자세히 (태그 점수·동네·우선순위)</li>
+    <li>아래 <b>카테고리</b>를 누르면 내용이 열림: 저장한 노포 · 추천받은 기록 · 취향 설정 · 계정</li>
+    <li><b>하트 옆 찜 수</b> (♥ 12)</li>
+    <li><b>취향 설정</b>: 좋아하는 태그 + 조건이 다 안 맞을 때 볼 순서(거리·가격·찜 수)</li>
+    <li><b>추천받은 기록</b>: 취향을 다 맞췄는지, 일부만 맞춰서 순서대로 골랐는지 표시</li>
+    <li>닉네임·프로필 사진은 카드의 <b>편집</b>에서</li>
+    <li><b>후기</b>: 카카오택시처럼 별점 → 좋았던/아쉬웠던 점 한 번 탭 → 한마디(선택). 다음 추천에 반영</li>
+  </ol>
+  <br>숫자는 예시, 노포 이름·업력·태그는 실제 DB 값이에요.
+</div>
+
+<script>
+// ---------- 예시 데이터 (노포는 실제 DB 값) ----------
+const NOPO = {
+  1:{name:'신도칼국수',gu:'동구',dong:'정동',cat:'면',year:1973,tags:['대전명물','대전역근처','가성비'],likes:12},
+  2:{name:'진로집',gu:'중구',dong:'대흥동',cat:'밥·국',year:1969,tags:['두루치기','늦게까지','대전명물'],likes:9},
+  3:{name:'광천식당',gu:'중구',dong:'선화동',cat:'밥·국',year:1982,tags:['매콤한','반주하기좋은','두루치기'],likes:7},
+  4:{name:'오씨칼국수',gu:'동구',dong:'삼성동',cat:'면',year:1992,tags:['대전명물','맑은국물','반주하기좋은'],likes:15},
+  5:{name:'한밭식당',gu:'동구',dong:'중동',cat:'밥·국',year:1971,tags:['대전역근처','뜨끈한국물','맑은국물'],likes:4},
+};
+const S = {
+  nick:'채연', photo:null, view:'home', filter:'전체',
+  saved:new Set([1,2,3,4]),
+  open:false, pref:{tags:['얼큰한국물','반주하기좋은'], prio:['distance','price','likes'], areas:['대전역근처']},
+  history:[
+    {when:'2026.12.13 토 18:42', q:'비 오는 날 대전역에서 얼큰한 거', ids:[1,5,3], fit:'취향 2개 모두 맞음'},
+    {when:'2026.12.06 토 12:10', q:'부모님이랑 점심, 주차 되는 곳', ids:[4,2,1], fit:'취향 일부만 맞음 → 가까운 곳 순'},
+  ],
+  askDel:false,
+  // 후기: 'h기록번호-노포id' → {stars, chips, text}
+  reviews:{ '0-5':{stars:2, chips:['위생 아쉬움'], text:''}, '0-1':{stars:4, chips:['맛있어유'], text:''} },
+  rv:null,
+};
+const TAGS = ['뜨끈한국물','얼큰한국물','맑은국물','매콤한','해장','반주하기좋은','든든한한상','가성비','늦게까지','술한잔','보양식','시장통','작은가게','넓은가게','대전명물','백년가게','칼국수','두루치기','국밥','냉면'];
+const AREAS = ['대전역근처','성심당근처','야구장근처','복합터미널근처','용문역근처','유성온천근처','충남대근처','신탄진역근처'];
+const GOOD = ['맛있어유','친절해유','양 많아유','가성비 좋아유','깨끗해유','분위기 좋아유'];
+const BAD = ['맛 별로','위생 아쉬움','불친절','양 적어유','비싸유','대기 길어유'];
+// 후기에서 AI가 배우는 것 (실제로는 AI가 글도 읽고 이런 신호를 뽑는다)
+const LEARN = {
+  '맛 별로':n=>`#${n.tags[0]} 같은 비슷한 집은 덜 추천`,
+  '위생 아쉬움':()=>'위생 정보(모범음식점·안심식당) 있는 곳을 먼저',
+  '불친절':()=>'후기에 친절하다는 말이 많은 곳을 먼저',
+  '양 적어유':()=>'#든든한한상 노포를 먼저',
+  '비싸유':()=>'착한가격업소·#가성비 노포를 먼저',
+  '대기 길어유':()=>'덜 붐비는 시간대·덜 알려진 곳을 먼저',
+  '맛있어유':n=>`#${n.tags[0]} 비슷한 노포를 더 추천`,
+  '가성비 좋아유':()=>'#가성비 노포를 더 추천',
+  '깨끗해유':()=>'위생 좋은 곳 선호로 기억',
+  '친절해유':()=>'친절한 집 선호로 기억',
+  '양 많아유':()=>'#든든한한상 선호로 기억',
+  '분위기 좋아유':n=>`#${n.tags[1]||n.tags[0]} 분위기 선호로 기억`,
+};
+// 글에서 AI가 읽어 내는 말 (목업에서는 낱말로 흉내)
+const READ = [[/맛없|별로|싱거|짜/, '맛 별로'],[/끈적|더럽|지저분|위생|벌레/, '위생 아쉬움'],[/불친절|퉁명|무뚝뚝/, '불친절'],[/비싸|비쌈/, '비싸유'],[/양이 적|양 적/, '양 적어유'],[/줄|웨이팅|대기/, '대기 길어유'],[/맛있|존맛|최고/, '맛있어유'],[/친절/, '친절해유']];
+function signals(r){ const fromText = READ.filter(([re])=>re.test(r.text||'')).map(([,c])=>c); return [...new Set([...r.chips, ...fromText])].filter(c=>!(c==='친절해유'&&/불친절/.test(r.text))); }
+function learned(){
+  const out=[];
+  Object.entries(S.reviews).forEach(([k,r])=>{
+    const n=NOPO[+k.split('-')[1]];
+    if(r.stars<=2) out.push(['🚫',`${n.name}은(는) 다시 추천하지 않기`,`별점 ${r.stars}점`]);
+    signals(r).forEach(c=>LEARN[c]&&out.push([BAD.includes(c)?'⚠️':'💚',LEARN[c](n),`${n.name} 후기 · "${c}"`]));
+  });
+  return out;
+}
+const stars = n => '★'.repeat(n)+'☆'.repeat(5-n);
+const PRIO = {distance:'가까운 곳', price:'싼 곳', likes:'찜 많은 곳'};
+const CATS = [
+  ['saved','♥','저장한 노포',()=>S.saved.size],
+  ['history','🧾','추천받은 기록',()=>S.history.length],
+  ['pref','🎚','취향 설정',null,'좋아하는 것 · 먼저 볼 순서'],
+  ['account','⚙','계정',null,'로그아웃 · 탈퇴'],
+];
+const TITLE = {taste:'나의 노포 취향', profile:'프로필 편집', ...Object.fromEntries(CATS.map(c=>[c[0],c[2]]))};
+const tier = y => { const a = 2026 - y; return a>=50?'전설':a>=40?'희귀':'일반'; };
+
+// 취향 점수: 찜 2점, 추천받은 노포 1점, 취향 설정 태그 3점
+function taste(){
+  const sc = {};
+  const add = (t,w)=>{ sc[t]=(sc[t]||0)+w; };
+  S.saved.forEach(i=>NOPO[i].tags.forEach(t=>add(t,2)));
+  S.history.forEach(h=>h.ids.forEach(i=>NOPO[i].tags.forEach(t=>add(t,1))));
+  S.pref.tags.forEach(t=>add(t,3));
+  const all = Object.entries(sc).sort((a,b)=>b[1]-a[1]);
+  const food = all.filter(([t])=>!t.endsWith('근처'));
+  const areas = all.filter(([t])=>t.endsWith('근처'));
+  return {food, areas, label: food.length ? food.slice(0,2).map(([t])=>'#'+t).join(' · ')+' 파' : '아직 취향을 모르겠어유'};
+}
+const labelHtml = t => t.food.length ? t.food.slice(0,2).map(([x])=>`<em>#${x}</em>`).join(' · ') + ' <span class="pa">파</span>' : '<span class="pa">아직 취향을 모르겠어유</span>';
+const bars = (list,n)=>{ const m=Math.max(1,...list.map(x=>x[1])); return `<div class="bars">${list.slice(0,n).map(([t,s])=>`<div>#${t}<i style="--w:${Math.round(s/m*100)}%"></i><em>${s}</em></div>`).join('')}</div>`; };
+const av = big => S.photo ? `<img class="av${big?' big':''}" src="${S.photo}" style="object-fit:cover">` : `<span class="av${big?' big':''}">${S.nick[0]||'노'}</span>`;
+
+function nopoRow(i){
+  const n=NOPO[i], t=tier(n.year), on=S.saved.has(i);
+  return `<div class="row"><div class="th ${t}">${n.year}<small>${t}</small></div>
+    <div class="bd"><b>${n.name}</b><small>${n.gu} ${n.dong} · ${n.cat} · ${2026-n.year}년째</small><div>${n.tags.map(x=>`<span class="tg">#${x}</span>`).join('')}</div></div>
+    <div class="side"><button class="heart" onclick="fav(${i})">${on?'♥':'♡'} <i>${n.likes}</i></button>
+</div></div>`;
+}
+
+const V = {
+  home(){
+    const t = taste();
+    return `<div class="prof"><div class="who2">${av()}<div><b>${S.nick}</b><small>노포 탐방 23일째 · 카카오 로그인</small></div><button onclick="go('profile')">편집</button></div>
+      <div class="stats"><div><b>${S.saved.size}</b><small>저장한 노포</small></div><div><b>${S.history.length}</b><small>추천받은 기록</small></div></div>
+      <div class="inner"><span class="lab">나의 노포 취향</span><span class="me">${labelHtml(t)}</span>
+        ${S.open ? bars(t.food,6) + `<a class="full" href="#" onclick="go('taste');return false">점수·동네·우선순위까지 보기 ›</a>` : ''}
+        <button class="more" onclick="S.open=!S.open;draw()">${S.open ? '접기 ▴' : '자세히 보기 ▾'}</button></div></div>
+      <div class="cats">${CATS.map(([k,i,l,c,sub])=>`<button onclick="go('${k}')"><i>${i}</i><span>${l}${sub?`<small>${sub}</small>`:''}</span>${c?`<em>${c()}</em>`:''}<b>›</b></button>`).join('')}</div>`;
+  },
+  taste(){
+    const t = taste();
+    return `<div class="taste solo"><p class="muted" style="margin:0 0 8px">찜 ${S.saved.size} · 추천 기록 ${S.history.length} · 고른 태그 ${S.pref.tags.length}로 계산</p>
+      <span class="tlab">나의 노포 취향</span><span class="me">${labelHtml(t)}</span>${bars(t.food,12)}</div>
+      <div class="box"><p class="h">자주 보는 동네</p><div class="chips">${[...new Set([...S.pref.areas,...t.areas.map(a=>a[0])])].map(a=>`<button class="on g">${a.replace('근처','')}</button>`).join('')}</div></div>
+      <div class="box"><p class="h">추천할 때 먼저 보는 순서</p><p class="muted">${S.pref.prio.map((p,i)=>`${i+1}. ${PRIO[p]}`).join('  ›  ')}<br>추천 3곳이 취향을 다 맞추지 못하면, 이 순서대로 일부만 맞는 곳을 골라유.</p></div>
+      ${learned().length?`<div class="box"><p class="h">후기로 배운 것 <small>AI</small></p><ul class="learn">${learned().map(([i,t,f])=>`<li><i>${i}</i><span>${t}<small>${f}</small></span></li>`).join('')}</ul></div>`:''}
+      <p class="muted">점수: 찜 2점, 추천받은 노포 1점, 취향 설정에서 고른 태그 3점. 후기는 별점·고른 말·글을 AI가 읽어 다음 추천의 순서에 반영해유.</p>
+      <button class="btn" onclick="go('pref')">취향 설정 바꾸기</button>`;
+  },
+  saved(){
+    const ids=[...S.saved].filter(i=>S.filter==='전체'||NOPO[i].gu===S.filter);
+    return `<div class="filter">${['전체','동구','중구'].map(f=>`<button class="${S.filter===f?'on':''}" onclick="S.filter='${f}';draw()">${f}</button>`).join('')}</div>
+      ${ids.length?`<div class="box">${ids.map(nopoRow).join('')}</div>`:'<p class="muted">해당하는 노포가 없어유.</p>'}
+      <p class="muted">♥ 옆 숫자 = 이 노포를 찜한 사람 수. 추천 카드에도 똑같이 보여유.</p>`;
+  },
+  history(){
+    if(!S.history.length) return '<p class="muted">아직 추천받은 기록이 없어유.</p>';
+    return `<p class="hint1">⭐ 별점을 남기면 다음 추천이 더 잘 맞아유</p>`
+      + S.history.map((h,k)=>`<div class="rcpt"><div class="d"><span>No.${String(S.history.length-k).padStart(4,'0')}</span><span>${h.when}</span></div>
+      <p class="q">"${h.q}"</p><ol>${h.ids.map((i,j)=>{ const r=S.reviews[k+'-'+i];
+        return `<li><b>${j+1}. ${NOPO[i].name}</b><span class="mini" onclick="openRv(${k},${i})">${r
+          ? `<em class="done">★ ${r.stars}</em>${r.chips[0]?`<small>${r.chips[0]}</small>`:''}`
+          : [1,2,3,4,5].map(x=>`<i onclick="event.stopPropagation();openRv(${k},${i},${x})">★</i>`).join('')}</span></li>`;
+      }).join('')}</ol>
+      <p class="fit${h.fit.includes('일부')?' part':''}">${h.fit}</p></div>`).join('')
+      + `<button class="btn line" onclick="S.history=[];draw();toast('기록을 모두 지웠어유')">기록 모두 지우기</button>`;
+  },
+  pref(){
+    return `<div class="box"><p class="h">좋아하는 것 <small>${S.pref.tags.length}/10</small></p><div class="chips">${TAGS.map(t=>`<button class="${S.pref.tags.includes(t)?'on':''}" onclick="pick('tags','${t}',10)">#${t}</button>`).join('')}</div></div>
+      <div class="box"><p class="h">자주 가는 동네 <small>${S.pref.areas.length}/5</small></p><p class="muted">고른 동네 근처 노포를 먼저 추천해유.</p><div class="chips">${AREAS.map(t=>`<button class="${S.pref.areas.includes(t)?'on g':''}" onclick="pick('areas','${t}',5)">${t.replace('근처','')}</button>`).join('')}</div></div>
+      <div class="box"><p class="h">조건이 다 안 맞을 때 먼저 볼 것</p><p class="muted">추천 3곳이 취향을 다 맞추지 못하면, AI가 이 순서대로 일부만 맞는 곳을 골라유.</p>
+      <ol class="prio">${S.pref.prio.map((p,i)=>`<li><b>${i+1}</b>${PRIO[p]}<span><button ${i===0?'disabled':''} onclick="move(${i},-1)">▲</button><button ${i===2?'disabled':''} onclick="move(${i},1)">▼</button></span></li>`).join('')}</ol></div>
+      <button class="btn" onclick="toast('취향을 저장했어유');go('taste')">취향 저장</button>`;
+  },
+  profile(){
+    return `<div class="box" style="text-align:center">${av(true)}<div class="row2"><button class="btn small" onclick="document.getElementById('f').click()">사진 바꾸기</button>${S.photo?'<button class="btn small line" onclick="S.photo=null;draw();toast(\'사진을 지웠어유\')">사진 지우기</button>':''}</div>
+      <input id="f" type="file" accept="image/*" hidden onchange="photo(this)"><p class="muted">사진은 작게 줄여서 저장해유. 탈퇴하면 바로 지워져유.</p></div>
+      <div class="box"><p class="h">닉네임 <small>최대 20자</small></p><input class="in" id="nk" maxlength="20" value="${S.nick}"><button class="btn" onclick="nick()">닉네임 저장</button></div>`;
+  },
+  account(){
+    return `<div class="box menu"><a href="#" onclick="toast('준비 중이에유');return false">알림 설정<small>›</small></a><a href="#" onclick="toast('준비 중이에유');return false">개인정보처리방침<small>›</small></a>
+      <button onclick="toast('로그아웃했어유 (목업)')">로그아웃<small>›</small></button>
+      ${S.askDel?`<div class="warn">탈퇴하면 닉네임·사진·취향·추천 기록·찜·도감이 모두 지워지고 되돌릴 수 없어유.<div class="row2"><button class="btn small danger" onclick="toast('탈퇴 (목업)')">탈퇴하기</button><button class="btn small line" onclick="S.askDel=false;draw()">취소</button></div></div>`
+        :`<button class="danger" onclick="S.askDel=true;draw()">회원 탈퇴 · 내 데이터 삭제<small>›</small></button>`}</div>`;
+  },
+};
+
+function draw(){
+  const v=document.getElementById('view');
+  v.innerHTML = S.view==='home' ? V.home() : `<button class="back" onclick="go('home')">‹ 마이페이지</button><h2 class="title">${TITLE[S.view]}</h2>${V[S.view]()}`;
+  document.getElementById('whoN').textContent=S.nick;
+  document.getElementById('whoA').textContent=S.nick[0]||'노';
+}
+function go(v){ S.view=v; S.askDel=false; draw(); document.getElementById('view').scrollTop=0; }
+function fav(i){ const on=!S.saved.has(i); on?S.saved.add(i):S.saved.delete(i); NOPO[i].likes+=on?1:-1; draw(); toast(on?'저장했어유':'저장을 뺐어유'); }
+function pick(k,t,max){ const l=S.pref[k]; if(l.includes(t)) S.pref[k]=l.filter(x=>x!==t); else if(l.length>=max) return toast(max+'개까지 고를 수 있어유'); else l.push(t); draw(); }
+function move(i,d){ const p=S.pref.prio; [p[i],p[i+d]]=[p[i+d],p[i]]; draw(); }
+function nick(){ const v=document.getElementById('nk').value.trim(); if(!v) return toast('닉네임을 적어 주세요'); S.nick=v; draw(); toast('닉네임을 바꿨어유'); }
+function photo(el){ const f=el.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{S.photo=r.result;draw();toast('프로필 사진을 바꿨어유');}; r.readAsDataURL(f); }
+function openRv(k,i,preset){ const r=S.reviews[k+'-'+i]; S.rv={k,i,stars:preset||(r?r.stars:0),chips:r?[...r.chips]:[],text:r?r.text:''}; drawRv(); document.getElementById('sheet').classList.add('on'); }
+function closeRv(){ document.getElementById('sheet').classList.remove('on'); S.rv=null; }
+function drawRv(){
+  const r=S.rv, n=NOPO[r.i], good=r.stars>=4, list=good?GOOD:BAD;
+  document.getElementById('sheetBx').innerHTML=`<p class="rvt">${n.name}<br><b>어떠셨어유?</b></p>
+    <div class="stars">${[1,2,3,4,5].map(x=>`<button class="${x<=r.stars?'on':''}" onclick="setStar(${x})">★</button>`).join('')}</div>
+    ${r.stars?`<p class="rvq">${good?'어떤 점이 좋았어유?':'어떤 점이 아쉬웠어유?'}</p>
+    <div class="chips c">${list.map(c=>`<button class="${r.chips.includes(c)?'on '+(good?'good':'bad'):''}" onclick="rvChip('${c}')">${c}</button>`).join('')}</div>
+    <input id="rvText" class="in one" maxlength="100" placeholder="한마디 남기기 (선택)" value="${r.text}" oninput="S.rv.text=this.value">
+    <p class="rvn">남겨 주신 후기는 다음 추천에 반영돼유</p>
+    <button class="btn" onclick="saveRv()">완료</button>`:'<p class="rvn">별을 눌러 주세요</p>'}`;
+}
+function setStar(x){ const was=S.rv.stars>=4; S.rv.stars=x; if(was!==(x>=4)) S.rv.chips=[]; drawRv(); }
+function rvChip(c){ const t=document.getElementById('rvText'); if(t) S.rv.text=t.value; const l=S.rv.chips; S.rv.chips=l.includes(c)?l.filter(x=>x!==c):[...l,c]; drawRv(); }
+function saveRv(){ const r=S.rv; S.reviews[r.k+'-'+r.i]={stars:r.stars,chips:r.chips,text:r.text.trim()}; closeRv(); draw(); toast('고마워유! 다음 추천에 반영할게유'); }
+let tt; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),1800); }
+if(new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
+draw();
+</script>
+</body></html>

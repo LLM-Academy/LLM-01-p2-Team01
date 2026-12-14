@@ -136,13 +136,42 @@
 - `GET /api/auth/{provider}/login` → 제공사 로그인 화면으로 이동
 - `GET /api/auth/{provider}/callback` → 로그인 처리 후 `/` 로 이동
 - `GET /api/me` → `{ "id": 1, "nickname": "지호", "provider": "kakao" }` / 비로그인 `401`
-- `POST /api/auth/logout`
+- `POST /api/auth/logout` (구현됨, 마이페이지)
 
 ## 찜·도감 (로그인 필요, 비로그인 `401`)
-- `GET /api/favorites` → `[노포 객체]`
-- `POST /api/favorites/{nopo_id}` / `DELETE /api/favorites/{nopo_id}`
-- `GET /api/cards` → `[{ "nopo": {노포 객체}, "acquired_at": "2026-12-10T12:00:00Z" }]`
-- `POST /api/cards/{nopo_id}` → 카드 획득
+- `GET /api/favorites` → `[마이 노포]` (찜한 순, 최신 먼저)
+- `POST /api/favorites/{nopo_id}` / `DELETE /api/favorites/{nopo_id}` → `{ "nopo_id": 20, "on": true, "likes": 3 }`
+- `GET /api/cards` → `[마이 노포]` (다녀온 곳 = 도감 카드, 최신 먼저)
+- `POST /api/cards/{nopo_id}` → 카드 획득 / `DELETE /api/cards/{nopo_id}` → 취소 (응답은 찜과 같음)
+- `GET /api/likes?ids=20&ids=1` → `{ "20": { "likes": 3, "saved": true } }` 하트 옆 숫자(찜한 사람 수). 로그인 없이도 됨, `saved`는 로그인했을 때만 true
+- 마이 노포: `{ "id", "name", "category", "district", "dong", "license_year", "years", "tags": [...], "likes", "saved", "visited" }`
+  (12/14 김채연: 마이페이지 목록용으로 노포 객체보다 가볍게 바꿈. 상세는 `GET /api/nopo/{id}`)
+
+## 마이페이지 (12/14 김채연, 로그인 필요, 비로그인 `401`)
+DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/005_mypage.sql`). 탈퇴하면 CASCADE로 모두 지워진다.
+- `GET /api/me` → 내 정보 + 노포 취향
+  ```json
+  { "id": 1, "nickname": "채연", "provider": "kakao", "joined": "2026-12-14", "days": 1,
+    "avatar_url": "/api/me/avatar?v=1797229901",
+    "counts": { "favorites": 3, "visited": 1, "history": 1 },
+    "pref": { "tags": ["얼큰한국물"], "priority": ["likes", "distance", "price"], "areas": ["대전역근처"] },
+    "taste": { "label": "#얼큰한국물 · #반주하기좋은 파", "tags": [{ "tag": "얼큰한국물", "score": 14 }],
+               "areas": [{ "tag": "성심당근처", "score": 4 }],
+               "based_on": { "favorites": 3, "visited": 1, "history": 1, "pref_tags": 1 } } }
+  ```
+  취향 점수: 찜·다녀온 곳의 태그 2점, 추천받은 노포 1점, 취향 설정에서 고른 태그 3점 (영업상태 태그 제외)
+- `PATCH /api/me` `{ "nickname": "1~20자" }` → 내 정보
+- `DELETE /api/me` → 탈퇴 (계정·사진·취향·기록·찜·도감 삭제, 쿠키 지움)
+- `PUT /api/me/avatar` (multipart `file`, JPG·PNG·WEBP, 300KB까지. 화면에서 256px JPEG로 줄여 올림) → 내 정보
+- `GET /api/me/avatar` → 사진 / `DELETE /api/me/avatar` → 내 정보
+- `GET /api/me/pref/options` → `{ "tags": [{ "tag", "count" }], "areas": [{ "tag": "성심당근처", "count": 37 }] }`
+- `PUT /api/me/pref` `{ "tags": [최대 10], "priority": ["distance","price","likes" 순서], "areas": [최대 5] }`
+  `priority` = 추천 3곳이 취향을 다 못 맞출 때 먼저 볼 순서 (거리·가격·찜 수). 챗봇 반영은 김지호와 정할 것
+- `GET /api/me/history` → `[{ "id", "asked": "손님이 한 말", "created_at", "nopo": [마이 노포] }]` (최근 30개)
+- `POST /api/me/history` `{ "asked": "300자까지", "nopo_ids": [1, 2, 3] }` 화면이 추천 카드를 받으면 남김
+- `DELETE /api/me/history?id=3` (id 없으면 전부)
+- 로그인 쿠키: `nopo_uid` (서명, httponly). 소셜 로그인 콜백도 이 쿠키를 만들면 된다
+- 로컬 테스트 로그인: `GET /api/auth/config` → `{ "dev_login": true }`, `POST /api/me/dev-login` `{ "nickname" }`. **`DEV_LOGIN=1`일 때만** 열림, 배포에는 넣지 않는다
 
 ## 미정
 - 코스, 인기 코스, 날씨 문구, 코스 저장, 도감 사진 API (테스트 뒤)

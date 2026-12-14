@@ -730,3 +730,90 @@ button.tc.lock{cursor:pointer}
 .flip>.tc{display:flex}
 .flip>.tc>.tc-in{flex:1}
 .flip>.tc.back .tc-ph.tall{flex:1;aspect-ratio:auto;min-height:0}
+
+/* ── 마이페이지 (MyPage.jsx) ── */
+.bar .who{display:inline-flex;align-items:center;gap:6px}
+.bar .who img{width:20px;height:20px;border-radius:50%;object-fit:cover;margin-left:-5px}
+.bar .who.on{background:var(--blue);color:#fff}
+.devlogin{margin-top:14px;padding:12px;border-radius:14px;background:var(--bg);display:grid;gap:8px}
+.devlogin p{margin:0!important;font:11.5px var(--mono)!important}
+.devlogin input,.myin{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;width:100%}
+.devlogin button{background:var(--ink);color:#fff;border-radius:12px;padding:11px;font-weight:700}
+.devlogin button:disabled{opacity:.4}
+.my{padding:6px 16px 24px}
+.myprof{background:var(--blue);color:#fff;border-radius:18px;padding:22px 16px 16px;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.myprof:before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,var(--red) 0 22px,#fff 22px 44px)}
+.myprof .who2{display:flex;align-items:center;gap:12px}
+.myprof .who2 b{font:22px/1.2 var(--disp);display:block}.myprof .who2 small{font-size:12px;opacity:.8}
+.myprof .who2 button{margin-left:auto;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
+.myav{width:52px;height:52px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font:24px var(--disp);color:var(--ink);flex:none;object-fit:cover}
+.myav.big{width:110px;height:110px;font-size:46px;margin:0 auto}
+.mystats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;background:rgba(255,255,255,.12);border-radius:12px}
+.mystats div{text-align:center;padding:9px 0}.mystats b{font:22px/1.1 var(--disp);display:block}.mystats small{font-size:11.5px;opacity:.85}
+.mytaste{display:block;width:100%;text-align:left;background:#FFFDF4;border:2px dashed #E2D6B5;border-radius:18px;padding:14px 16px;margin-top:14px}
+.mytaste.solo{margin-top:0}
+.mytaste .lab{font:11px var(--mono);color:var(--sub);display:block}
+.mytaste .me{font:20px/1.35 "Do Hyeon",var(--text);color:var(--ink);display:block;margin:6px 0 8px;word-break:keep-all}
+.mybars div{display:grid;grid-template-columns:112px 1fr 26px;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+.mybars span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mybars i{display:block;height:9px;border-radius:9px;background:var(--wall);overflow:hidden}
+.mybars i:after{content:"";display:block;height:100%;width:var(--w);background:var(--green);border-radius:9px}
+.mybars em{font:12px var(--mono);color:var(--sub);font-style:normal;text-align:right}
+.mycats{background:#fff;border-radius:18px;box-shadow:var(--sh);margin-top:14px;overflow:hidden}
+.mycats button{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border-top:1px solid var(--line);text-align:left}
+.mycats button:first-child{border-top:0}.mycats button:hover{background:var(--bg)}
+.mycats i{font-style:normal;font-size:18px;width:24px;text-align:center}
+.mycats span{flex:1;font-weight:700;font-size:15px}.mycats span small{display:block;font-weight:400;font-size:11.5px;color:var(--sub)}
+.mycats em{font:13px var(--mono);font-style:normal;color:var(--sub)}.mycats b{color:var(--sub);font-size:18px}
+.myback{font-size:13px;color:var(--sub);padding:6px 0}
+.mytitle{font:24px/1.2 var(--disp);margin:2px 0 12px}
+.mybox{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px}
+.mybox.center{text-align:center}.mybox.list{padding:6px 14px}
+.myh{font-weight:800;font-size:14.5px;margin-bottom:8px}.myh small{font:11.5px var(--mono);color:var(--sub);font-weight:400;margin-left:4px}
+.mynote{font-size:12.5px;color:var(--sub);margin:6px 2px 10px}
+.mychips{display:flex;flex-wrap:wrap;gap:6px}
+.mychips button,.mychips span{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;background:#fff}
+.mychips .on{background:var(--ink);color:#fff;border-color:var(--ink)}.mychips .on.g,.mychips span.on{background:var(--green);border-color:var(--green);color:#fff}
+.myprio{list-style:none}
+.myprio li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line);font-weight:700}
+.myprio li:first-child{border-top:0}
+.myprio li>b{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:13px var(--disp)}
+.myprio span{margin-left:auto;display:flex;gap:4px}.myprio span button{width:30px;height:28px;border-radius:8px;background:var(--bg);font-size:11px}
+.myprio span button:disabled{opacity:.3}
+.mybtn{display:block;width:100%;background:var(--blue);color:#fff;border-radius:14px;padding:13px;font-weight:800;margin:6px 0 10px}
+.mybtn:disabled{opacity:.45}.mybtn.line{background:#fff;color:var(--ink2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.mybtn.small{display:inline-block;width:auto;padding:8px 14px;font-size:13px;margin:0}.mybtn.danger{background:var(--red)}
+.row2{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.myrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.myrow:first-child{border-top:0}
+.myrow .th{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;align-content:center;font:14px/1 var(--disp);color:#fff;flex:none;background:var(--blue)}
+.myrow .th small{font:10px var(--text);opacity:.9;margin-top:3px}
+.t-희귀.th,.mygrades .t-희귀 b{background:var(--green)}.t-전설.th{background:var(--red)}
+.myrow .bd{flex:1;min-width:0}.myrow .bd b{font:18px/1.2 "Do Hyeon",var(--text);display:block}.myrow .bd small{font-size:11.5px;color:var(--sub)}
+.myrow .tg{display:inline-block;font-size:10.5px;background:var(--bg);border-radius:999px;padding:1px 7px;margin:3px 3px 0 0;color:var(--ink2)}
+.myrow .side{display:grid;gap:5px;justify-items:end}
+.myrow .heart{color:var(--red);font-size:17px;white-space:nowrap}.myrow .heart i{font:12px var(--mono);font-style:normal;color:var(--sub)}
+.myrow .visit{font-size:11px;border-radius:999px;padding:3px 8px;box-shadow:inset 0 0 0 1px var(--line);white-space:nowrap}
+.myrow .visit.on{background:var(--green);color:#fff;box-shadow:none}
+.mygrades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.mygrades div{background:#fff;border-radius:14px;padding:10px;text-align:center;box-shadow:var(--sh)}
+.mygrades b{font:24px/1 var(--disp);display:block}.mygrades .t-전설 b{color:var(--red)}.mygrades .t-희귀 b{background:none;color:var(--green)}
+.mygrades small{font-size:11.5px;color:var(--sub)}
+.myrcpt{background:#FFFEFA;font-family:var(--mono);font-size:12.5px;border-radius:14px 14px 0 0;position:relative;padding:14px 16px 16px;margin-bottom:24px;box-shadow:var(--sh)}
+.myrcpt:after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:radial-gradient(circle at 7px 0,transparent 6px,#FFFEFA 6.5px) 0 0/14px 10px repeat-x}
+.myrcpt .d{color:var(--sub);font-size:11px;display:flex;justify-content:space-between}
+.myrcpt .q{font-family:var(--text);font-weight:700;font-size:14px;margin:4px 0 8px}
+.myrcpt ol{list-style:none;border-top:1px dashed #CFC8B6;padding-top:7px}.myrcpt li{display:flex;justify-content:space-between;padding:2px 0}
+.myrcpt li b{font-family:var(--text)}
+.myrcpt .del{position:absolute;right:12px;bottom:4px;font-size:11px;color:var(--sub)}
+.mybox.menu p{font-size:13px;color:var(--sub);margin-bottom:4px}
+.mybox.menu a,.mybox.menu>button{display:flex;justify-content:space-between;width:100%;padding:13px 2px;border-top:1px solid var(--line);text-decoration:none;font-size:14.5px;text-align:left}
+.mybox.menu .danger{color:var(--red)}.mybox.menu small{color:var(--sub)}
+.mybox .warn{background:#FFF1F1;border-radius:12px;padding:12px;margin-top:6px;font-size:13px;color:var(--red)}
+.card .act .heart{color:var(--red)}
+
+/* 시연용 마이페이지 미리보기 (App.jsx 미리보기 버튼) */
+.bar .demo{margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:6px 11px;color:var(--blue);background:#fff;box-shadow:inset 0 0 0 1.5px #CFD9F2;white-space:nowrap}
+.bar .demo.on{background:var(--yellow);color:var(--ink);box-shadow:none}
+.bar .demo+.who{margin-left:6px}
+#v-demo.on{display:flex}
+.demo-frame{flex:1;width:100%;border:0;background:var(--bg)}
