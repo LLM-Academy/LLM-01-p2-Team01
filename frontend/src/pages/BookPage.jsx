@@ -19,7 +19,7 @@ const TIERS = [
   ['희귀', '40~49년'],
   ['전설', '50년 넘음'],
 ]
-// 메뉴별 도감: 메뉴 태그 중 가게 수가 많은 순으로 5개 (12/14 DB 기준 칼국수 31 · 찌개백반 26 · 짜장짬뽕 23 · 백숙삼계탕 22 · 삼겹살 22)
+// 메뉴별 도감: 메뉴 태그 중 가게 수가 많은 순으로 5개 (12/14 DB 기준 칼국수 31 · 찌개백반 26 · 중국집 27(업종 기준) · 백숙삼계탕 22 · 삼겹살 22)
 // 아래는 DB 태그 이름이다. 화면에 보이는 이름은 BOOK_NAME 에서 바꾼다
 const MENU_SETS = ['칼국수', '찌개백반', '짜장짬뽕', '백숙삼계탕', '삼겹살']
 // 타이틀별 도감: 인증·지정·특징으로 묶는다. 이름 → 그 책에 드는 노포인지
@@ -30,7 +30,10 @@ const TITLE_SETS = {
   착한가격: (n) => Boolean(n.good_price),
   모범음식점: (n) => n.hygiene === '모범음식점',
 }
-// 화면에 보여 줄 책 이름. 책에 드는 노포는 왼쪽의 DB 태그로 고르고, 이름만 바꿔 보여 준다
+// 메뉴별 책은 보통 같은 이름의 태그가 붙은 노포를 모으는데, 여기 적은 책만 다른 기준을 쓴다.
+// "중국집" 책(짜장짬뽕)은 태그가 아니라 업종이 중식인 노포 전체 (메뉴 자료가 없어 태그가 안 붙은 중국집도 들어오게)
+const MENU_HAS = { 짜장짬뽕: (n) => n.category === '중식' }
+// 화면에 보여 줄 책 이름. 왼쪽은 책을 구분하는 DB 태그 이름이고, 이름만 바꿔 보여 준다
 // (찌개백반 태그 → "백반", 짜장짬뽕 태그 → "중국집", 백숙삼계탕 태그 → "백숙"). 표지의 세로 제목은 가운뎃점을 뺀다
 const BOOK_NAME = { 찌개백반: '백반', 짜장짬뽕: '중국집', 백숙삼계탕: '백숙' }
 const bookName = (key) => BOOK_NAME[key] || key
@@ -92,7 +95,7 @@ function BookEmblem({ kindKey, name }) {
 
 // 모음별 도감의 종류: 이름과, 어떤 노포가 그 모음에 들어가는지
 const SET_KINDS = {
-  menu: { label: '메뉴별 도감', keys: MENU_SETS, has: (n, key) => n.tags.includes(key) },
+  menu: { label: '메뉴별 도감', keys: MENU_SETS, has: (n, key) => (MENU_HAS[key] ? MENU_HAS[key](n) : n.tags.includes(key)) },
   gu: { label: '구별 도감', keys: GU_SETS, has: (n, key) => n.district === key },
   title: { label: '타이틀별 도감', keys: Object.keys(TITLE_SETS), has: (n, key) => TITLE_SETS[key](n) },
 }
