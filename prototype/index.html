@@ -157,6 +157,9 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .inp input:focus{box-shadow:0 0 0 2px var(--blue),var(--sh)}
 .inp button{background:var(--blue);color:#fff;border-radius:999px;padding:0 16px;font-weight:700;font-size:14px}
 .inp.off{opacity:.5;pointer-events:none}
+.ctop{flex:none;display:flex;justify-content:flex-end;padding:8px 12px 0}
+.ctop button{font-size:12.5px;font-weight:700;color:var(--ink2);background:#fff;border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.ctop button:active{transform:scale(.96)}
 .cta{margin-left:48px;background:var(--yellow);border-radius:16px;padding:13px 16px;font:17px var(--disp);text-align:left;box-shadow:0 8px 18px rgba(243,194,27,.35);display:flex;justify-content:space-between;align-items:center}
 .cta:after{content:"";width:8px;height:8px;border:solid var(--ink);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
 .cta:disabled{opacity:.4}
@@ -213,6 +216,14 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .fil button{flex:none;font-size:13px;padding:7px 13px;border-radius:999px;background:#fff;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--line)}
 .fil button.on{background:var(--ink);color:#fff;box-shadow:none}
 .fnote{font:11.5px var(--mono);color:var(--sub);padding:8px 16px 0}
+/* 업종 그림 메뉴 (배달앱식 아이콘 칸) */
+.catg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px;padding:14px 12px 2px}
+.catg button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink2)}
+.catg .ci{width:52px;height:52px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px var(--line);transition:.15s}
+.catg .ci svg{width:40px;height:40px}
+.catg button.on{color:var(--ink);font-weight:800}
+.catg button.on .ci{background:#FFF3C9;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.catg button:active .ci{transform:scale(.94)}
 .lmap{height:290px;margin:10px 16px 0;border-radius:20px;overflow:hidden;background:var(--wall);box-shadow:var(--sh)}
 .mlist{margin:14px 16px 16px;background:#FFFEFA;border-radius:20px;padding:4px 16px 8px;box-shadow:var(--sh)}
 .mlist .sec{padding:14px 0 6px!important}
@@ -253,6 +264,48 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 
 .toast{position:absolute;left:50%;bottom:90px;transform:translate(-50%,16px);background:var(--ink);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;width:max-content;max-width:330px;text-align:center;z-index:950}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* 상세 카드 (네이버 플레이스 같은 바텀시트) */
+.pd{position:absolute;inset:0;background:rgba(10,10,10,.4);display:none;align-items:flex-end;z-index:800}
+.pd.on{display:flex}
+.pd-in{background:#fff;width:100%;max-height:88%;overflow-y:auto;border-radius:24px 24px 0 0;animation:pdUp .22s ease-out}
+@keyframes pdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.pd-top{display:flex;align-items:center;gap:6px;padding:16px 16px 6px}
+.pd-top h3{font:26px/1.15 var(--disp);flex:1;word-break:keep-all}
+.pd-top button{font-size:13px;font-weight:700;padding:7px 11px;border-radius:99px;background:#FDE8E9;color:var(--red)}
+.pd-top button.on{background:var(--red);color:#fff}
+.pd-top .pd-x{background:none;color:var(--ink);font-size:22px;padding:4px 8px}
+.pd-sub{padding:0 16px 12px;font-size:12.5px;color:var(--sub);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pd-b{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px}
+.pd-b.y{background:#FFF3C9;color:#8a6a00}.pd-b.g{background:#E3F1EA;color:var(--green)}.pd-b.r{background:#FDE8E9;color:var(--red)}
+.pd-ph{display:flex;gap:6px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
+.pd-ph>div{flex:0 0 auto;width:150px;height:120px;border-radius:12px;position:relative;display:flex;align-items:center;justify-content:center;text-align:center}
+.pd-ph>div:first-child{width:170px;background:#FBE9D7}.pd-ph>div:nth-child(2){background:#E8EEF9}.pd-ph>div:nth-child(3){background:#EAF3EC}
+.pd-ph b{font:40px/1 var(--disp)}.pd-ph span{display:block;font-size:12px;color:var(--sub);margin-top:6px;line-height:1.35}
+.pd-ph small{position:absolute;left:7px;bottom:5px;font-size:10.5px;color:var(--ink2);background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px}
+.pd-btn{display:flex;gap:7px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
+.pd-btn a{flex:0 0 auto;text-decoration:none;font-size:13.5px;font-weight:700;padding:9px 15px;border-radius:99px;background:#EAF0FB;color:var(--blue)}
+.pd-btn a.m{background:var(--blue);color:#fff}
+.pd-tab{display:flex;border-bottom:1px solid var(--line);padding:0 6px;position:sticky;top:0;background:#fff;z-index:1}
+.pd-tab button{flex:1;font-size:14.5px;color:var(--sub);padding:11px 0;border-bottom:2px solid transparent}
+.pd-tab button.on{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.pd-p{display:none;padding:14px 16px 26px;font-size:14px;line-height:1.5}.pd-p.on{display:block}
+.pd-box{background:#F1EEE6;border-radius:12px;padding:12px 14px;margin-bottom:10px;color:var(--ink2)}
+.pd-box h4{font-size:14.5px;color:var(--ink);margin-bottom:4px}
+.pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.pd-r:last-child{border:0}
+.pd-r i{font-style:normal;width:18px;text-align:center;flex:0 0 auto}
+.pd-r small,.pd-k{color:var(--sub);font-size:12.5px}
+.pd-open{color:var(--green);font-weight:700}.pd-close{color:var(--red);font-weight:700}
+.pd-mn{list-style:none}.pd-mn li{padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.pd-mn li em{font-style:normal;font-size:11px;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.pd-tg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pd-tg span{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.pd-w{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0 12px}
+.pd-w div{border:1px solid var(--line);border-radius:10px;padding:9px 4px;text-align:center;font-size:12px;color:var(--sub)}
+.pd-w b{display:block;font:22px/1.1 var(--disp);color:var(--ink)}
+.pd-since{font:28px "Nanum Pen Script",cursive;color:var(--red);transform:rotate(-4deg);display:inline-block}
+.pd-out{display:flex;gap:7px;margin:12px 0}.pd-out a{flex:1;text-align:center;text-decoration:none;padding:11px 4px;border-radius:10px;font-weight:700;font-size:13.5px}
+.pd-out .nv{background:#03C75A;color:#fff}.pd-out .kk{background:#FEE500;color:#191919}
+.pd-empty{text-align:center;color:var(--sub);padding:14px 0}.pd-empty button{margin-top:10px;border:1px solid var(--ink);border-radius:99px;padding:8px 16px;font-weight:700;color:var(--ink)}
+.card .nm[data-detail]{cursor:pointer}
 .typing{display:inline-flex;gap:4px;padding:3px 0}
 .typing i{width:6px;height:6px;border-radius:50%;background:#C9C6BE;animation:b 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
@@ -265,7 +318,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 /* 홈 바닥: 보도블록과 입간판 */
 .h-ground{position:absolute;left:0;right:0;bottom:0;height:15%;border-top:7px solid #CFC8BA;box-shadow:0 -1px 0 #B8B0A0;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28'%3E%3Crect width='56' height='28' fill='%23DCD4C5'/%3E%3Crect x='28' y='14' width='28' height='14' fill='%23D2C8B6'/%3E%3Crect x='0' y='0' width='28' height='14' fill='%23D2C8B6'/%3E%3Cpath d='M0 .5H56M0 14.5H56M.5 0V14M28.5 0V14M14.5 14V28M42.5 14V28' stroke='%23BDB2A0' stroke-width='1.5'/%3E%3C/svg%3E") 0 0/56px 28px}
-.h-board{position:absolute;left:16px;bottom:7%;width:92px;z-index:1;pointer-events:none;animation:pop .45s 1.2s both}
+.h-board{position:absolute;left:16px;bottom:7%;min-width:92px;max-width:130px;z-index:3;pointer-events:none;animation:pop .45s 1.2s both}
 .h-board .bd{background:#24443A;border:5px solid #8B5E3C;border-radius:6px;padding:7px 6px 8px;text-align:center;color:#F3EFE4;box-shadow:0 6px 12px rgba(0,0,0,.2)}
 .h-board small{display:block;font:10px var(--mono);opacity:.8;letter-spacing:.1em}
 .h-board b{display:block;font:26px/1 var(--hand);color:#FFE08A;margin-top:3px;word-break:keep-all}
@@ -277,7 +330,9 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 /* 입간판 분필 글씨 */
 .h-board small,.h-board b,.h-board i{font-family:"Gaegu",var(--hand)!important;font-weight:700}
 .h-board small{font-size:13px;letter-spacing:0;opacity:.85}
-.h-board b{font-size:27px;line-height:1.05}
+.h-board b{font-size:27px;line-height:1.05;white-space:nowrap}
+.h-board b.l4{font-size:22px}.h-board b.l5{font-size:18px}
+.h-board i{white-space:nowrap}
 .h-board i{font-size:15px}
 /* 수달 발밑 그림자 */
 .h-shadow{left:50%!important;bottom:1.2%!important;width:200px!important;height:24px!important;background:radial-gradient(closest-side,rgba(20,20,20,.32),rgba(20,20,20,0))!important;z-index:1}
@@ -419,6 +474,7 @@ body{gap:0}
 
   <section class="view on" id="v-home"></section>
   <section class="view" id="v-chat">
+    <div class="ctop"><button id="newChat" type="button">↺ 처음부터 다시</button></div>
     <div class="msgs" id="msgs"></div>
     <div class="inp off" id="inp"><input id="txt" placeholder="편하게 말해 줘유" autocomplete="off"><button id="send">보내기</button></div>
   </section>
@@ -440,6 +496,7 @@ body{gap:0}
     <div class="lg"><button class="l-naver" data-p="네이버">네이버로 시작하기</button><button class="l-kakao" data-p="카카오">카카오로 시작하기</button><button class="l-google" data-p="구글">구글로 시작하기</button></div>
     <button class="x" id="sheetX">나중에 할게요</button>
   </div></div>
+  <div class="pd" id="pd"><div class="pd-in" id="pdIn"></div></div>
   <div class="toast" id="toast"></div>
 </div>
 
@@ -489,6 +546,26 @@ function dist(n,c=S&&S.c){
   return {from:o.name,m,min};
 }
 const walk=(n,c=S.c)=>c.origin?dist(n,c).min:null;
+/* 대기·식사 시간 추정: 실제 웨이팅 자료가 없어 업종·유명도·시간대로 어림잡음 (추후 후기·설문으로 보정) */
+const EAT={'밥·국':25,'면':20,'분식':20,'중식':30,'고기':60,'해산물':50,'주점':90,'제과':10};
+const hm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const isPeak=m=>(m>=690&&m<790)||(m>=1050&&m<1170);
+function waitEst(n,at){
+  const pop=(n.tags.includes('#백년가게')?1:0)+(n.tags.includes('#대전명물')?1:0)+(n.age>=50?1:0)+(n.model?1:0);
+  const w=[5,10,15,20,25][Math.min(pop,4)];
+  return isPeak(at)?w:Math.round(w/2/5)*5||0;
+}
+function openAt(n,m){const t=x=>{const r=/^(\d{1,2}):(\d{2})/.exec(x||'');return r?+r[1]*60+ +r[2]:null;},o=t(n.open),c=t(n.close);if(o==null||c==null)return null;return c>o?m>=o&&m<c:m>=o||m<c;}
+function timeLine(n,game,long){
+  const t=timePlan(n,game),op=openAt(n,t.by);
+  if(op===false)return `<b style="color:var(--red)">경기 전엔 문 닫아유</b> <small>영업 ${n.open}~${n.close}${long?' · 다른 집을 골라 주셔유':''}</small>`;
+  return `<b>${hm(t.by)}까지</b> 들어가면 ${hm(game)} 경기 ${long?'전 도착':'OK'}${op==null?' <small>(영업시간 정보 없음, 전화로 확인)</small>':''}<br><small>대기 ~${t.wait}분 + 식사 ~${t.eat}분 + 볼파크까지 도보 ${t.bpw}분 + 여유 10분 (추정)</small>`;
+}
+function timePlan(n,game){
+  const eat=EAT[n.cat]||30, bpw=n.w&&n.w.bp!=null?n.w.bp:Math.round(hav(n.lat,n.lng,LMK.bp.lat,LMK.bp.lng)*1.3/75);
+  let at=game-10-bpw-eat-15, wt=waitEst(n,at); at=game-10-bpw-eat-wt; wt=waitEst(n,at); at=game-10-bpw-eat-wt;
+  return {eat,wait:wt,bpw,by:at};
+}
 const fmtDist=d=>d.min>30?`${d.from}에서 약 ${(d.m/1000).toFixed(1)}km, 도보 이동 어려움`:`${d.from}에서 약 ${d.m>=1000?(d.m/1000).toFixed(1)+'km':d.m+'m'}, 도보 ${d.min}분`;
 
 /* ── AI ① 알아듣기 (지금은 규칙. 나중에 이 함수만 LLM 호출로 바꿈) ── */
@@ -527,6 +604,8 @@ function understand(text){
     if(a){ if(a.type==='권역'||a.type==='전체') r.region={name:a.a,dongs:a.dongs}; else {const o=areaOrigin(a); if(o) r.origin=o;} }
   }
   if(r.origin&&/출발|도착|내려서|에서 나와|에서 나가/.test(t)) r.start=true;
+  if(/경기|야구|직관|시합/.test(t)){const gm=t.match(/(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/);
+    if(gm){let h=+gm[1];if(h<12)h+=12;r.game=h*60+(gm[2]==='반'?30:+(gm[3]||0));}else if(/경기|직관/.test(t))r.game=18*60+30,r.gameGuess=true;}
   const g=t.match(/(유성구|대덕구|동구|중구|서구)/); if(g) r.gu=g[1];
   if(!r.origin&&!r.region&&!r.gu&&/여기서|여기 근처|내 근처|현위치|지금 위치|가까운 데/.test(t)) r.here=true;
   const f=FOODS.find(f=>f.re.test(t)); if(f) r.food=f;
@@ -609,7 +688,7 @@ function relax(){
   return out;
 }
 function merge(r){
-  for(const k of ['origin','start','region','gu','food','maxWalk','walkSoft','who','minAge','pref','cool','quiet']) if(r[k]!==undefined) S.c[k]=r[k];
+  for(const k of ['origin','start','region','gu','food','maxWalk','walkSoft','who','minAge','pref','cool','quiet','game','gameGuess']) if(r[k]!==undefined) S.c[k]=r[k];
   if(r.soup){S.c.soup=true;delete S.c.noSoup;}
   if(r.noSoup){S.c.noSoup=true;delete S.c.soup;}
   if(r.origin||r.region||r.gu) S.c.areaDone=true;
@@ -648,7 +727,8 @@ function chips(list,cls,onPick){
   list.forEach(([label,val,n])=>{const b=document.createElement('button');b.innerHTML=esc(label)+(n!=null?`<i>${n}</i>`:'');b.onclick=()=>{w.classList.add('used');b.classList.add('pick');onPick(label,val);};w.appendChild(b);});
   msgs.appendChild(w);scroll();return w;
 }
-function think(fn,ms=420){const d=bot('<span class="typing"><i></i><i></i><i></i></span>');setTimeout(()=>{d.remove();fn();},ms);}
+let chatGen=0;
+function think(fn,ms=420){const g=chatGen,d=bot('<span class="typing"><i></i><i></i><i></i></span>');setTimeout(()=>{d.remove();if(g===chatGen)fn();},ms);}
 /* 입력창 예시 문장: 여러 개를 돌아가며 보여 줌 */
 const PH={
   '대전역 도착인데 뜨끈한 거':['대전역 도착인데 뜨끈한 거','성심당 빵 사고 걸어갈 만한 데','야구 보기 전에 배 채울 곳','엄마랑 조용히 밥 먹을 데','비 오는데 칼국수 땡겨','혼자 소주 한잔할 노포'],
@@ -666,7 +746,7 @@ function setInput(on,ph){$('#inp').classList.toggle('off',!on);$('#txt').disable
 
 /* ── 흐름 ── */
 function startChat(preMode){
-  S=fresh();msgs.innerHTML=`<div class="chat-hero"><img src="${avatar().replace('_s','')}" alt=""><div><small>오늘의 노포</small><b>달수의 추천</b><span>대전 노포만 30년 넘게 다닌 수달, 달수가 골라 드려유</span></div></div>`;setInput(false,'편하게 말해 줘유');
+  chatGen++;S=fresh();msgs.innerHTML=`<div class="chat-hero"><img src="${avatar().replace('_s','')}" alt=""><div><small>오늘의 노포</small><b>달수의 추천</b><span>대전 노포만 30년 넘게 다닌 수달, 달수가 골라 드려유</span></div></div>`;setInput(false,'편하게 말해 줘유');
   botT(SAY.hello);
   const w=document.createElement('div');w.className='mode';
   w.innerHTML=`<button data-m="obj"><b>골라서 답할래유</b>보기를 눌러서 답해요</button><button data-m="sub"><b>말로 할래유</b>직접 써서 답해요</button>`;
@@ -679,7 +759,6 @@ function askFirst(){
   S.phase='first';
   think(()=>{
     botT(SAY.first);
-    if(S.mode==='obj') chips([['대전역에서 출발, 해장할 국밥'],['성심당 들렀다가 걸어갈 수 있는 국숫집'],['6시 반 경기 전에 볼파크 근처 노포'],['엄마랑 조용한 데서 저녁']],'ex',l=>handle(l));
     setInput(true,'대전역 도착인데 뜨끈한 거');
     if(S.queued){const q=S.queued;S.queued=null;setTimeout(()=>handle(q),300);}
   },300);
@@ -794,13 +873,14 @@ function card(p){
     ['업력',`인허가 기준 ${n.age}년`],
     ['위치',`${esc(n.gu)} ${esc(n.dong)}`],
     ['영업',`${esc(hours)}${off?' · '+esc(off.length>16?off.slice(0,16)+'…':off):''} <small>방문 전 확인</small>`],
+    (S&&S.c&&S.c.game)?['시간 계산',timeLine(n,S.c.game)]:null,
     ['추천 이유',esc(p.why),'why'],
   ].filter(Boolean);
   const k=`https://map.kakao.com/link/search/${encodeURIComponent('대전 '+n.n)}`, to=`https://map.kakao.com/link/to/${encodeURIComponent(n.n)},${n.lat},${n.lng}`;
   return `<article class="card k-${p.key||'x'}"><p class="crit">${esc(p.label)}</p>
-  <div class="sign"><div><p class="nm">${esc(n.n)}</p><p class="meta">${esc(n.cat)}${n.tags.includes('#백년가게')?' · 백년가게':''}</p></div><div class="stamp"><b>${n.y}</b><small>인허가</small></div></div>
+  <div class="sign"><div><p class="nm" data-detail="${n.id}">${esc(n.n)}</p><p class="meta">${esc(n.cat)}${n.tags.includes('#백년가게')?' · 백년가게':''}</p></div><div class="stamp"><b>${n.y}</b><small>인허가</small></div></div>
   <dl>${rows.map(([a,b,c])=>`<dt>${a.trim()}</dt><dd${c?` class="${c}"`:a==='가격 '?' class="price"':''}>${b}</dd>`).join('')}</dl>
-  <div class="act"><a href="${k}" target="_blank" rel="noopener">카카오맵</a><a href="${to}" target="_blank" rel="noopener">길찾기</a><button class="sv${on?' on':''}" data-save="${n.id}">${on?'저장됨':'저장'}</button></div></article>`;
+  <div class="act"><button data-detail="${n.id}">자세히</button><a href="${to}" target="_blank" rel="noopener">길찾기</a><button class="sv${on?' on':''}" data-save="${n.id}">${on?'저장됨':'저장'}</button></div></article>`;
 }
 function afterResult(){
   if(S.mode!=='obj'){botT('멀거나 별로면 편하게 말해 줘유. 코스도 원하면 "코스"라고 해 줘유.');return;}
@@ -954,6 +1034,75 @@ document.addEventListener('click',e=>{
   });
 });
 
+/* ── 상세 카드: 추천 카드의 이름·'자세히'를 누르면 아래에서 올라옴 ── */
+const toMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?+m[1]*60+ +m[2]:null;};
+function openState(n){
+  const o=toMin(n.open),c=toMin(n.close);if(o==null||c==null)return null;
+  const d=new Date(),now=d.getHours()*60+d.getMinutes(),day='일월화수목금토'[d.getDay()];
+  if(/매일|연중무휴/.test(n.off||'')===false&&new RegExp(day+'요일').test(n.off||''))return['오늘 휴무','pd-close'];
+  const br=/(?:Break\s*Time|브레이크|준비시간)\s*(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})/i.exec(n.hraw||'');
+  if(br&&now>=toMin(br[1])&&now<toMin(br[2]))return['브레이크 타임','pd-close'];
+  const open=c>o?now>=o&&now<c:now>=o||now<c;
+  return open?['영업 중','pd-open']:['영업 전·종료','pd-close'];
+}
+function foodSvg(cat){
+  if(CATIC[cat])return CATIC[cat].replace('<svg ','<svg width="84" height="84" ');
+  const col={'밥·국':'#D8262F','고기':'#8A5A35','면':'#F3C21B','해산물':'#1F4FB4','중식':'#141414','주점':'#17784A','분식':'#E8733A','제과':'#C9A26B'}[cat]||'#D8262F';
+  return `<svg width="86" height="72" viewBox="0 0 96 80"><path d="M8 34h80c0 22-18 38-40 38S8 56 8 34z" fill="#fff" stroke="#141414" stroke-width="3"/><path d="M14 34c6-8 16-10 22-6s16 2 22-3 18-3 24 9" fill="${col}" opacity=".85"/><path d="M34 12c-4 6 4 8 0 14M48 8c-4 6 4 8 0 14M62 12c-4 6 4 8 0 14" stroke="#77736B" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
+}
+function detail(n){
+  const on=saved.includes(n.id),st=openState(n),main=mainOf(n);
+  const q=encodeURIComponent('대전 '+n.n),ll=`${encodeURIComponent(n.n)},${n.lat},${n.lng}`;
+  const menus=[...new Set([...(n.menu||[]).map(m=>m.replace(/\((소|중|대|特|특)\)$/,'')),...(n.more||'').replace(/\s*등$/,'').split(/\s*[\/,]\s*/)].map(s=>s.trim()).filter(s=>s&&!/O{2,}|D\.C|\d+원/.test(s)))];
+  const why=`${n.y}년부터 ${esc(n.dong)}에서${main?` <b>${esc(main)}</b>${/[가-힣]$/.test(main)&&(main.charCodeAt(main.length-1)-0xAC00)%28?'을':'를'} 팔아 온 집.`:' 장사해 온 집.'}`
+    +(n.tags.includes('#백년가게')?' 백년가게 인증.':'')+(n.model?` ${n.mdate?n.mdate.slice(0,4)+'년부터 ':''}대전시 모범음식점.`:'')+(n.good?' 착한가격업소.':'');
+  const hours=n.open?`${st?`<span class="${st[1]}">${st[0]}</span> · `:''}${esc(n.open)}~${esc(n.close)}`:'영업시간 정보 없음 · 전화로 확인';
+  const walk=[['sd','성심당'],['bp','볼파크'],['st','대전역']].filter(([k])=>n.w&&n.w[k]!=null);
+  $('#pdIn').innerHTML=`
+  <div class="pd-top"><h3>${esc(n.n)}</h3><button class="${on?'on':''}" data-save="${n.id}">${on?'저장됨':'저장'}</button><button class="pd-x" data-pdx aria-label="닫기">✕</button></div>
+  <div class="pd-sub">${esc(n.cat)} · ${esc(n.gu)} ${esc(n.dong)}${n.tags.includes('#백년가게')?'<span class="pd-b y">백년가게</span>':''}${n.model?'<span class="pd-b g">모범음식점</span>':''}${n.good?'<span class="pd-b r">착한가격</span>':''}</div>
+  <div class="pd-ph"><div><div><b>${n.y}</b><span>인허가 · ${n.age}년째</span></div><small>업종 그림 자리</small></div><div>${foodSvg(n.cat)}<small>${esc(main||n.cat)}</small></div><div><div><b style="font-size:26px">사진</b><span>우리 후기로<br>채울 자리</span></div></div></div>
+  <div class="pd-btn"><a class="m" href="https://map.kakao.com/link/to/${ll}" target="_blank" rel="noopener">길찾기</a><a href="https://map.kakao.com/link/map/${ll}" target="_blank" rel="noopener">지도</a><a href="#" data-share>공유</a><a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a></div>
+  <div class="pd-tab"><button class="on" data-pt="home">홈</button><button data-pt="menu">메뉴</button><button data-pt="story">노포 이야기</button><button data-pt="review">리뷰</button></div>
+  <section class="pd-p on" data-pp="home">
+    <div class="pd-box"><h4>왜 노포일까</h4>${why}</div>
+    <div class="pd-r"><i>📍</i><div>${esc(n.addr)}${n.bus?`<br><small>${esc(n.bus)} 정류장에서 걸어서 ${n.busw}분</small>`:''}</div></div>
+    <div class="pd-r"><i>🕒</i><div>${hours}${n.hraw?`<br><small>${esc(n.hraw.replace(/-\s*/g,' · ').replace(/^[\s·]+/,''))}</small>`:''}${n.off?`<br><small>휴무 ${esc(n.off)}</small>`:''}${n.open?' <small>· 방문 전 확인</small>':''}</div></div>
+    <div class="pd-r"><i>⏱</i><div>${(()=>{const at=(()=>{const d=new Date();return d.getHours()*60+d.getMinutes();})(),g=S&&S.c&&S.c.game;
+      if(g)return timeLine(n,g,true);
+      return `지금 가면 대기 ~${waitEst(n,at)}분 · 식사 ~${EAT[n.cat]||30}분<br><small>붐비는 시간(11:30~13:10, 17:30~19:30)엔 대기 ~${waitEst(n,720)}분</small>`;})()}<br><small>업종·유명도·시간대로 어림잡은 값이에유</small></div></div>
+    ${n.park?`<div class="pd-r"><i>🅿</i><div>주차 ${esc(n.park)}</div></div>`:''}
+    ${n.pack?`<div class="pd-r"><i>🥡</i><div>포장 ${esc(n.pack)}</div></div>`:''}
+    ${n.good&&n.price?`<div class="pd-r"><i>₩</i><div>${esc(n.price)} <small>(착한가격업소 지정 당시 가격)</small></div></div>`:''}
+  </section>
+  <section class="pd-p" data-pp="menu">
+    ${menus.length?`<ul class="pd-mn">${menus.map(m=>`<li>${esc(m)}${m===main?'<em>대표</em>':''}</li>`).join('')}</ul>`:`<p class="pd-k">메뉴 자료가 없어유. ${esc(n.cat)} 집이에유.</p>`}
+    <p class="pd-k" style="margin-top:12px">메뉴: 대전시 메뉴자료(2021), 한국관광공사. 가격은 자료에 없어 표시하지 않아요.</p>
+  </section>
+  <section class="pd-p" data-pp="story">
+    <span class="pd-since">since ${n.y}</span>
+    <p style="margin-top:6px;color:var(--ink2)">인허가 기준 ${n.age}년. ${esc(n.gu)} ${esc(n.dong)}에서 같은 자리를 지켜 온 집이에유.</p>
+    <div class="pd-tg">${n.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+    ${walk.length?`<h4 style="font-size:14.5px;margin-top:6px">여기서 걸어서</h4><div class="pd-w">${walk.map(([k,l])=>`<div><b>${n.w[k]}분</b>${l}</div>`).join('')}</div>`:''}
+    ${n.her?`<div class="pd-box"><h4>근처 문화유산</h4>${esc(n.her)} — 마실 코스로 같이 묶기 좋아유.</div>`:''}
+  </section>
+  <section class="pd-p" data-pp="review">
+    <p style="color:var(--ink2)">다른 사람들 리뷰는 각 지도 앱에서 볼 수 있어유.</p>
+    <div class="pd-out"><a class="nv" href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버에서 리뷰 보기</a><a class="kk" href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오에서 보기</a></div>
+    <div class="pd-empty">아직 '오늘의 노포' 후기가 없어유.<br>다녀왔다면 첫 후기를 남겨 주셔유.<br><button data-rv>후기 쓰기</button></div>
+  </section>`;
+  $('#pdIn').scrollTop=0;$('#pd').classList.add('on');
+}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-detail]');if(d){e.preventDefault();detail(byId[d.dataset.detail]);}});
+$('#pd').addEventListener('click',e=>{
+  if(e.target.id==='pd'||e.target.closest('[data-pdx]'))return $('#pd').classList.remove('on');
+  const t=e.target.closest('[data-pt]');
+  if(t){$('#pdIn').querySelectorAll('[data-pt],[data-pp]').forEach(x=>x.classList.remove('on'));t.classList.add('on');$('#pdIn').querySelector(`[data-pp="${t.dataset.pt}"]`).classList.add('on');return;}
+  const s=e.target.closest('[data-share]');
+  if(s){e.preventDefault();const txt=`${$('#pdIn h3').textContent} · ${$('#pdIn .pd-r div').firstChild.textContent}`;navigator.clipboard?.writeText(txt).catch(()=>{});toast('주소를 복사했어유');return;}
+  if(e.target.closest('[data-rv]'))needLogin(()=>toast('후기 쓰기는 v1에서 열려유'));
+});
+
 /* ── 홈: 날씨 수달 ── */
 const WX={
   afterrain:{img:'cold',food:'뜨끈한 칼국수'},aftersnow:{img:'freezing',food:'뜨끈한 국밥'},
@@ -1007,7 +1156,7 @@ function drawHome(){
   {const v=$('#v-home');v.className=v.className.replace(/\s*fx-\w+/g,'')+' fx-'+fx;}
   $('#v-home').innerHTML=`
   <div class="h-scene"><div class="fx fx-${fx}">${fxParts(fx)}</div><div class="h-ground">${past.wet&&fx!=='rain'?'<i class="pd p1"></i><i class="pd p2"></i><i class="pd p3"></i>':''}${past.snowy?'<i class="sp s1"></i><i class="sp s2"></i><i class="sp s3"></i>':''}</div><div class="h-shadow"></div></div>
-  <div class="h-board"><div class="bd"><small>오늘의 메뉴</small><b>${esc(w.food.split(' ').pop())}</b><i>${t!=null?t+'도엔 딱':'오늘 딱'}</i></div><div class="legs"></div></div>
+  <div class="h-board"><div class="bd"><small>오늘의 메뉴</small>${(m=>`<b class="${m.length>=5?'l5':m.length===4?'l4':''}">${esc(m)}</b>`)((w.food.match(/칼국수|국밥|두루치기|백반|냉면/)||[w.food.split(' ').pop()])[0])}<i>${t!=null?t+'도엔 딱':'오늘 딱'}</i></div><div class="legs"></div></div>
   <div class="h-awnwrap"><div class="h-awn"></div></div>
   <div class="h-neon"><span><em>영</em><em>업</em><em class="fl">중</em></span></div>
   <button class="h-top" id="hTop" type="button" tabindex="-1" style="cursor:default" aria-label="대전 지금 날씨">${{cloud:'<svg class="wi" viewBox="0 0 32 32"><path d="M9 24h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#A9B6C0"/></svg>',
@@ -1047,11 +1196,25 @@ function drawCourseTab(){
 /* ── 지도 탭: 필터로 찾기 (항목은 추후 확정) ── */
 let mapGu='전체',mapCat='전체',lmap=null;
 const CATS=['전체','밥·국','고기','면','해산물','중식','주점','분식','제과'];
+/* 업종 음식 그림 (직접 그린 SVG, 64x64) */
+const SV=b=>`<svg viewBox="0 0 64 64" fill="none" stroke="#141414" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`;
+const BOWL=(f='#fff')=>`<path d="M8 33h48c0 12-10.7 21-24 21S8 45 8 33z" fill="${f}"/><path d="M22 54h20"/>`;
+const CATIC={
+ '전체':SV(`<ellipse cx="22" cy="18" rx="7" ry="9" fill="#F3C21B"/><path d="M22 27v28"/><path d="M38 10l4 45M46 10l-1 45" stroke-width="3"/>`),
+ '밥·국':SV(`<path d="M6 30h6M52 30h6" stroke-width="4"/><path d="M10 28h44v8c0 10-8 18-22 18S10 46 10 36z" fill="#6B3E26"/><path d="M14 40c4 6 10 9 18 9" stroke="#8E5A3C" stroke-width="2"/><ellipse cx="32" cy="28" rx="22" ry="7" fill="#E2552E"/><path d="M22 26h4M30 30h4M38 25h4M42 30h3" stroke="#6FBF4A" stroke-width="3"/><circle cx="27" cy="29" r="2.5" fill="#fff" stroke-width="1.5"/><circle cx="37" cy="27.5" r="2.5" fill="#fff" stroke-width="1.5"/>`),
+ '고기':SV(`<circle cx="32" cy="34" r="22" fill="#3A3A3A"/><path d="M16 26h32M12 34h40M16 42h32" stroke="#77736B" stroke-width="1.5"/><rect x="17" y="22" width="15" height="22" rx="5" transform="rotate(-18 24 33)" fill="#E07A6B"/><path d="M21 25l4 16" stroke="#fff" stroke-width="2" transform="rotate(-18 24 33)"/><rect x="33" y="24" width="15" height="20" rx="5" transform="rotate(14 40 34)" fill="#C9574A"/><path d="M38 27l2 14" stroke="#fff" stroke-width="2" transform="rotate(14 40 34)"/>`),
+ '면':SV(`${BOWL('#fff')}<ellipse cx="32" cy="33" rx="23" ry="4" fill="#FCE38A" stroke-width="2"/><path d="M22 24c-2 4 2 6 0 10M27 25c-2 4 2 6 0 9M32 26c-2 4 2 5 0 8M37 26c-2 3 2 5 0 8" stroke="#E0A800" stroke-width="3"/><path d="M56 8L18 24M58 13L20 27" stroke="#8A5A35" stroke-width="3"/>`),
+ '해산물':SV(`<path d="M32 50L7 27Q32-4 57 27z" fill="#F2A07B"/><path d="M32 50L14 17M32 50L23 11M32 50V9M32 50L41 11M32 50L50 17" stroke="#C9574A" stroke-width="2"/><path d="M25 49h14l-2 7H27z" fill="#F2A07B"/>`),
+ '중식':SV(`<rect x="6" y="36" width="52" height="17" rx="4" fill="#D9B47A"/><path d="M6 44h52M14 36v17M50 36v17" stroke="#A9824A" stroke-width="2"/><path d="M7 37c0-9 5-13 10-13s10 4 10 13z" fill="#FFF6E0"/><path d="M37 37c0-9 5-13 10-13s10 4 10 13z" fill="#FFF6E0"/><path d="M21 33c0-11 5-16 11-16s11 5 11 16z" fill="#FFF6E0"/><path d="M28 18l2 5M32 17v5M36 18l-2 5M14 25l1 4M47 25l-1 4" stroke-width="2"/>`),
+ '주점':SV(`<path d="M21 6h8v8c0 3 6 6 6 12v26a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3V26c0-6 6-9 6-12z" fill="#4CAF7A"/><rect x="18" y="32" width="14" height="12" rx="1.5" fill="#fff" stroke-width="2"/><path d="M40 36h14l-2 18H42z" fill="#fff"/><path d="M41 44h12" stroke="#7FB3E0" stroke-width="5"/>`),
+ '분식':SV(`${[[32,20],[19,41],[45,41]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="13" fill="#1F2A22"/><circle cx="${x}" cy="${y}" r="9.5" fill="#fff" stroke-width="1.5"/><rect x="${x-5}" y="${y-5}" width="4" height="4" fill="#F3C21B" stroke="none"/><rect x="${x+1}" y="${y-5}" width="4" height="4" fill="#E8733A" stroke="none"/><rect x="${x-5}" y="${y+1}" width="4" height="4" fill="#6FBF4A" stroke="none"/><rect x="${x+1}" y="${y+1}" width="4" height="4" fill="#E86A8A" stroke="none"/>`).join('')}`),
+ '제과':SV(`<path d="M13 56V29C4 27 6 9 20 9h24c14 0 16 18 7 20v27z" fill="#C98A3E"/><path d="M18 52V27c-6-2-4-13 4-13h20c8 0 10 11 4 13v25z" fill="#FCE8C3" stroke-width="2"/><path d="M26 30h.1M37 26h.1M33 38h.1M24 43h.1M40 44h.1" stroke="#E3A85F" stroke-width="3"/>`),
+};
 function drawMap(){
   const list=N.filter(n=>(mapGu==='전체'||n.gu===mapGu)&&(mapCat==='전체'||n.cat===mapCat)).sort((a,b)=>b.age-a.age);
   if(lmap){try{lmap.remove();}catch(e){}lmap=null;}
   $('#v-map').innerHTML=`<div class="fil">${['전체','동구','중구','서구','유성구','대덕구'].map(g=>`<button data-g="${g}" class="${g===mapGu?'on':''}">${g==='전체'?'대전 전체':g}</button>`).join('')}</div>
-  <div class="fil">${CATS.map(c=>`<button data-k="${c}" class="${c===mapCat?'on':''}">${c==='전체'?'모든 업종':c}</button>`).join('')}</div>
+  <div class="catg">${CATS.map(c=>`<button data-k="${c}" class="${c===mapCat?'on':''}"><span class="ci">${CATIC[c]}</span>${c==='전체'?'전체':c}</button>`).join('')}</div>
   <p class="fnote">필터 항목은 추후 정해요. 지금은 구와 업종으로 찾아요.</p>
   <div class="lmap" id="lmap"></div><div class="minfo" id="minfo"></div>
   <div class="mlist"><p class="sec" style="padding:14px 0 2px">${list.length}곳 <small>오래된 순</small></p>${list.slice(0,30).map(n=>`<div class="row" data-n="${n.id}"><b>${esc(n.n)}</b><span class="y">${n.y}</span><p>${esc(n.gu)} ${esc(n.dong)} · ${esc(mainOf(n)||n.cat)} · 인허가 기준 ${n.age}년</p></div>`).join('')}</div>`;
@@ -1098,6 +1261,7 @@ function go(v){
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const send=()=>{const t=$('#txt').value;if(!t.trim()||$('#txt').disabled)return;$('#txt').value='';handle(t);};
 $('#send').onclick=send;
+$('#newChat').onclick=()=>{startChat();$('#txt').value='';toast('새 대화를 시작했어유');};
 $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send();}});
 document.querySelectorAll('.sc button').forEach(b=>b.onclick=()=>{go('chat');startChat('obj');S.queued=b.dataset.s;});
 $('#reset').onclick=()=>{user=null;saved=[];visited=[];savedCourses=[];persist();S=null;go('home');};
