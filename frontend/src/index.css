@@ -138,7 +138,12 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .cards .row{display:flex;position:relative;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:4px 12px 18px;scrollbar-width:none;overscroll-behavior-x:contain}
 .cards .row::-webkit-scrollbar{display:none}
 .cards .card{flex:0 0 min(88%,340px);scroll-snap-align:center;display:flex;flex-direction:column}
-.cards .card:only-child{flex-basis:100%}
+.cards .row>.rcpt{flex:0 0 min(88%,340px);scroll-snap-align:center;margin:0}
+.cards .card:only-child,.cards .row>.rcpt:only-child{flex-basis:100%}
+/* 나란히 놓인 영수증은 길이를 똑같이: 남는 자리는 목록과 합계 사이에 둔다 */
+.cards .row>.rcpt .course{height:100%;display:flex;flex-direction:column}.cards .row>.rcpt ol{flex:1}
+/* 작은 코스 지도 위에서 밀어도 지도가 아니라 카드가 넘어가게. 로고·출처 링크만 눌린다 */
+.cmap *{pointer-events:none}.cmap a{pointer-events:auto}
 .cards .crit{align-self:flex-start}.cards .card dl{flex:1;align-content:start}
 .cards .gap{flex:0 0 10px;position:relative;z-index:2}
 .cards .gap button{position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px;border-radius:50%;background:rgba(255,255,255,.45);color:var(--ink);font-size:26px;line-height:1}
@@ -693,8 +698,6 @@ button.tc.lock{cursor:pointer}
 .bkh2 p{color:#2B1E12}
 
 /* 인기 코스: 한 줄 설명 + 영수증 */
-.pcourse{margin-bottom:18px}
-.pcourse>.muted{margin:0 2px 8px;font-size:13.5px;color:var(--ink2)}
 
 /* ── 도감 카드: 앞면 달수 · 뒷면 메뉴 사진 · 뒤집기 ── */
 .tc-ph .tc-otter{object-fit:contain;object-position:center bottom;padding:8% 6% 0;filter:drop-shadow(0 .3em .2em rgba(20,20,20,.18))}

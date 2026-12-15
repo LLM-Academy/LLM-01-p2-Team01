@@ -24,7 +24,7 @@ export const ATTR = '&copy; OpenStreetMap contributors'
 export const CHAR = 'chef2'
 export const avatar = (small = true) => `/img/${CHAR}${small ? '_s' : ''}.png`
 
-// 랜드마크 (프로토타입과 같은 13곳). key가 있는 3곳은 DB에 걷는 시간이 있다
+// 기준 장소 38곳. 순서를 바꾸거나 더하면 pipeline/make_walks.py 를 다시 돌린다. key가 있는 3곳은 DB에 걷는 시간이 있다
 export const LMS = [
   { key: 'sungsimdang', name: '성심당', lat: 36.32774, lng: 127.42725 },
   { key: 'daejeon_station', name: '대전역', lat: 36.3318, lng: 127.4336 }, // 역 앞 서광장 (철로 위에서 재면 역 안을 돌아 나온다)
@@ -39,6 +39,33 @@ export const LMS = [
   { name: '신탄진역', lat: 36.4508, lng: 127.4296 },
   { name: '도마시장', lat: 36.3125, lng: 127.3797 },
   { name: '판암역', lat: 36.3168, lng: 127.4598 },
+  // 지하철 1호선 나머지 역 (위치 © OpenStreetMap contributors)
+  { name: '신흥역', lat: 36.31958, lng: 127.44896 },
+  { name: '대동역', lat: 36.32941, lng: 127.44291 },
+  { name: '중앙로역', lat: 36.32859, lng: 127.42592 },
+  { name: '중구청역', lat: 36.32478, lng: 127.41958 },
+  { name: '서대전네거리역', lat: 36.32239, lng: 127.41251 },
+  { name: '오룡역', lat: 36.3284, lng: 127.40506 },
+  { name: '용문역', lat: 36.3382, lng: 127.39326 },
+  { name: '탄방역', lat: 36.34595, lng: 127.38467 },
+  { name: '시청역', lat: 36.35144, lng: 127.38659 },
+  { name: '정부청사역', lat: 36.35761, lng: 127.38162 },
+  { name: '갈마역', lat: 36.35766, lng: 127.37279 },
+  { name: '월평역', lat: 36.35834, lng: 127.36446 },
+  { name: '갑천역', lat: 36.35455, lng: 127.35456 },
+  { name: '구암역', lat: 36.35663, lng: 127.33073 },
+  { name: '현충원역', lat: 36.35941, lng: 127.32149 },
+  { name: '월드컵경기장역', lat: 36.36683, lng: 127.3179 },
+  { name: '노은역', lat: 36.37411, lng: 127.31791 },
+  { name: '지족역', lat: 36.38411, lng: 127.31954 },
+  { name: '반석역', lat: 36.39194, lng: 127.31482 },
+  // 지하철이 안 닿는 동네를 채우는 학교·병원
+  { name: '대덕대', lat: 36.39131, lng: 127.36556 },
+  { name: '건양대병원', lat: 36.30671, lng: 127.34263 },
+  { name: '대전과기대', lat: 36.30247, lng: 127.3748 },
+  { name: '대전보건대', lat: 36.34961, lng: 127.45528 },
+  { name: '배재대', lat: 36.32254, lng: 127.36789 },
+  { name: '한밭대', lat: 36.35097, lng: 127.29853 },
 ]
 export const LMK = Object.fromEntries(LMS.filter((l) => l.key).map((l) => [l.key, l]))
 
@@ -77,7 +104,7 @@ export function distFrom(n, origin) {
 }
 
 export function fmtDist(d) {
-  if (d.min > 30) return `${d.from}에서 약 ${(d.m / 1000).toFixed(1)}km, 도보 이동 어려움`
+  if (d.min > 30) return `${d.from}에서 약 ${(d.m / 1000).toFixed(1)}km` // 걸어서 30분이 넘으면 거리만
   return `${d.from}에서 약 ${d.m >= 1000 ? (d.m / 1000).toFixed(1) + 'km' : d.m + 'm'}, 도보 ${d.min}분`
 }
 
