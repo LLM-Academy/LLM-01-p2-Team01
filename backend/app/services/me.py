@@ -39,8 +39,18 @@ def get_or_create_user(provider, provider_id, nickname):
 
 
 def delete_user(user_id):
-    """탈퇴: users 행을 지우면 사진·취향·기록·찜·도감이 CASCADE 로 같이 지워진다."""
+    """탈퇴: users 행을 지우면 사진·취향·기록·찜·도감이 CASCADE 로 같이 지워진다.
+    후기는 남긴다: 누구였는지 알 수 없는 '탈퇴한 사용자' 계정을 새로 만들어 옮긴 뒤 지운다."""
     with connect() as conn:
+        if conn.execute("select 1 from review where user_id = %s limit 1", [user_id]).fetchone():
+            conn.execute(
+                """with gone as (
+                       insert into users (provider, provider_id, nickname)
+                       select provider, 'deleted:' || gen_random_uuid(), '탈퇴한 사용자' from users where id = %s
+                       returning id)
+                   update review set user_id = (select id from gone) where user_id = %s""",
+                [user_id, user_id],
+            )
         conn.execute("delete from users where id = %s", [user_id])
 
 
@@ -154,6 +164,7 @@ def list_saved(user_id, table):
                        (select count(*) from favorite f where f.nopo_id = n.id) as likes,
                        exists(select 1 from favorite f where f.nopo_id = n.id and f.user_id = %s) as saved,
                        exists(select 1 from card c where c.nopo_id = n.id and c.user_id = %s) as visited,
+                       exists(select 1 from review r where r.nopo_id = n.id and r.user_id = %s) as reviewed,
                        s.{time_col} as saved_at
                   from {table} s
                   join nopo n on n.id = s.nopo_id and n.status <> 'review'
@@ -162,15 +173,20 @@ def list_saved(user_id, table):
                  where s.user_id = %s
                  group by n.id, s.{time_col}
                  order by s.{time_col} desc""",
-            [user_id, user_id, user_id],
+            [user_id, user_id, user_id, user_id],
         ).fetchall()
-    return [{**_public(r), "saved": r["saved"], "visited": r["visited"], "saved_at": r["saved_at"].isoformat()} for r in rows]
+    return [{**_public(r), "saved": r["saved"], "visited": r["visited"], "reviewed": r["reviewed"], "saved_at": r["saved_at"].isoformat()} for r in rows]
 
 
 def toggle(user_id, table, nopo_id, on):
     with connect() as conn:
         if not conn.execute("select 1 from nopo where id = %s and status <> 'review'", [nopo_id]).fetchone():
             return None
+        # 다녀옴을 풀면 후기를 고치거나 지울 화면이 없어진다
+        if table == "card" and not on and conn.execute(
+            "select 1 from review where user_id = %s and nopo_id = %s", [user_id, nopo_id]
+        ).fetchone():
+            return "has_review"
         if on:
             conn.execute(f"insert into {table} (user_id, nopo_id) values (%s, %s) on conflict do nothing", [user_id, nopo_id])
         else:

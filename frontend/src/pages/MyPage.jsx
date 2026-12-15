@@ -238,7 +238,7 @@ function useLoad(path) {
   return [data, setData, err, reload]
 }
 
-function NopoRow({ n, onHeart, onVisit, toast }) {
+function NopoRow({ n, onHeart, onVisit, onReview, toast }) {
   const [rate, setRate] = useState(false)
   return (
     <>
@@ -269,13 +269,13 @@ function NopoRow({ n, onHeart, onVisit, toast }) {
         </button>
         {n.visited && (
           <button type="button" className={`visit${rate ? ' on' : ''}`} onClick={() => setRate(!rate)}>
-            ★ 별점
+            {n.reviewed ? '★ 후기 수정·삭제' : '☆ 후기 쓰기'}
           </button>
         )}
       </div>
     </div>
     {/* 별점은 다녀온 집에만 (서버도 확인) */}
-    {rate && n.visited && <ReviewEditor nopoId={n.id} toast={toast} onDone={() => setRate(false)} />}
+    {rate && n.visited && <ReviewEditor nopoId={n.id} toast={toast} onDone={(stars) => (onReview(n, stars > 0), setRate(false))} />}
     </>
   )
 }
@@ -317,7 +317,8 @@ function NopoList({ kind, toast, empty, book }) {
       ) : (
         <div className="mybox list">
           {list.map((n) => (
-            <NopoRow key={n.id} n={n} toast={toast} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')} />
+            <NopoRow key={n.id} n={n} toast={toast} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')}
+              onReview={(x, on) => setList((l) => l.map((y) => (y.id === x.id ? { ...y, reviewed: on } : y)))} />
           ))}
         </div>
       )}
@@ -550,7 +551,11 @@ function Account({ toast }) {
         </button>
       ) : (
         <div className="warn">
-          <p>탈퇴하면 닉네임·사진·취향·추천 기록·찜·도감이 모두 지워지고 되돌릴 수 없어유.</p>
+          <p>탈퇴하면 닉네임·사진·취향·추천 기록·찜·도감이 모두 지워지고 되돌릴 수 없어요.</p>
+          <p>
+            <b>작성한 후기는 탈퇴해도 자동으로 삭제되지 않아요.</b> ‘탈퇴한 사용자’ 이름으로 남고, 탈퇴한 뒤에는 직접 지울 수 없어요.
+            삭제를 원하면 마이페이지의 ‘다녀온 곳’에서 후기를 먼저 지운 뒤 탈퇴해 주세요.
+          </p>
           <div className="row2">
             <button type="button" className="mybtn small danger" onClick={() => out('/me', 'DELETE', '탈퇴했어유. 그동안 고마웠어유')}>
               탈퇴하기

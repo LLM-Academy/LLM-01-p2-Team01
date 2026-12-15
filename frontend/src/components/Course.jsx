@@ -79,6 +79,10 @@ function CourseMap({ stops, walks }) {
   return <div className="cmap" ref={ref} />
 }
 
+// 카카오맵 걷는 길찾기 주소: 들르는 곳을 순서대로 넣는다 (출발/경유/도착)
+const kakaoWalk = (stops) =>
+  'https://map.kakao.com/link/by/walk/' + stops.map((p) => `${encodeURIComponent(p.n.replace(/[,/]/g, ' '))},${p.lat},${p.lng}`).join('/')
+
 // note: 아래 안내 문구를 바꿀 때 (미리 짠 인기 코스용)
 export function CourseReceipt({ course, title, onOther, onSave, saved, note }) {
   const pts = course.stops
@@ -96,6 +100,9 @@ export function CourseReceipt({ course, title, onOther, onSave, saved, note }) {
         </small>
       </div>
       <CourseMap stops={pts} walks={walks} />
+      <a className="kmap" href={kakaoWalk(pts)} target="_blank" rel="noopener noreferrer">
+        카카오맵에서 이 경로 보기 ›
+      </a>
       <ol>
         {pts.map((p, i) => (
           <Fragment key={p.n + i}>
