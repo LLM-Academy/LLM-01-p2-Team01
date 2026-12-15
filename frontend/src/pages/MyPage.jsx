@@ -25,6 +25,7 @@ const when = (iso) => {
 export default function MyPage({ toast }) {
   const { me, setMe, needLogin } = useMe()
   const [view, setView] = useState('home')
+  const [askOut, setAskOut] = useState(false) // 로그아웃 확인 창
   const top = useRef(null)
 
   const go = (v) => {
@@ -67,16 +68,32 @@ export default function MyPage({ toast }) {
             ))}
             <button
               type="button"
-              onClick={() =>
-                window.confirm('로그아웃 하시겠습니까?') &&
-                api('/auth/logout', { method: 'POST' })
-                  .then(() => (setMe(null), toast('로그아웃했어유')))
-                  .catch((e) => toast(e.message))
-              }
+              onClick={() => setAskOut(true)}
             >
               <i>↩</i>
               <span>로그아웃</span>
             </button>
+          </div>
+          {/* 로그인 창과 같은 아래에서 올라오는 창 */}
+          <div className={`sheet${askOut ? ' on' : ''}`} onClick={(e) => e.target === e.currentTarget && setAskOut(false)}>
+            <div className="box" role="dialog" aria-modal="true" aria-labelledby="out-title">
+              <h3 id="out-title">로그아웃 하시겠습니까?</h3>
+              <p>다시 로그인하면 찜·도감·기록은 그대로 있어유.</p>
+              <button
+                type="button"
+                className="mybtn"
+                onClick={() =>
+                  api('/auth/logout', { method: 'POST' })
+                    .then(() => (setAskOut(false), setMe(null), toast('로그아웃했어유')))
+                    .catch((e) => toast(e.message))
+                }
+              >
+                로그아웃
+              </button>
+              <button type="button" className="x" onClick={() => setAskOut(false)}>
+                취소
+              </button>
+            </div>
           </div>
         </>
       ) : (
