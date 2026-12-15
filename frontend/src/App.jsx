@@ -233,6 +233,12 @@ export default function App() {
               카카오로 시작하기
             </button>
           </div>
+          <p>
+            로그인하면 카카오 회원번호와 닉네임을 저장해요.{' '}
+            <a href="/privacy/" target="_blank" rel="noopener">
+              개인정보처리방침
+            </a>
+          </p>
           {devLogin && (
             <div className="devlogin">
               <p>로컬 테스트 로그인 (배포에는 안 보여유)</p>
