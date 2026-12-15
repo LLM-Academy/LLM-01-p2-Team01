@@ -1137,6 +1137,7 @@ def _unknown_place(state, p, message, rows):
     """기준점(대전역·성심당·볼파크)이 아닌 곳을 말했을 때 못 들은 척하지 않는다.
     찾으면 (안내 문장, 대신 찾을 동네), 못 찾으면 (안내 문장, None), 장소 말이 없으면 None."""
     name = p.get("spot") or (None if p.get("by_ai") else _spot_name(message))
+    guessed = False
     # '갤러리아', '내일 점심 갤러리아'처럼 이름만 말했을 때: 날짜·시간 말을 빼고, 다른 걸 못 알아들었으면 장소 이름으로 본다
     rest = " ".join(w for w in message.split()
                     if not re.fullmatch(r"(지금|당장|오늘|내일|모레|이번|다음|주말|아침|점심|저녁|밤|낮|오전|오후|\S*요일|\d+시\S*|\d+일|\d+월\S*)(에|은|는)?", w))
@@ -1144,11 +1145,15 @@ def _unknown_place(state, p, message, rows):
             and state["phase"] == "asking" and state["pending"] in (None, "first", "area")
             and not _has(r"아무|상관|몰라|글쎄|추천|노포|^(네|응|어|아니)", rest)):
         name = re.sub(r"\s*(에서|근처|쪽|으로|로|요|유|이요)$", "", rest)
+        guessed = True
     if not name:
         return None
     if re.fullmatch(r"(우리|내|저희)?\s*(집|회사|학교|숙소|호텔|여기|거기|저기)", name):
         return "거기가 대전 어디쯤이에유? 동네 이름이나 근처 건물 이름을 말해 주면 거기서 찾아 볼게유.", None
     g = _geocode(name)
+    # 짐작한 이름은 지도 결과 이름에 그대로 들어 있을 때만 장소로 본다 ('hi' → 하이플러스오피스텔 같은 엉뚱한 검색 막기)
+    if guessed and (not g or name.replace(" ", "").lower() not in g["name"].replace(" ", "").lower()):
+        return None
     if not g:
         return (f"'{name}'이 어딘지 지도에서 못 찾았어유. "
                 "동네 이름(은행동·둔산동)이나 대전역·성심당·볼파크로 말해 주면 거기서 찾아 볼게유."), None
@@ -1313,7 +1318,8 @@ def _decide_message(req, state, rows, message, p):
         g = _geocode(name) if name and name not in p["dongs"][0][0] else None
         if g and g["daejeon"] and g["dong"] == p["dongs"][0][0]:
             p["dong_spot"] = {"name": g["name"], "lat": g["lat"], "lng": g["lng"]}
-    elif not (p["place"] or p["districts"] or p["dongs"] or p["outside"] or p["here"] or p["another"] or p["far"]):
+    elif not (p["place"] or p["districts"] or p["dongs"] or p["outside"] or p["here"] or p["another"] or p["far"]
+              or p["offtopic"] or p["unknown_data"]):
         said = _unknown_place(state, p, message, rows)
         if said and not said[1]:
             return _reply(state, said[0], [])
