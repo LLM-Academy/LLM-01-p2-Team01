@@ -7,7 +7,7 @@ export function loadKakao() {
       key
         ? new Promise((ok) => {
             const s = document.createElement('script')
-            s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${key}&autoload=false`
+            s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${key}&libraries=clusterer&autoload=false`
             s.onload = () => (window.kakao?.maps ? window.kakao.maps.load(() => ok(window.kakao)) : ok(null))
             s.onerror = () => ok(null)
             document.head.appendChild(s)

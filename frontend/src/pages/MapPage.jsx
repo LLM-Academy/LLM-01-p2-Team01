@@ -13,11 +13,18 @@ import { loadKakao, rings } from '../lib/kakao.js'
 const FAV_IDS = new Set(mock.favorites)
 const GUS = ['전체', '동구', '중구', '서구', '유성구', '대덕구']
 const CATS = ['전체', '밥·국', '고기', '면', '해산물', '중식', '주점', '분식', '제과']
-// 노포 점: 지도를 키울수록 점도 커진다. 고른 집은 더 크고 까맣게. 카카오는 level 이 작을수록 가깝다
+// 노포 점: 지도를 키울수록 점도 커진다. 고른 집은 더 크고 가장 진한 주황에 흰 테두리. 카카오는 level 이 작을수록 가깝다
 const dotRadius = (zoom) => (zoom >= 15 ? 11 : zoom >= 13 ? 9 : 7)
-const kakaoRadius = (level) => (level <= 3 ? 11 : level <= 5 ? 9 : 7)
-const DOT = { color: '#fff', weight: 2, fillColor: '#D8262F', fillOpacity: 0.95 }
-const DOT_ON = { color: '#F3C21B', weight: 3.5, fillColor: '#141414', fillOpacity: 1 }
+const kakaoRadius = (level) => (level <= 3 ? 10 : level <= 5 ? 8 : 6)
+// 멀리서 보면(level 6 이상) 가까운 점끼리 숫자 묶음으로. 누르면 그 자리로 확대된다.
+// 색은 한 계열(주황, 간판 등불 노랑과 고추 빨강 사이. 카카오 지도의 파란 물·초록 공원에 묻히지 않게): 낱개 점이 가장 연하고, 묶음은 수가 많을수록(10곳·40곳 넘으면) 진하게
+const CLUSTER = (size, bg) => ({
+  width: `${size}px`, height: `${size}px`, lineHeight: `${size - 4}px`, borderRadius: '50%', textAlign: 'center',
+  background: bg, border: '2px solid #fff', color: '#fff', fontWeight: '700', fontSize: '11.5px',
+  boxShadow: '0 1px 4px rgba(0,0,0,.3)',
+})
+const DOT = { color: '#fff', weight: 2, fillColor: '#F2A03D', fillOpacity: 0.95 }
+const DOT_ON = { color: '#fff', weight: 3, fillColor: '#B04A10', fillOpacity: 1 }
 
 let guPromise = null
 const loadGu = () => (guPromise ||= fetch('/data/gu.json').then((r) => r.json()).catch(() => null))
@@ -80,18 +87,25 @@ export default function MapPage({ needLogin, openDetail }) {
         )
       })
       dots.current = new Map()
+      const ovs = []
       rows.forEach((n) => {
         const d = document.createElement('div')
         d.className = 'kdot'
         d.title = `${n.name} · ${n.license_year}`
         d.onclick = () => pick(n)
-        const ov = new k.maps.CustomOverlay({ map: m, position: LL(n.lat, n.lng), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 1 })
+        const ov = new k.maps.CustomOverlay({ position: LL(n.lat, n.lng), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 1 })
+        ovs.push(ov)
         dots.current.set(n.id, (on, r) => {
           d.className = on ? 'kdot on' : 'kdot'
           d.style.width = d.style.height = `${(on ? r + 4 : r) * 2}px`
           ov.setZIndex(on ? 10 : 1)
         })
       })
+      const cl =
+        k.maps.MarkerClusterer &&
+        new k.maps.MarkerClusterer({ map: m, averageCenter: true, minLevel: 6, gridSize: 56, calculator: [10, 40], styles: [CLUSTER(26, '#EC8A2A'), CLUSTER(31, '#D9691A'), CLUSTER(36, '#B04A10')] })
+      if (cl) cl.addMarkers(ovs)
+      else ovs.forEach((ov) => ov.setMap(m))
       mapRef.current = {
         radius: () => kakaoRadius(m.getLevel()),
         focus: (lat, lng) => {
@@ -107,12 +121,19 @@ export default function MapPage({ needLogin, openDetail }) {
         if (rows.length) {
           const b = new k.maps.LatLngBounds()
           rows.forEach((n) => b.extend(LL(n.lat, n.lng)))
+          // 멀리 떨어진 몇 곳 때문에 너무 멀어지지 않게: 다 맞춘 뒤 대전 시내가 보이는 정도(8)까지만
+          const cap = () => {
+            k.maps.event.removeListener(m, 'idle', cap)
+            const lv = Math.min(Math.max(m.getLevel(), 3), 8)
+            if (lv !== m.getLevel()) m.setLevel(lv)
+          }
+          k.maps.event.addListener(m, 'idle', cap)
           m.setBounds(b, 20, 20, 20, 20)
-          if (m.getLevel() < 3) m.setLevel(3)
         }
       }, 60)
       undo = () => {
         clearTimeout(t)
+        cl?.clear()
         el.innerHTML = ''
       }
     }
