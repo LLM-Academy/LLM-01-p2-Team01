@@ -39,10 +39,14 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const price = nopo.good_price?.menu
   const menus = nopo.menus || []
 
-  function share(e) {
+  async function copyLink(e) {
     e.preventDefault()
-    navigator.clipboard?.writeText(`${nopo.name} · ${nopo.address}`).catch(() => {})
-    toast?.('주소를 복사했어유')
+    try {
+      await navigator.clipboard.writeText(kakao)
+      toast?.('카카오맵 링크를 복사했어유')
+    } catch {
+      toast?.('링크를 복사하지 못했어유')
+    }
   }
 
   return (
@@ -96,8 +100,8 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           <a href={`https://map.kakao.com/link/map/${ll}`} target="_blank" rel="noopener noreferrer">
             지도
           </a>
-          <a href="#" onClick={share}>
-            공유
+          <a href="#" onClick={copyLink}>
+            링크
           </a>
         </div>
         <div className="pd-tab">

@@ -58,7 +58,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .h-stage{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px 18px 0;position:relative;z-index:2;min-height:0}
 .h-bub{align-self:flex-start;background:#fff;border-radius:8px 24px 24px 24px;padding:15px 18px 16px;max-width:80%;box-shadow:var(--sh2);animation:pop .45s .25s both}
 .h-bub p{font-size:15px;line-height:1.5;color:var(--ink2)}
-.h-bub .food{display:block;font:35px/1.15 var(--disp);color:var(--blue);margin:3px 0 1px}
+.h-bub .food{display:block;font:24px/1.2 var(--disp);color:var(--blue);margin:3px 0 1px}
 .h-bub .dots{display:inline-flex;gap:5px;padding:6px 0}
 .h-bub .dots i{width:8px;height:8px;border-radius:50%;background:#C9C6BE;animation:b 1s infinite}
 .h-bub .dots i:nth-child(2){animation-delay:.15s}.h-bub .dots i:nth-child(3){animation-delay:.3s}
@@ -118,10 +118,9 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .opts.used button{opacity:.35;pointer-events:none}
 .opts.used button.pick{opacity:1;background:var(--blue);color:#fff;box-shadow:none}
 .opts.used button.pick i{color:#C9D5F5}
-.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-left:48px}
-.mode button{background:#fff;border-radius:18px;padding:14px;text-align:left;font-size:12.5px;color:var(--sub);line-height:1.35;box-shadow:var(--sh);border-top:5px solid var(--red)}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode button{background:#fff;border-radius:14px;padding:11px 8px;font:800 14px/1.3 var(--sb);letter-spacing:-.02em;color:var(--ink);box-shadow:var(--sh);border-top:3px solid var(--red)}
 .mode button+button{border-top-color:var(--blue)}
-.mode button b{display:block;font:19px/1.2 var(--disp);color:var(--ink);margin-bottom:3px}
 .mode.used button{opacity:.35;pointer-events:none}
 .mode.used button.pick{opacity:1;box-shadow:0 0 0 2px var(--blue),var(--sh)}
 .inp{display:flex;gap:8px;padding:10px 12px;background:var(--bg);flex:none}
@@ -275,8 +274,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 
 /* 작은 글씨 깨짐 방지: Black Han Sans는 큰 제목에만, 작은 제목은 Pretendard 굵게. 영수증 글씨는 코스 안에서만 */
 :root{--sb:"Pretendard Variable",Pretendard,sans-serif;--mono:"Pretendard Variable",Pretendard,sans-serif;--rcpt:"Nanum Gothic Coding",monospace}
-.mode button b,.card .crit,.cta,.sec,.mlist .row b,.saved .row b,.grades b,.sheet h3,.h-reply button{font-family:var(--sb)!important;font-weight:800;letter-spacing:-.02em}
-.mode button b{font-size:17px}
+.card .crit,.cta,.sec,.mlist .row b,.saved .row b,.grades b,.sheet h3,.h-reply button{font-family:var(--sb)!important;font-weight:800;letter-spacing:-.02em}
 .card .crit{font-size:13px;padding:6px 10px 5px}
 .cta{font-size:15.5px}
 .sec{font-size:20px}
@@ -317,8 +315,6 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .chat-hero{display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:10px 16px 10px 8px;box-shadow:var(--sh);margin-bottom:6px;position:relative;overflow:hidden}
 .chat-hero:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,#DDBA6A 0 18px,#5E8C6C 18px 36px,#BE6A5E 36px 54px,#5F7FA6 54px 72px)}
 .chat-hero img{width:84px;flex:none;margin:8px 0 0;filter:drop-shadow(0 6px 6px rgba(20,20,20,.15))}
-.chat-hero small{display:block;font:600 11.5px var(--text);color:var(--sub)}
-.chat-hero b{display:block;font:30px/1.1 var(--disp);color:var(--blue);margin:1px 0 4px}
 .chat-hero span{display:block;font-size:12.5px;line-height:1.4;color:var(--ink2)}
 .m.bot .col{display:flex;flex-direction:column;gap:3px;max-width:80%}
 .m.bot .bb{max-width:none}
@@ -328,7 +324,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .m.bot.cont .av{visibility:hidden;height:0}
 .m.bot.cont .who{display:none}
 .m.bot.cont{margin-top:-4px}
-.opts,.mode,.cards,.cta{margin-left:58px}
+.opts,.cards,.cta{margin-left:58px}
 .cnt{margin-left:58px}
 .opts.ex button:before{content:none}
 .pick-hd{display:flex;align-items:baseline;gap:8px;margin:2px 0 -2px}
@@ -383,9 +379,9 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .pd-ph{display:flex;gap:6px;padding:0 16px 12px}
 .pd-ph>div{flex:1;height:120px;border-radius:12px;position:relative;display:flex;align-items:center;justify-content:center;text-align:center}
 .pd-ph>div:first-child{background:#FBE9D7}.pd-ph>div:nth-child(2){background:#E8EEF9}
-.pd-ph b{font:40px/1 var(--disp)}.pd-ph span{display:block;font-size:12px;color:var(--sub);margin-top:6px;line-height:1.35}
+.pd-ph b{font:24px/1 var(--disp)}.pd-ph span{display:block;font-size:12px;color:var(--sub);margin-top:4px;line-height:1.35}
 .pd-ph small{position:absolute;left:7px;bottom:5px;font-size:10.5px;color:var(--ink2);background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px}
-.pd-ph .pd-ic{display:flex;margin:0}.pd-ph .pd-ic svg{width:84px;height:84px}
+.pd-ph .pd-ic{display:flex;margin:0}.pd-ph .pd-ic svg{width:36px;height:36px}
 .pd-btn{display:flex;gap:7px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
 .pd-btn a{flex:0 0 auto;text-decoration:none;font-size:13.5px;font-weight:700;padding:9px 15px;border-radius:99px;background:#EAF0FB;color:var(--blue)}
 .pd-btn a.m{background:var(--blue);color:#fff}
@@ -515,7 +511,7 @@ button.tc:active{transform:scale(.98)}
 /* ── 도감 사진을 노포지도·상세 카드에 연결 ── */
 .pd-ph{overflow-x:auto;scrollbar-width:none}
 .pd-ph>div{flex:1 0 150px}
-.pd-ph .shot{flex:0 0 170px;overflow:hidden;background:#EFEBE0}
+.pd-ph>div:not(.shot){height:68px;flex-direction:column}.pd-ph>div:not(.shot) small{position:static;background:none;padding:0;font-size:12px}.pd-ph .shot{flex:0 0 170px;overflow:hidden;background:#EFEBE0}
 .pd-ph .shot img{width:100%;height:100%;object-fit:cover;display:block}
 .card .sign.has-th{grid-template-columns:1fr auto auto}
 .card .sign .th{width:64px;height:64px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(20,20,20,.2);cursor:pointer}
