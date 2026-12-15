@@ -111,7 +111,7 @@ function SaveCourse({ course, id, onRemove }) {
   const on = me && savedId != null
   return (
     <button type="button" data-csave aria-pressed={!!on} disabled={busy} onClick={click}>
-      {onRemove ? '저장한 코스 지우기' : on ? '저장됨 ✓' : '코스 저장'}
+      {busy ? '잠깐만유…' : onRemove ? '저장한 코스 지우기' : on ? '저장됨 ✓' : '코스 저장'}
     </button>
   )
 }
