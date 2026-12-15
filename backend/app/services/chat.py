@@ -579,12 +579,12 @@ def parse_when(text):
     elif _has(r"주말", text):
         off = (5 - today.weekday()) % 7 + (7 if _has(r"다음\s*주", text) else 0)
     minute, word = None, None
-    tm = None if _has(r"경기|야구|직관", text) else re.search(r"(오전|오후)?\s*(\d{1,2})\s*시(?!간)\s*(반)?", text)
+    tm = None if _has(r"경기|야구|직관", text) else re.search(r"(오전|오후)?\s*(\d{1,2})\s*시(?!간)\s*(?:(반)|(\d{1,2})\s*분)?", text)
     if tm:
         h = int(tm.group(2))
         if tm.group(1) == "오후" or (not tm.group(1) and h <= 9):
             h += 12
-        minute = min(h, 23) * 60 + (30 if tm.group(3) else 0)
+        minute = min(h, 23) * 60 + (30 if tm.group(3) else min(int(tm.group(4) or 0), 59))
     else:
         for pattern, m in ((r"아침", 480), (r"점심|낮에", 720), (r"저녁", 1110), (r"야식|밤에|늦게", 1260)):
             if _has(pattern, text):

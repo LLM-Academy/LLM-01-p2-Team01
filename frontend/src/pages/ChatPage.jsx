@@ -56,17 +56,13 @@ function whenOf(dateStr, min) {
   const day = today ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`
   return { date: dateStr, min, label: min == null ? day : `${day} ${hhmm(min)}` }
 }
-function nowWhen() {
-  const n = new Date()
-  return { date: isoDay(n), min: n.getHours() * 60 + n.getMinutes(), label: '지금' }
-}
 // 서버 규칙(parse_when)이 그대로 알아듣는 문장. 오전 시각은 '오전'을 붙여야 저녁으로 안 읽는다
 function whenSentence(w) {
   if (w.label === '지금') return '지금 바로 갈래유'
   const [, mo, da] = w.date.split('-').map(Number)
   if (w.min == null) return `${mo}월 ${da}일에 갈래유`
   const h = Math.floor(w.min / 60)
-  return `${mo}월 ${da}일 ${h < 12 ? '오전 ' : ''}${h}시${w.min % 60 ? ' 반' : ''}에 갈래유`
+  return `${mo}월 ${da}일 ${h < 12 ? '오전 ' : ''}${h}시${w.min % 60 ? ` ${w.min % 60}분` : ''}에 갈래유`
 }
 const DAY_OPTIONS = Array.from({ length: 14 }, (_, i) => {
   const d = new Date()
@@ -74,13 +70,56 @@ const DAY_OPTIONS = Array.from({ length: 14 }, (_, i) => {
   const s = isoDay(d)
   return [s, i === 0 ? `오늘 ${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})` : whenOf(s, null).label]
 }) // 예보가 16일치라 2주 안에서만 고른다
-const TIME_OPTIONS = Array.from({ length: 36 }, (_, i) => 360 + i * 30) // 6:00 ~ 23:30, 30분 단위
+const TIME_OPTIONS = Array.from({ length: 108 }, (_, i) => 360 + i * 10) // 6:00 ~ 23:50, 10분 단위
 
 // 오늘이면 이미 지난 시간은 빼고 보여 준다. 오늘 남은 시간이 없으면 날짜도 내일부터
 function timesFor(day) {
   const n = new Date()
   if (day !== isoDay(n)) return TIME_OPTIONS
   return TIME_OPTIONS.filter((m) => m > n.getHours() * 60 + n.getMinutes())
+}
+
+// 드르륵 돌려 고르는 휠 (3줄이 보이고 가운데 줄이 고른 값, 한 칸씩 멈춘다). items: [[값, 글자]]
+const ROW = 30
+function Wheel({ items, value, onChange, label }) {
+  const ref = useRef(null)
+  const timer = useRef(0)
+  const idx = Math.max(0, items.findIndex(([v]) => v === value))
+  const pick = (i) => onChange(items[Math.min(items.length - 1, Math.max(0, i))][0])
+  useEffect(() => {
+    const el = ref.current
+    if (el && Math.round(el.scrollTop / ROW) !== idx) el.scrollTop = idx * ROW // 부드럽게 굴리면 손으로 돌리는 것과 겹쳐서 바로 옮긴다
+  }, [idx, items.length])
+  return (
+    <div
+      className="wheel"
+      ref={ref}
+      role="listbox"
+      aria-label={label}
+      tabIndex={0}
+      onScroll={(e) => {
+        const el = e.currentTarget
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => {
+          const i = Math.round(el.scrollTop / ROW)
+          if (i !== idx) pick(i)
+        }, 120)
+      }}
+      onKeyDown={(e) => {
+        const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+        if (d) {
+          e.preventDefault()
+          pick(idx + d)
+        }
+      }}
+    >
+      {items.map(([v, l], i) => (
+        <div key={v} role="option" aria-selected={i === idx} className={i === idx ? 'on' : ''} onClick={() => pick(i)}>
+          {l}
+        </div>
+      ))}
+    </div>
+  )
 }
 
 function WhenPicker({ value, onPick, onClose }) {
@@ -91,22 +130,17 @@ function WhenPicker({ value, onPick, onClose }) {
   return (
     <div className="when-pick" role="dialog" aria-label="가는 날짜와 시간">
       <b>언제 가셔유?</b>
-      <div className="when-row">
-        <select value={day} onChange={(e) => { setDay(e.target.value); setMin((m) => fit(e.target.value, m)) }} aria-label="날짜">
-          {days.map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <select value={min} onChange={(e) => setMin(e.target.value)} aria-label="시간">
-          <option value="">종일</option>
-          {timesFor(day).map((m) => (
-            <option key={m} value={m}>{`${m < 720 ? '오전' : '오후'} ${hhmm(m > 779 ? m - 720 : m)}`}</option>
-          ))}
-        </select>
+      <div className="wheels">
+        <Wheel label="날짜" items={days} value={day} onChange={(d) => { setDay(d); setMin((m) => fit(d, m)) }} />
+        <Wheel
+          label="시간"
+          items={[['', '종일'], ...timesFor(day).map((m) => [String(m), `${m < 720 ? '오전' : '오후'} ${hhmm(m > 779 ? m - 720 : m)}`])]}
+          value={min}
+          onChange={setMin}
+        />
       </div>
       <p>그날 문 여는 집만, 그날 날씨에 맞춰 골라 드려유.</p>
       <div className="when-act">
-        <button type="button" className="now" onClick={() => onPick(nowWhen())}>지금 바로</button>
         <button type="button" className="ok" onClick={() => onPick(whenOf(day, min === '' ? null : Number(min)))}>확인</button>
         <button type="button" className="x" onClick={onClose} aria-label="닫기">✕</button>
       </div>
@@ -430,7 +464,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                     <b>달수의 추천</b>
                     <span>대전 노포만 30년 넘게 다닌 수달, 달수가 골라 드려유</span>
                     <button type="button" className={`when-btn${whenNow ? ' on' : ''}`} onClick={() => setWhenOpen((o) => !o)} aria-expanded={whenOpen}>
-                      🗓 {whenNow ? `${whenNow.label}에 가유` : '날짜·시간 설정'}
+                      🗓 {whenNow ? `${whenNow.label}${['오늘', '지금'].includes(whenNow.label) ? '' : '에'} 가유` : '날짜·시간 설정'}
                     </button>
                   </div>
                   {whenOpen && <WhenPicker value={whenNow} onPick={pickWhen} onClose={() => setWhenOpen(false)} />}
