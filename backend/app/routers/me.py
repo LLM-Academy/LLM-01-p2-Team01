@@ -1,16 +1,19 @@
 """마이페이지 API (docs/api.md "마이페이지").
 
-로그인: 소셜 로그인(김지호)이 붙기 전까지는 로컬 테스트 로그인만 있다.
-DEV_LOGIN=1 일 때만 /api/me/dev-login 이 열리고, 배포(Render)에는 이 값을 넣지 않는다.
+로그인: 카카오 로그인(/api/auth/kakao). 로컬 테스트 로그인은 DEV_LOGIN=1 일 때만 열리고, 배포(Render)에는 이 값을 넣지 않는다.
 로그인한 사용자는 서명한 쿠키(nopo_uid)로 구분한다. 소셜 로그인이 붙으면 같은 쿠키를 거기서 만든다.
 """
 
 import hashlib
 import hmac
+import json
 import os
 import secrets
+import urllib.parse
+import urllib.request
 
-from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from app.services import me as svc
@@ -48,8 +51,8 @@ def current_user(user_id: int | None = Depends(optional_user)) -> int:
     return user_id
 
 
-def _login(response: Response, user_id: int):
-    response.set_cookie(COOKIE, _sign(user_id), httponly=True, samesite="lax", max_age=60 * 60 * 24 * 30)
+def _login(response: Response, user_id: int, secure: bool = False):
+    response.set_cookie(COOKIE, _sign(user_id), httponly=True, samesite="lax", max_age=60 * 60 * 24 * 30, secure=secure)
 
 
 # ---------- 로그인 ----------
@@ -79,6 +82,59 @@ def dev_login(body: DevLogin, response: Response):
     user_id = svc.get_or_create_user("kakao", f"dev:{nickname}", nickname)
     _login(response, user_id)
     return svc.get_me(user_id)
+
+
+# ---------- 카카오 로그인 (REST API 방식: 카카오 → /api/auth/kakao/callback → 쿠키) ----------
+
+def _kakao_conf(request: Request):
+    client_id = os.environ.get("KAKAO_CLIENT_ID") or os.environ.get("KAKAO_REST_API_KEY")
+    base = (os.environ.get("APP_URL") or str(request.base_url)).rstrip("/")
+    return client_id, f"{base}/api/auth/kakao/callback", base
+
+
+def _kakao(url, data=None, token=None):
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    body = urllib.parse.urlencode(data).encode() if data else None
+    with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers), timeout=5) as res:
+        return json.load(res)
+
+
+@router.get("/auth/kakao")
+def kakao_start(request: Request):
+    client_id, redirect_uri, base = _kakao_conf(request)
+    if not client_id:
+        return RedirectResponse(f"{base}/?login=fail")
+    state = secrets.token_urlsafe(16)
+    url = "https://kauth.kakao.com/oauth/authorize?" + urllib.parse.urlencode(
+        {"client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code", "state": state})
+    res = RedirectResponse(url)
+    # 다른 사이트가 남의 code 로 로그인시키지 못하게 state 를 쿠키와 맞춰 본다
+    res.set_cookie("kakao_state", state, httponly=True, samesite="lax", max_age=600, secure=base.startswith("https"))
+    return res
+
+
+@router.get("/auth/kakao/callback")
+def kakao_callback(request: Request, code: str | None = None, state: str | None = None,
+                   kakao_state: str | None = Cookie(default=None)):
+    client_id, redirect_uri, base = _kakao_conf(request)
+    fail = RedirectResponse(f"{base}/?login=fail")
+    fail.delete_cookie("kakao_state")
+    if not code or not state or not kakao_state or not hmac.compare_digest(state, kakao_state):
+        return fail
+    form = {"grant_type": "authorization_code", "client_id": client_id, "redirect_uri": redirect_uri, "code": code}
+    if os.environ.get("KAKAO_CLIENT_SECRET"):
+        form["client_secret"] = os.environ["KAKAO_CLIENT_SECRET"]
+    try:
+        token = _kakao("https://kauth.kakao.com/oauth/token", form)["access_token"]
+        user = _kakao("https://kapi.kakao.com/v2/user/me", token=token)
+    except Exception:
+        return fail
+    nickname = ((user.get("kakao_account") or {}).get("profile") or {}).get("nickname") or "손님"
+    user_id = svc.get_or_create_user("kakao", str(user["id"]), nickname[:20])
+    res = RedirectResponse(f"{base}/?login=ok")
+    res.delete_cookie("kakao_state")
+    _login(res, user_id, secure=base.startswith("https"))
+    return res
 
 
 @router.post("/auth/logout")
