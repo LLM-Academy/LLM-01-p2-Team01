@@ -1,6 +1,6 @@
 // 도보 코스 "코스 영수증" (기획서 5-2 ⑤). 1차 시연 프로토타입과 같다.
 // 코스 고르기는 lib/shared.js 의 buildCourse.
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ATTR, TILE, toMin, walkMin } from '../lib/shared.js'
 import { loadKakao } from '../lib/kakao.js'
 import { api, useMe } from '../lib/me.js'
@@ -32,7 +32,7 @@ function CourseMap({ stops, walks }) {
         m.relayout()
         const b = new k.maps.LatLngBounds()
         line.forEach((p) => b.extend(LL(p)))
-        m.setBounds(b, 30, 30, 30, 30)
+        m.setBounds(b, 16, 20, 16, 20)
       }
       return fit
     }
@@ -116,8 +116,7 @@ function SaveCourse({ course, id, onRemove }) {
   )
 }
 
-// note: 아래 안내 문구를 바꿀 때 (미리 짠 인기 코스용)
-export function CourseReceipt({ course, title, onOther, savedId, onRemove, note }) {
+export function CourseReceipt({ course, title, onOther, savedId, onRemove }) {
   const pts = course.stops
   const { walks } = course // 미리 계산해 둔 실제 걷는 길 (pipeline/make_walks.py)
   const legs = pts.map((p, i) =>
@@ -125,52 +124,47 @@ export function CourseReceipt({ course, title, onOther, savedId, onRemove, note 
   )
   const total = legs.reduce((a, b) => a + (b || 0), 0)
   return (
-    <div className="course">
-      <div className="hd">
-        <b>{title || `${course.nopo.name}에서 시작하는 코스`}</b>
-        <small>
-          걷는 시간만 약 {total}분 · {pts.length}곳
-        </small>
-      </div>
-      <CourseMap stops={pts} walks={walks} />
-      <a className="kmap" href={kakaoWalk(pts)} target="_blank" rel="noopener noreferrer">
-        카카오맵에서 이 경로 보기 ›
-      </a>
-      <ol>
-        {pts.map((p, i) => (
-          <Fragment key={p.n + i}>
-            {legs[i] != null && <div className="leg">걸어서 약 {legs[i]}분</div>}
-            <li>
-              <span className={`pin p-${p.t}`}>{i + 1}</span>
-              <div>
-                <b>{p.n}</b>
-                <small>{p.c}</small>
-              </div>
-            </li>
-          </Fragment>
-        ))}
-      </ol>
-      <p className="disc">
-        {note || '들를 곳은 걸어서 15분 안의 명소예요.'}{' '}
-        {walks.includes(null)
-          ? '걷는 시간은 일부 구간을 직선거리로 어림잡은 값이에요.'
-          : '선과 걷는 시간은 실제 걷는 길 기준이고, 신호 대기와 머무는 시간은 빠져 있어요.'}{' '}
-        영업시간과 쉬는 날은 방문 전에 확인해 주세요.
-        <br />길 정보{' '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-          © OpenStreetMap contributors
-        </a>
-      </p>
-      {course.key && (
-        <div className={`act${onOther ? '' : ' one'}`}>
-          {onOther && (
-            <button type="button" onClick={onOther}>
-              다른 코스
-            </button>
-          )}
-          <SaveCourse course={course} id={savedId} onRemove={onRemove} />
+    <div className="rcpt">
+      <div className="course">
+        <b className="hd">{title || `${course.nopo.name}에서 시작하는 코스`}</b>
+        <CourseMap stops={pts} walks={walks} />
+        <div className="th">
+          <span>들르는 곳</span>
+          <span>걷기</span>
         </div>
-      )}
+        <ol>
+          {pts.map((p, i) => (
+            <li key={p.n + i}>
+              <span className={`pin p-${p.t}`}>{i + 1}</span>
+              <b>{p.n}</b>
+              <span className="leg">{legs[i] == null ? '출발' : `${walks[i - 1] ? '' : '약 '}${legs[i]}분`}</span>
+              {p.t !== 'start' && <small>{p.c}</small>}
+            </li>
+          ))}
+        </ol>
+        <div className="sum">
+          <span>걷는 시간 합계</span>
+          <b>약 {total}분</b>
+        </div>
+        <a className="kmap" href={kakaoWalk(pts)} target="_blank" rel="noopener noreferrer">
+          카카오맵에서 이 경로 보기 ›
+        </a>
+        {course.key && (
+          <div className={`act${onOther ? '' : ' one'}`}>
+            {onOther && (
+              <button type="button" onClick={onOther}>
+                다른 코스
+              </button>
+            )}
+            <SaveCourse course={course} id={savedId} onRemove={onRemove} />
+          </div>
+        )}
+        <p className="disc">영업시간은 가기 전에 확인해 주세요</p>
+        {/* 길 데이터 사용 조건(ODbL)이라 지우면 안 된다 */}
+        <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          길 정보 © OpenStreetMap contributors
+        </a>
+      </div>
     </div>
   )
 }
