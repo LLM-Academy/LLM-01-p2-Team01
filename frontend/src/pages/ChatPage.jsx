@@ -348,7 +348,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       scrollTo.current = out[0].id
       if (curMode === 'choice') {
         out.push(E('chips', chips))
-        out.push(E('cta'))
+        out.push(E('cta', { items: data.items }))
       } else {
         out.push(E('bot', { text: SAY.afterChat }))
         out.push(E('chips', { ex: true, list: NEXT }))
@@ -408,10 +408,10 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   }
 
   // 코스: 추천받은 집 중 하나를 고르면 근처 카페·놀거리를 걸어서 도는 코스 (코스 AI 자리)
-  function askCourse() {
-    if (!lastItems.length) return push(E('bot', { text: '먼저 노포를 추천받아 봐유.' }))
+  function askCourse(items = lastItems) {
+    if (!items.length) return push(E('bot', { text: '먼저 노포를 추천받아 봐유.' }))
     push(E('bot', { text: '', q: '어느 집으로 짤까유?' }))
-    push(E('chips', { list: lastItems.map((it) => ({ label: it.nopo.name, course: it.nopo })) }))
+    push(E('chips', { list: items.map((it) => ({ label: it.nopo.name, course: it.nopo })) }))
   }
 
   function startOf() {
@@ -469,7 +469,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       push(E('me', { text: t }))
       return think(askCourse)
     }
-    if (/^(처음|새로)/.test(t)) return restart()
+    // "처음 가보는데", "새로운 곳"은 다시 시작하라는 말이 아니다
+    if (/^(처음부터|새로\s*(추천|시작|골라)|(처음(으로)?|새로)$)/.test(t)) return restart()
     ask(t)
   }
 
@@ -614,11 +615,11 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                   key={e.id}
                   type="button"
                   className="cta"
-                  disabled={e.used}
+                  disabled={e.used || busy}
                   onClick={() => {
                     setEntries((prev) => prev.map((x) => (x.id === e.id ? { ...x, used: true } : x)))
                     push(E('me', { text: '코스도 추천해 줘' }))
-                    think(askCourse)
+                    think(() => askCourse(e.items)) // 버튼 바로 위에 나온 집들로 짠다
                   }}
                 >
                   코스도 추천해 드릴까요?

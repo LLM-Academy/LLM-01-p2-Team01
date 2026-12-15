@@ -86,8 +86,6 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToastOn(false), 2300)
   }, [])
 
-  // 찜·코스 저장·단골은 로그인한 사용자만 (CLAUDE.md). 소셜 로그인(김지호)이 붙기 전까지는 안내만 한다
-  const needLogin = useCallback(() => setSheet(true), [])
   // 노포 카드의 이름·"자세히"를 누르면 상세 카드를 연다. game 은 챗봇에서 말한 경기 시각(분)
   const openDetail = useCallback((nopo, game = null) => setDetail({ nopo, game }), [])
 
@@ -95,6 +93,9 @@ export default function App() {
   const [me, setMe] = useState(null)
   const [devLogin, setDevLogin] = useState(false)
   const [devNick, setDevNick] = useState('')
+  // 찜·코스 저장·단골은 로그인한 사용자만 (CLAUDE.md).
+  // shortcut: 로그인한 사람이 여기 오는 건 "코스 저장"뿐이다(나머지는 바로 저장). 저장한 코스(010)가 생기면 빼기
+  const needLogin = useCallback(() => (me ? toast('코스 저장은 아직 준비 중이에유') : setSheet(true)), [me, toast])
   const refreshMe = useCallback(
     () =>
       api('/me')
