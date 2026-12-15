@@ -2,6 +2,7 @@
 // 인기 코스는 팀이 미리 짠 코스(mocks/courses.json)이고 AI를 쓰지 않는다. 저장한 코스는 로그인한 사용자만.
 // 코스에 든 노포의 이름·메뉴·업력은 /api/nopo 의 값(DB에 있는 사실)만 보여 준다.
 import { useEffect, useState } from 'react'
+import CardRow from '../components/CardRow.jsx'
 import { CourseReceipt } from '../components/Course.jsx'
 import data from '../mocks/courses.json'
 import walkData from '../mocks/course_walks.json'
@@ -35,15 +36,18 @@ function SavedCourses({ byId }) {
   if (!rows || !byId.size) return <p className="muted">불러오는 중…</p>
   const list = rows.filter((r) => byId.has(r.nopo_id))
   if (!list.length) return <p className="muted">아직 저장한 코스가 없어유. 채팅이나 노포지도에서 코스를 만들고 "코스 저장"을 눌러 봐유.</p>
-  return list.map((r) => (
-    <div key={r.id} className="pcourse">
-      <CourseReceipt
-        course={buildCourse(byId.get(r.nopo_id), 0, LMK[r.start] || null, r.spots)}
-        savedId={r.id}
-        onRemove={() => setRows((prev) => prev.filter((x) => x.id !== r.id))}
-      />
-    </div>
-  ))
+  return (
+    <CardRow what="코스">
+      {list.map((r) => (
+        <CourseReceipt
+          key={r.id}
+          course={buildCourse(byId.get(r.nopo_id), 0, LMK[r.start] || null, r.spots)}
+          savedId={r.id}
+          onRemove={() => setRows((prev) => prev.filter((x) => x.id !== r.id))}
+        />
+      ))}
+    </CardRow>
+  )
 }
 
 export default function CoursePage({ needLogin }) {
@@ -79,11 +83,11 @@ export default function CoursePage({ needLogin }) {
             ))}
           </div>
           {!list && <p className="muted">{error ? '코스를 못 불러왔어유.' : '불러오는 중…'}</p>}
-          {popular.map((c) => (
-            <div key={c.id} className="pcourse">
-              <CourseReceipt course={c.course} title={c.title} />
-            </div>
-          ))}
+          <CardRow key={area} what="코스">
+            {popular.map((c) => (
+              <CourseReceipt key={c.id} course={c.course} title={c.title} />
+            ))}
+          </CardRow>
         </>
       ) : me ? (
         <SavedCourses byId={byId} />

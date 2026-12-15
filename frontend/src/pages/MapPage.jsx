@@ -245,7 +245,7 @@ export default function MapPage({ needLogin, openDetail }) {
             <NopoCard
               nopo={picked}
               label="지도에서 고른 집"
-              distance={fmtDist(distFrom(picked))}
+              distance={distFrom(picked).min > 30 ? null : fmtDist(distFrom(picked))}
               onSave={needLogin}
               onDetail={openDetail}
               heart

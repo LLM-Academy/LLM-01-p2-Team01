@@ -1,6 +1,7 @@
 // 챗봇 "물어봐유" (기획서 5-1, 5-2). 화면 모양과 흐름은 1차 시연 프로토타입과 같고,
 // 알아듣기·질문·추천은 서버(/api/chat)가 한다. 대화 상태(state)는 서버가 주는 그대로 다음 요청에 돌려준다.
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import CardRow from '../components/CardRow.jsx'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseReceipt } from '../components/Course.jsx'
 import { LMK, avatar, buildCourse, fmtDist } from '../lib/shared.js'
@@ -147,38 +148,6 @@ function WhenPicker({ value, onPick, onClose }) {
       <div className="when-act">
         <button type="button" className="ok" onClick={() => onPick(whenOf(day, min === '' ? null : Number(min)))}>확인</button>
         <button type="button" className="x" onClick={onClose} aria-label="닫기">✕</button>
-      </div>
-    </div>
-  )
-}
-
-// 추천 카드: 옆으로 넘겨 본다. 손으로 밀거나 카드 사이의 화살표를 누른다
-function CardRow({ children }) {
-  const ref = useRef(null)
-  const [at, setAt] = useState(0)
-  const n = children.length
-  const cards = () => ref.current.querySelectorAll('.card')
-  const step = () => cards()[1].offsetLeft - cards()[0].offsetLeft
-  const go = (i) => {
-    const c = cards()[i]
-    ref.current.scrollTo({ left: c.offsetLeft - (ref.current.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' })
-  }
-  return (
-    <div className="cards">
-      <div className="row" ref={ref} onScroll={(e) => n > 1 && setAt(Math.min(n - 1, Math.round(e.currentTarget.scrollLeft / step())))}>
-        {children.map((c, i) => (
-          <Fragment key={c.key}>
-            {/* 지나온 틈은 앞으로(‹), 아직 안 간 틈은 다음으로(›) */}
-            {i > 0 && (
-              <div className="gap">
-                <button type="button" aria-label={i <= at ? '이전 집' : '다음 집'} onClick={() => go(i <= at ? i - 1 : i)}>
-                  {i <= at ? '‹' : '›'}
-                </button>
-              </div>
-            )}
-            {c}
-          </Fragment>
-        ))}
       </div>
     </div>
   )
