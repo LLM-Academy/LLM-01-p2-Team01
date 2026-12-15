@@ -60,6 +60,12 @@ def auth_config():
     return {"dev_login": os.environ.get("DEV_LOGIN") == "1"}
 
 
+@router.get("/config")
+def config():
+    """화면이 카카오 지도를 띄울 JavaScript 키. 원래 브라우저에 보이는 키라 비밀이 아니고, 카카오 콘솔에 등록한 도메인에서만 동작한다."""
+    return {"kakao_js_key": os.environ.get("KAKAO_JS_KEY") or None}
+
+
 class DevLogin(BaseModel):
     nickname: str = Field(min_length=1, max_length=20)
 

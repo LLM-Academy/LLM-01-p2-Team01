@@ -1,5 +1,5 @@
 // 노포지도: 구·업종 필터로 노포 찾기 (기획서 MVP 지도 필터). 1차 시연 프로토타입과 같다.
-// AI 없이 /api/nopo 만 쓴다. 지도는 임시로 Leaflet + OpenStreetMap, 바탕은 흐린 회색 (카카오맵 키가 생기면 바꿈).
+// AI 없이 /api/nopo 만 쓴다. 지도는 카카오맵(12/8 회의 결정). 카카오 키·도메인이 안 맞으면 예전 Leaflet + OpenStreetMap(흐린 회색)으로.
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
 import NopoCard from '../components/NopoCard.jsx'
@@ -7,13 +7,15 @@ import { CourseReceipt } from '../components/Course.jsx'
 import { repThumb } from '../lib/dex.js'
 import mock from '../mocks/book.json'
 import { ATTR, TILE, buildCourse, distFrom, fmtDist, useNopo } from '../lib/shared.js'
+import { loadKakao, rings } from '../lib/kakao.js'
 
 // 찜한 곳: 로그인과 /api/favorites 가 생기기 전까지는 예시 목록(mocks/book.json)을 쓴다
 const FAV_IDS = new Set(mock.favorites)
 const GUS = ['전체', '동구', '중구', '서구', '유성구', '대덕구']
 const CATS = ['전체', '밥·국', '고기', '면', '해산물', '중식', '주점', '분식', '제과']
-// 노포 점: 지도를 키울수록 점도 커진다. 고른 집은 더 크고 까맣게
+// 노포 점: 지도를 키울수록 점도 커진다. 고른 집은 더 크고 까맣게. 카카오는 level 이 작을수록 가깝다
 const dotRadius = (zoom) => (zoom >= 15 ? 11 : zoom >= 13 ? 9 : 7)
+const kakaoRadius = (level) => (level <= 3 ? 11 : level <= 5 ? 9 : 7)
 const DOT = { color: '#fff', weight: 2, fillColor: '#D8262F', fillOpacity: 0.95 }
 const DOT_ON = { color: '#F3C21B', weight: 3.5, fillColor: '#141414', fillOpacity: 1 }
 
@@ -27,10 +29,11 @@ export default function MapPage({ needLogin, openDetail }) {
   const [favOnly, setFavOnly] = useState(false) // "♥ 찜한 곳"을 눌렀는지. 켜면 지도와 아래 목록이 찜한 곳만 남는다
   const [picked, setPicked] = useState(null)
   const [course, setCourse] = useState(null)
+  const [noMap, setNoMap] = useState(false)
   const mapEl = useRef(null)
   const mapRef = useRef(null)
   const infoRef = useRef(null)
-  const dots = useRef(new Map()) // 노포 id → 지도 위의 점
+  const dots = useRef(new Map()) // 노포 id → 점 칠하기 함수 (on, 반지름)
   const pickedId = useRef(null)
 
   const shown = (list || [])
@@ -38,16 +41,12 @@ export default function MapPage({ needLogin, openDetail }) {
     .sort((a, b) => b.years - a.years)
 
   // 점 모양 다시 그리기: 확대 정도에 맞는 크기, 고른 집만 강조
+  // mapRef: { radius() 지금 확대에 맞는 점 크기, focus(lat, lng) 그 집으로 확대 } — 카카오·Leaflet 둘 다 같은 모양
   function paintDots() {
     const m = mapRef.current
     if (!m) return
-    const r = dotRadius(m.getZoom())
-    dots.current.forEach((dot, id) => {
-      const on = id === pickedId.current
-      dot.setStyle(on ? DOT_ON : DOT)
-      dot.setRadius(on ? r + 4 : r)
-      if (on) dot.bringToFront()
-    })
+    const r = m.radius()
+    dots.current.forEach((paint, id) => paint(id === pickedId.current, r))
   }
 
   function pick(n) {
@@ -59,42 +58,107 @@ export default function MapPage({ needLogin, openDetail }) {
   }
 
   useEffect(() => {
-    const L = window.L
-    if (!L || !mapEl.current || !list) return
-    const m = L.map(mapEl.current).setView([36.34, 127.4], 11)
-    mapRef.current = m
-    L.tileLayer(TILE, { attribution: ATTR, maxZoom: 19 }).addTo(m)
+    const el = mapEl.current
+    if (!el || !list) return
+    const rows = list.filter(
+      (n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!favOnly || FAV_IDS.has(n.id)),
+    )
+    const inGu = (f) => gu === '전체' || f.properties.name === gu
     let alive = true
-    loadGu().then((g) => {
-      if (!alive || !g) return
-      L.geoJSON(g, {
-        filter: (f) => gu === '전체' || f.properties.name === gu,
-        style: { color: '#1F4FB4', weight: 2.5, fill: false, opacity: 0.8, dashArray: '6 5' },
-      }).addTo(m)
-    })
-    const rows = list
-      .filter((n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!favOnly || FAV_IDS.has(n.id)))
-    dots.current = new Map()
-    rows.forEach((n) =>
-      dots.current.set(
-        n.id,
-        L.circleMarker([n.lat, n.lng], { ...DOT, radius: dotRadius(m.getZoom()) })
+    let undo = () => {}
+
+    function drawKakao(k) {
+      const m = new k.maps.Map(el, { center: new k.maps.LatLng(36.34, 127.4), level: 8 })
+      const LL = (lat, lng) => new k.maps.LatLng(lat, lng)
+      loadGu().then((g) => {
+        if (!alive || !g) return
+        g.features.filter(inGu).forEach((f) =>
+          rings(f.geometry).forEach(
+            (ring) =>
+              new k.maps.Polyline({ map: m, path: ring.map(([x, y]) => LL(y, x)), strokeWeight: 2.5, strokeColor: '#1F4FB4', strokeOpacity: 0.8, strokeStyle: 'dash' }),
+          ),
+        )
+      })
+      dots.current = new Map()
+      rows.forEach((n) => {
+        const d = document.createElement('div')
+        d.className = 'kdot'
+        d.title = `${n.name} · ${n.license_year}`
+        d.onclick = () => pick(n)
+        const ov = new k.maps.CustomOverlay({ map: m, position: LL(n.lat, n.lng), content: d, xAnchor: 0.5, yAnchor: 0.5, zIndex: 1 })
+        dots.current.set(n.id, (on, r) => {
+          d.className = on ? 'kdot on' : 'kdot'
+          d.style.width = d.style.height = `${(on ? r + 4 : r) * 2}px`
+          ov.setZIndex(on ? 10 : 1)
+        })
+      })
+      mapRef.current = {
+        radius: () => kakaoRadius(m.getLevel()),
+        focus: (lat, lng) => {
+          m.setLevel(3)
+          m.setCenter(LL(lat, lng))
+        },
+      }
+      k.maps.event.addListener(m, 'zoom_changed', paintDots)
+      paintDots()
+      const t = setTimeout(() => {
+        if (!alive) return
+        m.relayout()
+        if (rows.length) {
+          const b = new k.maps.LatLngBounds()
+          rows.forEach((n) => b.extend(LL(n.lat, n.lng)))
+          m.setBounds(b, 20, 20, 20, 20)
+          if (m.getLevel() < 3) m.setLevel(3)
+        }
+      }, 60)
+      undo = () => {
+        clearTimeout(t)
+        el.innerHTML = ''
+      }
+    }
+
+    function drawLeaflet(L) {
+      const m = L.map(el).setView([36.34, 127.4], 11)
+      L.tileLayer(TILE, { attribution: ATTR, maxZoom: 19 }).addTo(m)
+      loadGu().then((g) => {
+        if (!alive || !g) return
+        L.geoJSON(g, { filter: inGu, style: { color: '#1F4FB4', weight: 2.5, fill: false, opacity: 0.8, dashArray: '6 5' } }).addTo(m)
+      })
+      dots.current = new Map()
+      rows.forEach((n) => {
+        const dot = L.circleMarker([n.lat, n.lng], { ...DOT, radius: dotRadius(m.getZoom()) })
           .bindTooltip(`${n.name} · ${n.license_year}`)
           .on('click', () => pick(n))
-          .addTo(m),
-      ),
-    )
-    m.on('zoomend', paintDots)
-    paintDots()
-    const t = setTimeout(() => {
+          .addTo(m)
+        dots.current.set(n.id, (on, r) => {
+          dot.setStyle(on ? DOT_ON : DOT)
+          dot.setRadius(on ? r + 4 : r)
+          if (on) dot.bringToFront()
+        })
+      })
+      mapRef.current = { radius: () => dotRadius(m.getZoom()), focus: (lat, lng) => m.setView([lat, lng], 16) }
+      m.on('zoomend', paintDots)
+      paintDots()
+      const t = setTimeout(() => {
+        if (!alive) return
+        m.invalidateSize()
+        if (rows.length) m.fitBounds(rows.map((n) => [n.lat, n.lng]), { padding: [20, 20], maxZoom: 15 })
+      }, 60)
+      undo = () => {
+        clearTimeout(t)
+        m.remove()
+      }
+    }
+
+    loadKakao().then((k) => {
       if (!alive) return
-      m.invalidateSize()
-      if (rows.length) m.fitBounds(rows.map((n) => [n.lat, n.lng]), { padding: [20, 20], maxZoom: 15 })
-    }, 60)
+      if (k) drawKakao(k)
+      else if (window.L) drawLeaflet(window.L)
+      else setNoMap(true)
+    })
     return () => {
       alive = false
-      clearTimeout(t)
-      m.remove()
+      undo()
       mapRef.current = null
       dots.current = new Map()
     }
@@ -133,13 +197,13 @@ export default function MapPage({ needLogin, openDetail }) {
           </button>
         ))}
       </div>
-      <div className="lmap" ref={mapEl}>
-        {!window.L && (
-          <p className="muted" style={{ padding: 16 }}>
-            지도를 불러오지 못했어유. 아래 목록에서 골라 주셔유.
-          </p>
-        )}
-      </div>
+      {/* 지도 라이브러리가 이 칸을 통째로 쓰므로 React 는 안을 건드리지 않는다 */}
+      <div className="lmap" ref={mapEl} />
+      {noMap && (
+        <p className="muted" style={{ padding: 16 }}>
+          지도를 불러오지 못했어유. 아래 목록에서 골라 주셔유.
+        </p>
+      )}
       <div className="minfo" ref={infoRef}>
         {picked && (
           <>
@@ -189,7 +253,7 @@ export default function MapPage({ needLogin, openDetail }) {
             key={n.id}
             className="row"
             onClick={() => {
-              mapRef.current?.setView([n.lat, n.lng], 16)
+              mapRef.current?.focus(n.lat, n.lng)
               pick(n)
             }}
           >

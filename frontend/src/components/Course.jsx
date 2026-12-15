@@ -2,40 +2,78 @@
 // 코스 고르기는 lib/shared.js 의 buildCourse.
 import { Fragment, useEffect, useRef } from 'react'
 import { ATTR, TILE, walkMin } from '../lib/shared.js'
+import { loadKakao } from '../lib/kakao.js'
 
 function CourseMap({ stops }) {
   const ref = useRef(null)
   useEffect(() => {
-    const L = window.L
-    if (!L || !ref.current) return
-    const ll = stops.map((p) => [p.lat, p.lng])
-    const m = L.map(ref.current, { scrollWheelZoom: false, zoomControl: false }).setView(ll[0], 16)
-    L.tileLayer(TILE, { attribution: ATTR, maxZoom: 19 }).addTo(m)
-    L.polyline(ll, { color: '#141414', weight: 4, dashArray: '8 7' }).addTo(m)
-    stops.forEach((p, i) =>
-      L.marker([p.lat, p.lng], {
-        icon: L.divIcon({ className: '', html: `<div class="pin p-${p.t}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
-      })
-        .bindTooltip(p.n)
-        .addTo(m),
-    )
     const el = ref.current
-    const fit = () => {
-      if (!el.isConnected || !el.offsetWidth) return
-      m.invalidateSize()
-      m.fitBounds(ll, { padding: [30, 30], maxZoom: 17 })
+    if (!el) return
+    let alive = true
+    let undo = () => {}
+
+    function drawKakao(k) {
+      const LL = (p) => new k.maps.LatLng(p.lat, p.lng)
+      const m = new k.maps.Map(el, { center: LL(stops[0]), level: 3 })
+      m.setZoomable(false) // 휠로 화면을 내리다 지도가 확대되지 않게
+      new k.maps.Polyline({ map: m, path: stops.map(LL), strokeWeight: 4, strokeColor: '#141414', strokeStyle: 'dash' })
+      stops.forEach((p, i) => {
+        const d = document.createElement('div')
+        d.className = `pin p-${p.t}`
+        d.title = p.n
+        d.textContent = i + 1
+        new k.maps.CustomOverlay({ map: m, position: LL(p), content: d, xAnchor: 0.5, yAnchor: 0.5 })
+      })
+      const fit = () => {
+        if (!el.isConnected || !el.offsetWidth) return
+        m.relayout()
+        const b = new k.maps.LatLngBounds()
+        stops.forEach((p) => b.extend(LL(p)))
+        m.setBounds(b, 30, 30, 30, 30)
+      }
+      return fit
     }
-    fit()
-    const t = setTimeout(fit, 150)
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
+
+    function drawLeaflet(L) {
+      const ll = stops.map((p) => [p.lat, p.lng])
+      const m = L.map(el, { scrollWheelZoom: false, zoomControl: false }).setView(ll[0], 16)
+      L.tileLayer(TILE, { attribution: ATTR, maxZoom: 19 }).addTo(m)
+      L.polyline(ll, { color: '#141414', weight: 4, dashArray: '8 7' }).addTo(m)
+      stops.forEach((p, i) =>
+        L.marker([p.lat, p.lng], {
+          icon: L.divIcon({ className: '', html: `<div class="pin p-${p.t}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
+        })
+          .bindTooltip(p.n)
+          .addTo(m),
+      )
+      undo = () => m.remove()
+      return () => {
+        if (!el.isConnected || !el.offsetWidth) return
+        m.invalidateSize()
+        m.fitBounds(ll, { padding: [30, 30], maxZoom: 17 })
+      }
+    }
+
+    loadKakao().then((k) => {
+      if (!alive || !(k || window.L)) return
+      const fit = k ? drawKakao(k) : drawLeaflet(window.L)
+      fit()
+      const t = setTimeout(fit, 150)
+      const ro = new ResizeObserver(fit)
+      ro.observe(el)
+      const off = undo
+      undo = () => {
+        clearTimeout(t)
+        ro.disconnect()
+        off()
+        el.innerHTML = ''
+      }
+    })
     return () => {
-      clearTimeout(t)
-      ro.disconnect()
-      m.remove()
+      alive = false
+      undo()
     }
   }, [stops])
-  if (!window.L) return null
   return <div className="cmap" ref={ref} />
 }
 
