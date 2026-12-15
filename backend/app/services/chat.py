@@ -253,7 +253,7 @@ def parse(text, rows):
             found["prefs"].append(key)
 
     found["far"] = _has(r"멀|먼\s*데|가까운\s*데로|더\s*가까", text) and not _has(r"안\s*멀", text)
-    found["another"] = _has(r"다른\s*(데|곳|집|거)|딴\s*(데|곳|집)|또\s*(보여|추천)|더\s*보여", text)
+    found["another"] = _has(r"다른\s*(데|곳|집|거)|딴\s*(데|곳|집)|또\s*(보여|추천)|더\s*(보여|추천)", text)
     for pattern, idx in ORDINALS:
         if _has(pattern, text):
             found["ordinal"] = idx

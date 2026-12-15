@@ -27,6 +27,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const ll = `${encodeURIComponent(nopo.name)},${nopo.lat},${nopo.lng}`
   const kakao = nopo.kakao_place_id ? `https://place.map.kakao.com/${nopo.kakao_place_id}` : `https://map.kakao.com/link/search/${q}`
   const baekyeon = nopo.is_baekyeon || nopo.tags?.includes('백년가게')
+  const closed = (/연중무휴/.test(nopo.closed_days) ? '' : '휴무 ') + (nopo.closed_days || '').replace(/\s*※/, ' ※') // "휴무 연중무휴"가 되지 않게
   const state = openState(nopo)
   const walks = WALKS.filter(([k]) => nopo.walk_min?.[k] != null)
   const price = nopo.good_price?.menu
@@ -122,7 +123,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
                     {nopo.closed_days && (
                       <>
                         <br />
-                        <small>휴무 {nopo.closed_days}</small>
+                        <small>{closed}</small>
                       </>
                     )}
                     <small> · 방문 전 확인</small>
@@ -133,7 +134,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
                     {nopo.closed_days && (
                       <>
                         <br />
-                        <small>휴무 {nopo.closed_days}</small>
+                        <small>{closed}</small>
                       </>
                     )}
                   </>

@@ -8,9 +8,11 @@ import { repThumb } from '../lib/dex.js'
 import mock from '../mocks/book.json'
 import { ATTR, TILE, buildCourse, distFrom, fmtDist, useNopo } from '../lib/shared.js'
 import { loadKakao, rings } from '../lib/kakao.js'
+import { api, useMe } from '../lib/me.js'
 
-// 찜한 곳: 로그인과 /api/favorites 가 생기기 전까지는 예시 목록(mocks/book.json)을 쓴다
+// 찜한 곳: 로그인 전에는 예시 목록(mocks/book.json), 로그인하면 내 찜(/api/favorites)
 const FAV_IDS = new Set(mock.favorites)
+const NO_FAVS = new Set()
 const GUS = ['전체', '동구', '중구', '서구', '유성구', '대덕구']
 const CATS = ['전체', '밥·국', '고기', '면', '해산물', '중식', '주점', '분식', '제과']
 // 노포 점: 지도를 키울수록 점도 커진다. 고른 집은 더 크고 가장 진한 주황에 흰 테두리. 카카오는 level 이 작을수록 가깝다
@@ -34,6 +36,11 @@ export default function MapPage({ needLogin, openDetail }) {
   const [gu, setGu] = useState('전체')
   const [cat, setCat] = useState('전체')
   const [favOnly, setFavOnly] = useState(false) // "♥ 찜한 곳"을 눌렀는지. 켜면 지도와 아래 목록이 찜한 곳만 남는다
+  const { me } = useMe()
+  const [myFavs, setMyFavs] = useState(null) // 로그인한 사람의 찜 (노포 id)
+  const favs = me ? myFavs || NO_FAVS : FAV_IDS
+  const onlyIds = favOnly ? favs : null // 지도는 이 값이 바뀔 때만 다시 그린다
+  const [limit, setLimit] = useState(30) // 목록에 몇 곳까지 보여 줄지
   const [picked, setPicked] = useState(null)
   const [course, setCourse] = useState(null)
   const [noMap, setNoMap] = useState(false)
@@ -43,8 +50,13 @@ export default function MapPage({ needLogin, openDetail }) {
   const dots = useRef(new Map()) // 노포 id → 점 칠하기 함수 (on, 반지름)
   const pickedId = useRef(null)
 
+  useEffect(() => {
+    if (me && favOnly) api('/favorites').then((r) => setMyFavs(new Set(r.map((n) => n.id)))).catch(() => setMyFavs(new Set()))
+  }, [me?.id, favOnly])
+  useEffect(() => setLimit(30), [gu, cat, favOnly])
+
   const shown = (list || [])
-    .filter((n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!favOnly || FAV_IDS.has(n.id)))
+    .filter((n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!onlyIds || onlyIds.has(n.id)))
     .sort((a, b) => b.years - a.years)
 
   // 점 모양 다시 그리기: 확대 정도에 맞는 크기, 고른 집만 강조
@@ -68,7 +80,7 @@ export default function MapPage({ needLogin, openDetail }) {
     const el = mapEl.current
     if (!el || !list) return
     const rows = list.filter(
-      (n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!favOnly || FAV_IDS.has(n.id)),
+      (n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!onlyIds || onlyIds.has(n.id)),
     )
     const inGu = (f) => gu === '전체' || f.properties.name === gu
     let alive = true
@@ -183,7 +195,7 @@ export default function MapPage({ needLogin, openDetail }) {
       mapRef.current = null
       dots.current = new Map()
     }
-  }, [list, gu, cat, favOnly])
+  }, [list, gu, cat, onlyIds])
 
   return (
     <>
@@ -235,7 +247,7 @@ export default function MapPage({ needLogin, openDetail }) {
               onSave={needLogin}
               onDetail={openDetail}
               heart
-              saved={FAV_IDS.has(picked.id)}
+              saved={favOnly}
               thumb={repThumb(picked)}
             />
             <button type="button" className="cta" style={{ margin: '8px 0 0', width: '100%' }} onClick={() => setCourse({ ...buildCourse(picked, 0), off: 0 })}>
@@ -267,10 +279,10 @@ export default function MapPage({ needLogin, openDetail }) {
       <div className="mlist">
         {/* 누르면 목록이 화면 맨 위로 오게 내려간다 */}
         <button type="button" className="sec" onClick={(e) => e.currentTarget.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-          {list ? `${favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} <small>{favOnly ? '예시 · 오래된 순' : '오래된 순'}</small>
+          {list ? `${favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} <small>{favOnly && !me ? '예시 · 오래된 순' : '오래된 순'}</small>
           <i aria-hidden="true">▾</i>
         </button>
-        {shown.slice(0, 30).map((n) => (
+        {shown.slice(0, limit).map((n) => (
           <div
             key={n.id}
             className="row"
@@ -287,6 +299,12 @@ export default function MapPage({ needLogin, openDetail }) {
             </p>
           </div>
         ))}
+        {favOnly && me && myFavs?.size === 0 && <p className="muted">아직 찜한 곳이 없어유. 카드의 ♡를 눌러 봐유.</p>}
+        {shown.length > limit && (
+          <button type="button" className="more" onClick={() => setLimit(limit + 30)}>
+            더 보기 ({shown.length - limit}곳 남음)
+          </button>
+        )}
       </div>
     </>
   )

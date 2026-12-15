@@ -662,7 +662,7 @@ button.tc.lock{cursor:pointer}
 .bkh2 .prog i{display:block;height:100%;background:var(--ink);border-radius:99px}
 .bkh2 p{font-size:12.5px;color:var(--ink);margin-top:5px}
 .bkh2 p b{font-size:16px}
-.bkin .more{display:block;width:100%;margin-top:12px;padding:12px 0;border-radius:14px;background:#fff;font-size:13.5px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--line)}
+.bkin .more,.mlist .more{display:block;width:100%;margin-top:12px;padding:12px 0;border-radius:14px;background:#fff;font-size:13.5px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--line)}
 
 /* ── 도감 책: 한지를 실로 엮은 옛 책. 제목은 세로 띠에 붓글씨로 ── */
 .bk2 .art{filter:drop-shadow(0 3px 0 rgba(74,53,36,.22))}
@@ -888,3 +888,6 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .me-login{padding:80px 24px;text-align:center}
 .me-login p{margin:0 0 16px;color:var(--sub)}
 .me-login button{padding:12px 22px;border:0;border-radius:12px;background:#FEE500;color:#191919;font-weight:700;font-size:15px}
+/* 좁은 휴대폰(350px 이하): 채팅 위쪽 버튼이 두 줄로 깨지지 않게 */
+.ctop button{white-space:nowrap}
+@media (max-width:350px){.ctop{gap:4px}.ctop button{padding-left:8px!important;padding-right:8px!important;font-size:11.5px!important}}

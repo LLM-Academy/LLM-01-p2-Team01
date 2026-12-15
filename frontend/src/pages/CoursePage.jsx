@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { CourseReceipt } from '../components/Course.jsx'
 import data from '../mocks/courses.json'
 import walkData from '../mocks/course_walks.json'
+import { useMe } from '../lib/me.js'
 import { decodePath, useNopo } from '../lib/shared.js'
 
 const AREAS = [
@@ -25,6 +26,7 @@ function toCourse(c, byId) {
 
 export default function CoursePage({ needLogin }) {
   const { list, error } = useNopo()
+  const { me } = useMe()
   const [view, setView] = useState('popular') // 'popular' 인기 코스 | 'saved' 저장한 코스
   const [area, setArea] = useState('sungsimdang') // 인기 코스를 어느 근처로 볼지
   const byId = new Map((list || []).map((n) => [n.id, n]))
@@ -66,6 +68,8 @@ export default function CoursePage({ needLogin }) {
             </div>
           ))}
         </>
+      ) : me ? (
+        <p className="muted">코스 저장은 아직 준비 중이에유.</p>
       ) : (
         <p className="muted">
           코스를 저장하려면 로그인해 주세요.{' '}
