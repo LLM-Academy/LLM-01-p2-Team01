@@ -23,8 +23,12 @@ const when = (iso) => {
 }
 
 export default function MyPage({ toast }) {
-  const { me, setMe, needLogin } = useMe()
+  const { me, setMe, needLogin, refreshMe } = useMe()
   const [view, setView] = useState('home')
+  // 다른 탭에서 찜·카드·기록이 바뀌었을 수 있어서, 마이페이지를 열 때마다 숫자를 새로 받는다
+  useEffect(() => {
+    refreshMe()
+  }, [refreshMe])
   const [askOut, setAskOut] = useState(false) // 로그아웃 확인 창
   const top = useRef(null)
 
