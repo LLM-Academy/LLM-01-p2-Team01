@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
 import DexCard, { DexCardBack } from '../components/DexCard.jsx'
 import mock from '../mocks/book.json'
+import { api, useMe } from '../lib/me.js'
 import { skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
 import { avatar, store, useNopo } from '../lib/shared.js'
 
@@ -282,6 +283,8 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
 
 export default function BookPage({ needLogin, openDetail, toast }) {
   const [preview, setPreview] = useState(false)
+  const { me } = useMe()
+  const [favList, setFavList] = useState(null) // 로그인했으면 서버의 찜 (노포 id 목록)
   const { list, error } = useNopo()
   // 카드로 등록한 노포 { id: 등록한 날짜 }
   const [got, setGot] = useState(() => store('dex_got') || Object.fromEntries(mock.cards.map((c) => [c.nopo_id, c.acquired_at])))
@@ -297,7 +300,14 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   const [tierOn, setTierOn] = useState(null) // 모은 현황에서 누른 등급. 있으면 도감 카드를 그 등급만 보여 준다
   const cardsRef = useRef(null)
 
-  if (!preview) {
+  // 로그인했으면 찜·카드는 서버(/api/favorites, /api/cards)에서 가져온다. 로그인 전 미리 보기는 예시 데이터
+  useEffect(() => {
+    if (!me) return
+    api('/favorites').then((r) => setFavList(r.map((n) => n.id))).catch(() => setFavList([]))
+    api('/cards').then((r) => setGot(Object.fromEntries(r.map((n) => [n.id, n.saved_at])))).catch(() => setGot({}))
+  }, [me])
+
+  if (!preview && !me) {
     return (
       <div className="gate">
         <img src={avatar(false)} alt="" />
@@ -319,7 +329,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   if (!list) return <p className="muted pad">{error ? '도감을 못 불러왔어유.' : '불러오는 중…'}</p>
 
   const byId = new Map(list.map((n) => [n.id, n]))
-  const favorites = mock.favorites.map((id) => byId.get(id)).filter(Boolean)
+  const favorites = (me ? favList || [] : mock.favorites).map((id) => byId.get(id)).filter(Boolean)
   const cards = Object.keys(got)
     .map((id) => byId.get(+id))
     .filter(Boolean)
@@ -369,8 +379,16 @@ export default function BookPage({ needLogin, openDetail, toast }) {
       toast?.('사진을 저장하지 못했어유. 저장 공간이 꽉 찼을 수 있어유.')
       return null
     }
+    if (me) {
+      try {
+        await api(`/cards/${nopo.id}`, { method: 'POST' })
+      } catch (e) {
+        toast?.(e.message)
+        return null
+      }
+    }
     const next = { ...got, [nopo.id]: new Date().toISOString() }
-    store('dex_got', next)
+    if (!me) store('dex_got', next)
     setGot(next)
     // 이번 카드로 새로 열린 달수 옷 (책 id 목록)
     const skins = books.filter((b) => !skinUnlocked(haveIn(b), b.ids.length) && skinUnlocked(haveIn(b, next), b.ids.length)).map((b) => b.id)
@@ -463,6 +481,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
         </div>
       ) : (
         <>
+{!me && (
       <div className="pv-note">
         <span>
           <b>예시 화면이에유.</b> 등록한 카드와 사진은 이 기기에만 저장돼유.
@@ -471,6 +490,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           닫기
         </button>
       </div>
+      )}
 
       <p className="sec" style={{ padding: 0 }}>
         모은 현황{' '}
