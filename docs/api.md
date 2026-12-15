@@ -87,7 +87,7 @@
 
 | `type` | 언제 | 더 있는 칸 |
 |---|---|---|
-| `question` | 다음 질문 | `options` (객관식일 때만) |
+| `question` | 다음 질문 | `options` (글로 쓰는 중에도 보냄. 화면은 고르기일 때만 보여 줌) |
 | `result` | 노포 3곳 추천 | `items`, `widened_note` |
 | `priority` | "뭐가 제일 중요해유?" | `options` |
 | `reply` | 출발지 묻기, 데이터에 없는 것, 대전 밖, 목록 끝 | 없음 |

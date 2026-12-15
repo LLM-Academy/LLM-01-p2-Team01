@@ -1,6 +1,6 @@
 // 챗봇 "물어봐유" (기획서 5-1, 5-2). 화면 모양과 흐름은 1차 시연 프로토타입과 같고,
 // 알아듣기·질문·추천은 서버(/api/chat)가 한다. 대화 상태(state)는 서버가 주는 그대로 다음 요청에 돌려준다.
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseReceipt } from '../components/Course.jsx'
 import { LMK, avatar, buildCourse, fmtDist } from '../lib/shared.js'
@@ -151,6 +151,38 @@ function WhenPicker({ value, onPick, onClose }) {
   )
 }
 
+// 추천 카드: 옆으로 넘겨 본다. 손으로 밀거나 카드 사이의 화살표를 누른다
+function CardRow({ children }) {
+  const ref = useRef(null)
+  const [at, setAt] = useState(0)
+  const n = children.length
+  const cards = () => ref.current.querySelectorAll('.card')
+  const step = () => cards()[1].offsetLeft - cards()[0].offsetLeft
+  const go = (i) => {
+    const c = cards()[i]
+    ref.current.scrollTo({ left: c.offsetLeft - (ref.current.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' })
+  }
+  return (
+    <div className="cards">
+      <div className="row" ref={ref} onScroll={(e) => n > 1 && setAt(Math.min(n - 1, Math.round(e.currentTarget.scrollLeft / step())))}>
+        {children.map((c, i) => (
+          <Fragment key={c.key}>
+            {/* 지나온 틈은 앞으로(‹), 아직 안 간 틈은 다음으로(›) */}
+            {i > 0 && (
+              <div className="gap">
+                <button type="button" aria-label={i <= at ? '이전 집' : '다음 집'} onClick={() => go(i <= at ? i - 1 : i)}>
+                  {i <= at ? '‹' : '›'}
+                </button>
+              </div>
+            )}
+            {c}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function splitQuestion(text) {
   const i = text.lastIndexOf('. ')
   return i < 0 ? ['', text] : [text.slice(0, i + 1), text.slice(i + 2)]
@@ -164,7 +196,16 @@ function itemDistance(item) {
 // 홈 화면 배경 위에 겹쳐서 그려진다 (HomePage). onHome: 대화를 접고 날씨 수달 화면으로 돌아가기
 // 추천 결과 아래 버튼: 같은 조건으로 다음 세 곳 / 지난 대화는 두고 처음부터 새로
 const MORE = '다른 데 보여 줘' // 서버가 이미 아는 말: 본 집은 빼고 다음 후보를 준다
-const NEXT = [{ label: '더 추천받기', send: MORE }, { label: '새로 추천받기', again: true }]
+const NEXT = [{ label: '더 추천받기', send: MORE }]
+const say = (l) => ({ label: l, send: l })
+const FIRST_CHIPS = { ex: true, list: FIRST_EXAMPLES.map(say) }
+
+// 서버 답에 딸린 보기 (없으면 null)
+function chipsOf(data) {
+  if (data.type === 'result') return { ex: true, list: [...(data.examples || []).filter((l) => l !== MORE).map(say), ...NEXT] }
+  if (data.options?.length) return { list: data.options.map((o) => ({ label: o.label, id: o.id, count: o.count })) }
+  return data.examples?.length ? { ex: true, list: data.examples.map(say) } : null
+}
 
 export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const [entries, setEntries] = useState(() => [E('hero'), E('mode')])
@@ -178,6 +219,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const [whenPick, setWhenPick] = useState(null) // 머리 카드에서 고른 날짜·시간 (다음 요청에 실어 보냄)
   const [whenOpen, setWhenOpen] = useState(false)
   const sessionId = useRef(newSessionId())
+  const lastChips = useRef(null) // 마지막 답에 딸린 보기. 쓰다가 "고르기"로 바꾸면 바로 보여 준다
   const gen = useRef(0) // "처음부터 다시"를 누르면 올라간다. 그 전에 기다리던 답은 버린다
   const game = useRef(null) // 손님이 말한 경기 시각(분). 있으면 카드에 "시간 계산" 줄을 더한다
   const msgs = useRef(null)
@@ -205,9 +247,30 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const ph = phList[tick % phList.length]
 
   const push = (...xs) => setEntries((prev) => [...prev, ...xs])
-  // 새로 말하면 앞의 보기는 못 누르게 하고, 누른 보기는 표시한다
-  const lockChips = (pickedId) =>
-    setEntries((prev) => prev.map((e) => (e.k === 'chips' && !e.used ? { ...e, used: true, pick: e.id === pickedId?.entry ? pickedId.i : e.pick } : e)))
+  // 새로 말하면 앞의 보기를 지나간 것으로 두고 누른 보기를 표시한다. before 는 답하기 직전의 대화 상태 (rewind 가 쓴다)
+  const lockChips = (pickedId) => {
+    const before = { state, mode, whenPick, lastItems, game: game.current, chips: lastChips.current }
+    setEntries((prev) => prev.map((e) => (e.k === 'chips' && !e.used ? { ...e, used: true, before, pick: e.id === pickedId?.entry ? pickedId.i : e.pick } : e)))
+  }
+
+  // 지나간 보기에서 다른 것을 누르면 그 질문으로 돌아간다: 뒤의 대화를 지우고, 상태를 되돌린 다음 새로 고른 것으로 답한다
+  const [redo, setRedo] = useState(null)
+  function rewind(entry, i) {
+    const b = entry.before
+    setState(b.state)
+    setMode(b.mode)
+    setWhenPick(b.whenPick)
+    setLastItems(b.lastItems)
+    game.current = b.game
+    lastChips.current = b.chips
+    setEntries((prev) => [...prev.slice(0, prev.findIndex((e) => e.id === entry.id)), { ...entry, used: false, pick: undefined }])
+    setRedo({ entry: { ...entry, used: false }, i })
+  }
+  useEffect(() => {
+    if (!redo) return
+    setRedo(null)
+    pickChip(redo.entry, redo.i, redo.entry.list[redo.i]) // 되돌린 상태로 다시 그려진 뒤라 새 state 로 묻는다
+  }, [redo])
 
   const think = (fn, ms = 420) => {
     const g = gen.current
@@ -227,22 +290,25 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     push(E('me', { text: MODE[m] }))
     think(() => {
       push(E('bot', { text: SAY.first }))
-      if (m === 'choice') push(E('chips', { ex: true, list: FIRST_EXAMPLES.map((l) => ({ label: l, send: l })) }))
+      if (m === 'choice') push(E('chips', FIRST_CHIPS))
       setPhase('first')
       inputRef.current?.focus()
     }, 300)
   }
 
-  // 대화 도중에 방식 바꾸기: 하던 대화는 그대로 두고, 다음 질문부터 새 방식으로 묻는다
+  // 대화 도중에 방식 바꾸기: 하던 대화는 그대로 두고, 고르기로 바꾸면 방금 질문의 보기를 바로 보여 준다
   function switchMode(m) {
     if (m === mode || busy) return
     setMode(m)
     lockChips(null)
     push(
       E('me', { text: MODE[m] }),
-      E('bot', { text: m === 'choice' ? '알겠어유. 다음 질문부터 보기를 드릴게유.' : '알겠어유. 이제 편하게 글로 써 줘유.' }),
+      E('bot', { text: m === 'choice' ? '알겠어유. 아래에서 골라 봐유.' : '알겠어유. 이제 편하게 글로 써 줘유.' }),
     )
-    if (m === 'chat') {
+    if (m === 'choice') {
+      push(E('chips', lastChips.current || FIRST_CHIPS))
+      setPhase('choice')
+    } else {
       setPhase(state?.pending || (lastItems.length ? 'result' : 'first'))
       inputRef.current?.focus()
     }
@@ -255,37 +321,23 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setInput('')
     setState(null)
     setLastItems([])
+    lastChips.current = null
     setMode(null)
     setPhase('mode')
     sessionId.current = newSessionId()
     setEntries([E('hero'), E('mode')])
   }
 
-  // 지난 대화는 화면에 남겨 두고, 추천만 새로 시작한다 (방식도 다시 고름)
-  function again() {
-    gen.current += 1
-    game.current = null
-    setBusy(false)
-    setInput('')
-    setState(null)
-    setLastItems([])
-    setMode(null)
-    setPhase('mode')
-    lockChips(null)
-    sessionId.current = newSessionId()
-    push(E('me', { text: '새로 추천받을래유' }), E('bot', { text: '좋아유, 새로 골라 드릴게유. 이번엔 어떻게 얘기하는 게 편혀유?' }), E('mode'))
-  }
-
   function showResponse(data, curMode) {
     const out = []
+    const chips = chipsOf(data)
+    if (chips) lastChips.current = chips // 보기 없는 답(거절·안내)이면 앞 질문의 보기를 그대로 둔다
     if (data.type === 'question') {
       const [summary, q] = splitQuestion(data.message)
       out.push(E('bot', { text: summary, q }))
       out.push(E('cnt', { text: `질문 ${data.state?.question_count ?? 1} / 최대 4` }))
-      if (curMode === 'choice' && data.options?.length) {
-        out.push(E('chips', { list: data.options.map((o) => ({ label: o.label, id: o.id, count: o.count })) }))
-      }
-      setPhase(curMode === 'choice' && data.options?.length ? 'choice' : data.state?.pending || 'first')
+      if (curMode === 'choice' && chips) out.push(E('chips', chips))
+      setPhase(curMode === 'choice' && chips ? 'choice' : data.state?.pending || 'first')
     } else if (data.type === 'result') {
       out.push(E('bot', { text: data.message }))
       if (data.when_note) out.push(E('bot', { text: data.when_note }))
@@ -295,8 +347,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       setLastItems(data.items)
       scrollTo.current = out[0].id
       if (curMode === 'choice') {
-        const ex = (data.examples || []).filter((l) => l !== MORE).map((l) => ({ label: l, send: l }))
-        out.push(E('chips', { ex: true, list: [...ex, ...NEXT] }))
+        out.push(E('chips', chips))
         out.push(E('cta'))
       } else {
         out.push(E('bot', { text: SAY.afterChat }))
@@ -305,15 +356,11 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       setPhase('result')
     } else if (data.type === 'priority') {
       out.push(E('bot', { text: data.message }))
-      if (curMode === 'choice' && data.options?.length) {
-        out.push(E('chips', { list: data.options.map((o) => ({ label: o.label, id: o.id })) }))
-      }
+      if (curMode === 'choice' && chips) out.push(E('chips', chips))
       setPhase('priority')
     } else {
       out.push(E('bot', { text: data.message }))
-      if (curMode === 'choice' && data.examples?.length) {
-        out.push(E('chips', { ex: true, list: data.examples.map((l) => ({ label: l, send: l })) }))
-      }
+      if (curMode === 'choice' && chips) out.push(E('chips', chips))
     }
     push(...out)
   }
@@ -382,7 +429,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   }
 
   function pickChip(entry, i, c) {
-    if (busy || entry.used) return
+    if (busy) return
+    if (entry.used) return rewind(entry, i)
     if (c.id === 'other') {
       // "그 외 (직접 입력)": 입력창으로
       setPhase(state?.pending || 'first')
@@ -390,8 +438,6 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       return
     }
     lockChips({ entry: entry.id, i })
-    if (c.reset) return restart()
-    if (c.again) return again()
     if (c.course) {
       push(E('me', { text: c.label }))
       return think(() => {
@@ -407,8 +453,10 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setWhenOpen(false)
     setWhenPick(w)
     // 이미 추천을 받았으면 그 날짜로 바로 다시 고른다. 아직이면 다음 질문·추천부터 반영된다
-    if (lastItems.length && mode && !busy) ask(whenSentence(w))
-    else toast?.(`${w.label} 기준으로 골라 드릴게유`)
+    if (lastItems.length && mode && !busy) {
+      lockChips(null)
+      ask(whenSentence(w))
+    } else toast?.(`${w.label} 기준으로 골라 드릴게유`)
   }
   const whenNow = whenPick || state?.when
 
@@ -421,8 +469,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       push(E('me', { text: t }))
       return think(askCourse)
     }
-    if (/^(처음|처음부터)/.test(t)) return restart()
-    if (/^새로/.test(t)) return again()
+    if (/^(처음|새로)/.test(t)) return restart()
     ask(t)
   }
 
@@ -465,7 +512,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                 <div key={e.id} className="chat-hero">
                   <img src={avatar(false)} alt="" />
                   <div>
-                    <span>대전 노포만 30년 넘게 다닌 수달, 달수가 골라 드려유</span>
+                    <span>대전 노포만 30년 넘게 다닌 수달,<br />달수가 골라 드려유</span>
                     <button type="button" className={`when-btn${whenNow ? ' on' : ''}`} onClick={() => setWhenOpen((o) => !o)} aria-expanded={whenOpen}>
                       🗓 {whenNow ? `${whenNow.label}${['오늘', '지금'].includes(whenNow.label) ? '' : '에'} 가유` : '날짜·시간 설정'}
                     </button>
@@ -544,7 +591,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
               )
             case 'cards':
               return (
-                <div key={e.id} className="cards">
+                <CardRow key={e.id}>
                   {e.items.map((it) => (
                     <NopoCard
                       key={it.nopo.id}
@@ -559,7 +606,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                       game={e.game}
                     />
                   ))}
-                </div>
+                </CardRow>
               )
             case 'cta':
               return (
