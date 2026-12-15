@@ -25,9 +25,10 @@ function kakaoLinks(nopo) {
 }
 
 // thumb: 대표 사진. 있으면 이름과 저장(하트)·도장 사이에 작게 보여 준다
-// heart: 저장을 카드 위쪽 하트로 둔다. 아래 줄은 노포지도는 "자세히"만, 챗봇(route)은 "길찾기"도 남긴다
+// heart: 저장을 하트로 둔다. 노포지도는 카드 위쪽(아래 줄은 "자세히"만),
+// lowHeart(챗봇)면 점선 바로 밑 오른쪽에 두고 아래 줄은 "자세히·길찾기" 두 칸
 // onDetail: 이름이나 "자세히"를 누르면 상세 카드를 연다. game: 경기 시각(분)이 있으면 "시간 계산" 줄을 더한다
-export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game, heart, thumb, route }) {
+export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game, heart, thumb, lowHeart }) {
   const links = kakaoLinks(nopo)
   const price = nopo.good_price?.menu ? nopo.good_price.menu.split('/')[0].trim() : null
   const hygiene = nopo.hygiene === '모범음식점' ? '대전시 모범음식점' : nopo.hygiene
@@ -46,15 +47,17 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
     }
   }
 
+  const heartBtn = heart && (
+    <button type="button" className={`heart${on ? ' on' : ''}`} aria-label={`${on ? '찜함' : '찜하기'}, ${like.likes}명이 찜함`} onClick={toggle}>
+      {on ? '♥' : '♡'}
+      <i>{like.likes}</i>
+    </button>
+  )
+
   return (
     <article className={`card k-${KIND[criterion] || 'x'}`}>
       {no != null && <p className="no">{no}</p>}
-      {heart && (
-        <button type="button" className={`heart${on ? ' on' : ''}`} aria-label={`${on ? '찜함' : '찜하기'}, ${like.likes}명이 찜함`} onClick={toggle}>
-          {on ? '♥' : '♡'}
-          <i>{like.likes}</i>
-        </button>
-      )}
+      {!lowHeart && heartBtn}
       <p className="crit">{label}</p>
       <div className={`sign${thumb ? ' has-th' : ''}`}>
         <div>
@@ -72,6 +75,8 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
           <small>인허가</small>
         </div>
       </div>
+      <div className="dlw">
+      {lowHeart && heartBtn}
       <dl>
         {nopo.menu ? (
           <>
@@ -129,7 +134,8 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
           </>
         )}
       </dl>
-      <div className={`act${heart && !route ? ' one' : ''}`}>
+      </div>
+      <div className={`act${lowHeart ? ' two' : heart ? ' one' : ''}`}>
         {onDetail ? (
           <button type="button" onClick={() => onDetail(nopo)}>
             자세히
@@ -139,7 +145,7 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
             카카오맵
           </a>
         )}
-        {(!heart || route) && (
+        {(!heart || lowHeart) && (
           <a href={links.route} target="_blank" rel="noopener noreferrer">
             길찾기
           </a>

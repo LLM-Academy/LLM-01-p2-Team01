@@ -91,7 +91,7 @@
 | `result` | 노포 3곳 추천 | `items`, `widened_note` |
 | `priority` | "뭐가 제일 중요해유?" | `options` |
 | `reply` | 출발지 묻기, 데이터에 없는 것, 대전 밖, 목록 끝 | 없음 |
-| `refuse` | 범위 밖 | 없음 (`message`는 "제가 답변할 수 없는 질문입니다") |
+| `refuse` | 범위 밖 | 없음 (`message`는 "그건 제가 잘 모르겠어유. 대전 노포 찾는 건 자신 있으니께 그거 물어봐 줘유.") |
 
 ```json
 // question
@@ -141,9 +141,9 @@
 `POST /api/course` 요청 `{ "nopo_ids": [1, 5] }`
 → `{ "stops": [{ "type": "nopo" | "spot", "name": "...", "lat": 0, "lng": 0 }], "walk_minutes": 25, "description": "..." }`
 
-## 로그인 (네이버·카카오·구글)
-- `GET /api/auth/{provider}/login` → 제공사 로그인 화면으로 이동
-- `GET /api/auth/{provider}/callback` → 로그인 처리 후 `/` 로 이동
+## 로그인 (카카오)
+- `GET /api/auth/kakao/login` → 카카오 로그인 화면으로 이동 (아직 안 만듦)
+- `GET /api/auth/kakao/callback` → 로그인 처리 후 `/` 로 이동
 - `GET /api/me` → `{ "id": 1, "nickname": "지호", "provider": "kakao" }` / 비로그인 `401`
 - `POST /api/auth/logout` (구현됨, 마이페이지)
 

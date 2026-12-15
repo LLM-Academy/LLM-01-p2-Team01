@@ -32,7 +32,7 @@ _ME = ContextVar("me", default={"pop": {}, "tags": {}, "priority": ["distance", 
 MAX_QUESTIONS = 5      # 첫 질문 포함 최대 질문 수 (기획서 4-3). 날짜는 묻지 않고 머리 카드에서 정한다
 DEFAULT_RADIUS = 30    # 출발지를 말하면 걸어서 30분 안에서 찾는다 (30분 넘으면 "도보 이동 어려움")
 NEAR_RADIUS = 15       # "○○ 근처" 보기를 고르면 걸어서 15분 안
-REFUSE = "제가 답변할 수 없는 질문입니다"
+REFUSE = "그건 제가 잘 모르겠어유. 대전 노포 찾는 건 자신 있으니께 그거 물어봐 줘유."
 
 FIRST_EXAMPLES = [
     "대전역에서 출발, 해장할 국밥",
@@ -77,14 +77,15 @@ PLACE_WORDS = [
 # 대전역·성심당·볼파크가 아닌 곳은 카카오 로컬 API(장소 검색)로 좌표·동네를 찾는다 (COMPLIANCE 규칙 4: 장소 검색만)
 NEAR = r"근처|앞|주변|부근"
 # 랜드마크 태그 (pipeline 대전_랜드마크.csv, DB 태그 "○○근처" = 걸어서 10~15분). 대전역·성심당·볼파크는 걷는 시간 칸이 따로 있어 PLACE_WORDS 로 간다
+# (말, 이름, 구, 위도, 경도) — 좌표는 같은 CSV 의 카카오 좌표. 거리는 여기서 재고, 근처가 모자라면 같은 구 안에서만 넓힌다
 NEAR_TAGS = [
-    (r"복합\s*터미널|동부\s*터미널|대전\s*터미널", "복합터미널"),
-    (r"도마\s*(큰)?\s*시장", "도마시장"),
-    (r"유성\s*온천", "유성온천"),
-    (r"충남대|충대", "충남대"),
-    (r"신탄진", "신탄진역"),
-    (r"용문역", "용문역"),
-    (r"중리\s*(전통)?\s*시장", "중리시장"),
+    (r"복합\s*터미널|동부\s*터미널|대전\s*터미널", "복합터미널", "동구", 36.35032, 127.43675),
+    (r"도마\s*(큰)?\s*시장", "도마시장", "서구", 36.31637, 127.38175),
+    (r"유성\s*온천", "유성온천", "유성구", 36.35372, 127.34145),
+    (r"충남대|충대", "충남대", "유성구", 36.36188, 127.34463),
+    (r"신탄진", "신탄진역", "대덕구", 36.44967, 127.42862),
+    (r"용문역", "용문역", "서구", 36.33817, 127.39341),
+    (r"중리\s*(전통)?\s*시장", "중리시장", "대덕구", 36.36559, 127.42639),
 ]
 # 지역 별칭 (pipeline 정리 자료 대전_지역별칭.csv 를 app/data 에 복사): '으능정이' → 은행동·대흥동·선화동
 def _load_aliases():
@@ -94,7 +95,7 @@ def _load_aliases():
             name = re.sub(r"\(.*?\)", "", r["별칭"]).strip()
             dongs = r["동목록"].split()
             if name and dongs:
-                out.append((name, dongs))
+                out.append((name, dongs, r["구"].split()))
     return sorted(out, key=lambda x: -len(x[0]))  # '충남대 앞'을 '충남대'보다 먼저 본다
 
 
@@ -138,13 +139,13 @@ WITH_OPTIONS = [("혼자", "혼자"), ("친구", "친구·연인"), ("부모", "
 WALK_OPTIONS = [(10, "10분 안"), (20, "20분 안")]
 NEGATION = r"\s*(말고|빼고|말구|싫|제외|별로|아니|안\s*땡)"
 PREF_WORDS = [
-    (r"싸|저렴|가성비|가격", "price"),
+    (r"싸|싼|저렴|가성비|가격", "price"),
     (r"깨끗|깔끔|위생", "hygiene"),
     (r"가까운|가깝|안\s*멀", "distance"),
     (r"오래된|전통|역사|노포다운", "years"),
 ]
 UNKNOWN_DATA = r"주차|예약|웨이팅|대기|콜키지|반려|애견|와이파이|화장실|카드\s*되"
-OFFTOPIC = r"주식|코인|코딩|프로그래밍|번역|숙제|과제|뉴스|노래|영화|게임|정치|선거|연애 상담|날씨 알려"
+OFFTOPIC = r"(글|홍보|소개|리뷰|후기|시|편지|문구|광고)\S*\s*(하나\s*)?(써|작성|만들어)|주식|코인|코딩|프로그래밍|번역|숙제|과제|뉴스|노래|영화|게임|정치|선거|연애 상담|날씨 알려"
 ORDINALS = [(r"첫\s*(번|째)|1\s*번|하나", 0), (r"두\s*(번|째)|2\s*번", 1), (r"세\s*(번|째)|3\s*번|마지막", 2)]
 
 
@@ -246,7 +247,7 @@ def parse(text, rows):
         if _has(pattern, text):
             found["ordinal"] = idx
             break
-    found["here"] = _has(r"여기서|여기\s*근처|내\s*근처|근처에|가까운\s*데", text)
+    found["here"] = _has(r"여기서|여기\s*근처|내\s*근처|^\s*근처|가까운\s*데", text)
     found["when"] = parse_when(text)
     found["unknown_data"] = _has(UNKNOWN_DATA, text)
     found["offtopic"] = _has(OFFTOPIC, text)
@@ -318,15 +319,18 @@ def apply_parsed(state, p):
         state["area"] = {"district": None, "dong": sp.get("dong"), "spot": sp}
         changed = True
     elif p.get("near"):
-        state["area"] = {"district": None, "dong": None, "near": p["near"]}
+        _, name, gu, lat, lng = p["near"]
+        state["area"] = {"district": gu, "dong": None, "near": name, "spot": {"name": name, "lat": lat, "lng": lng}}
         changed = True
     elif p.get("alias"):
-        name, dongs = p["alias"]
-        state["area"] = {"district": None, "dong": None, "dongs": dongs, "alias": name}
+        name, dongs, gus = p["alias"]
+        state["area"] = {"district": None, "dong": None, "dongs": dongs, "alias": name, "districts": gus}
         changed = True
     elif p["dongs"]:
         dong, district = p["dongs"][0]
         state["area"] = {"district": district, "dong": dong}
+        if p.get("dong_spot"):
+            state["area"]["spot"] = p["dong_spot"]  # walk 가 없어 거르지는 않고, 카드 거리만 여기서 잰다
         changed = True
     elif p["districts"]:
         state["area"] = {"district": p["districts"][0], "dong": None}
@@ -407,6 +411,8 @@ def _area_ok(state, row, relax=()):
             return False
     if area.get("near") and "distance" not in relax and f"{area['near']}근처" not in row["tag_names"]:
         return False
+    if area.get("districts") and row["district"] not in area["districts"]:
+        return False  # 별칭 동네가 모자라 넓혀도 그 구 안에서만
     if area.get("dongs") and "distance" not in relax and row["dong"] not in area["dongs"]:
         return False
     if area.get("dong") and "distance" not in relax and row["dong"] != area["dong"]:
@@ -910,6 +916,8 @@ def _reason(key, row, left):
 
 def _item(state, row, criterion, reason, widened=None):
     minutes, name, kind = _walk(state, row)
+    if kind == "landmark" and minutes is not None and minutes > 30:
+        minutes = None  # 손님이 말하지 않은 기준점에서 먼 거리("대전역에서 104분")는 보여 줘도 쓸모없다
     return {
         "criterion": {"key": criterion, "label": CRITERIA[criterion]} if criterion else None,
         "nopo": to_public(row),
@@ -1231,11 +1239,11 @@ def _reject(state, p, rows):
             walks = [_walk(state, by_id[i])[0] for i in targets if i in by_id]
             walks = [w for w in walks if w is not None]
             if walks:
-                # 멀다고 한 집보다 멀지 않은 곳만. 그런 곳이 하나도 없으면 거리 제한은 그대로 둔다
-                trial = dict(state, max_walk_min=min(walks))
+                # 멀다고 한 집보다 더 가까운 곳만 (같은 거리는 '더 가깝다'고 할 수 없다). 없으면 거리 제한은 그대로 둔다
+                trial = dict(state, max_walk_min=min(walks) - 1)
                 rejected = set(state["rejected_ids"])
                 if any(r["id"] not in rejected for r in candidates(trial, rows)):
-                    state["max_walk_min"] = min(walks)
+                    state["max_walk_min"] = min(walks) - 1
                 else:
                     message = "그보다 가까운 데는 없어서, 그다음으로 가까운 데로 골랐어유."
     return message
@@ -1290,15 +1298,21 @@ def _decide_option(req, state, rows, option_id):
 def _decide_message(req, state, rows, message, p):
     # '갤러리아 근처'처럼 기준점이 아닌 곳: 그 곳 동네로 바꿔 찾고, 왜 그 동네인지 앞에 붙인다
     spot_note = None
-    near = None if p["place"] else next((name for pattern, name in NEAR_TAGS if _has(pattern, message)), None)
+    near = None if p["place"] else next((t for t in NEAR_TAGS if _has(t[0], message)), None)
     flat = message.replace(" ", "")
-    alias = None if (p["place"] or near) else next(((n, d) for n, d in ALIASES if n.replace(" ", "") in flat and len(d) > 1), None)
+    alias = None if (p["place"] or near) else next(((n, d, g) for n, d, g in ALIASES if n.replace(" ", "") in flat and len(d) > 1 and n + "동" not in flat), None)
     if near:
         # 팀이 태깅해 둔 랜드마크 근처 노포로 찾는다 (AI 가 봉명동처럼 동으로 바꿔 적었어도 이쪽이 더 정확)
         p["near"], p["dongs"], p["districts"], p["spot"] = near, [], [], None
     elif alias:
         # 여러 동에 걸친 별칭 (원도심, 중앙로, 둔산…): 그 동들 안에서 찾는다. 동 하나짜리는 원래 동 찾기로 충분
         p["alias"], p["dongs"], p["districts"], p["spot"] = alias, [], [], None
+    elif p["dongs"] and not p["place"] and len(p["dongs"]) == 1:
+        # '둔산동 갤러리아' — 동은 그대로 쓰고, 같은 동 안의 건물이면 거리만 거기서 잰다
+        name = p.get("spot") or _spot_name(message.replace(p["dongs"][0][0], " "))
+        g = _geocode(name) if name and name not in p["dongs"][0][0] else None
+        if g and g["daejeon"] and g["dong"] == p["dongs"][0][0]:
+            p["dong_spot"] = {"name": g["name"], "lat": g["lat"], "lng": g["lng"]}
     elif not (p["place"] or p["districts"] or p["dongs"] or p["outside"] or p["here"] or p["another"] or p["far"]):
         said = _unknown_place(state, p, message, rows)
         if said and not said[1]:
@@ -1325,7 +1339,7 @@ def _decide_after_place(req, state, rows, message, p):
         return {"type": "refuse", "message": REFUSE, "state": state, "examples": []}
     if p["unknown_data"] and not understood and not (p["far"] or p["another"]):
         return _reply(state, "그건 지도 몰라유. 가기 전에 전화 한번 해 봐유.")
-    if p["here"] and not p["place"] and not state["from"] and not (p["districts"] or p["dongs"]):
+    if p["here"] and not p["place"] and not state["from"] and not (p["districts"] or p["dongs"] or p.get("near") or p.get("alias") or p.get("spot_area")):
         return _reply(state, "지금 어디신지 말해 봐유. 대전역, 성심당처럼 말해 주면 거기서 재 볼게유.", [])
 
 
