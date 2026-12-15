@@ -1228,8 +1228,8 @@ def _ask(state, mode, rows):
     text = " ".join(x for x in (summary if summary != said else "", QUESTIONS[kind], f"({hint})" if hint else "") if x)
     resp = {"type": "question", "message": text,
             "state": state, "examples": [], "_options": opts}
-    if mode == "choice":
-        resp["options"] = opts + [{"id": "any", "label": "상관없음"}, {"id": "other", "label": "그 외 (직접 입력)"}]
+    # 글로 쓰는 중에도 보낸다: 화면이 "고르기"로 바꾸면 방금 질문의 보기를 바로 보여 준다
+    resp["options"] = opts + [{"id": "any", "label": "상관없음"}, {"id": "other", "label": "그 외 (직접 입력)"}]
     return resp
 
 

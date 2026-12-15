@@ -231,7 +231,6 @@ export default function MapPage({ needLogin, openDetail }) {
             <NopoCard
               nopo={picked}
               label="지도에서 고른 집"
-              why={`${picked.dong} ${picked.years}년 노포`}
               distance={fmtDist(distFrom(picked))}
               onSave={needLogin}
               onDetail={openDetail}

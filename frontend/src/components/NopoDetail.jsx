@@ -3,7 +3,6 @@
 // /api/nopo 가 주는 노포 객체(docs/api.md)에 있는 사실만 보여 주고, 없는 정보는 줄을 아예 그리지 않는다.
 import { useState } from 'react'
 import CatIcon from './CatIcon.jsx'
-import TimeLine from './TimeLine.jsx'
 import { KIND_LABEL, repPhotos } from '../lib/dex.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
 import { ReviewList } from './Review.jsx'
@@ -19,12 +18,6 @@ const WALKS = [
   ['ballpark', '볼파크'],
   ['daejeon_station', '대전역'],
 ]
-
-// 받침이 있으면 "을", 없으면 "를"
-function eulReul(word) {
-  const c = word.charCodeAt(word.length - 1)
-  return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '을' : '를'
-}
 
 export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const [tab, setTab] = useState('home')
@@ -114,22 +107,6 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
 
         {tab === 'home' && (
           <section className="pd-p">
-            <div className="pd-box">
-              <h4>왜 노포일까</h4>
-              {nopo.license_year}년부터 {nopo.dong}에서
-              {nopo.menu ? (
-                <>
-                  {' '}
-                  <b>{nopo.menu}</b>
-                  {eulReul(nopo.menu)} 팔아 온 집.
-                </>
-              ) : (
-                ' 장사해 온 집.'
-              )}
-              {baekyeon && ' 백년가게 인증.'}
-              {nopo.hygiene === '모범음식점' && ' 대전시 모범음식점.'}
-              {nopo.good_price && ' 착한가격업소.'}
-            </div>
             <div className="pd-r">
               <i>📍</i>
               <div>{nopo.address}</div>
@@ -163,22 +140,19 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
                 )}
               </div>
             </div>
-            <div className="pd-r">
-              <i>⏱</i>
-              <div>
-                {game ? (
-                  <TimeLine nopo={nopo} game={game} long />
-                ) : (
-                  <>
-                    지금 가면 대기 ~{waitEst(nopo, nowMin())}분 · 식사 ~{eatMin(nopo)}분
-                    <br />
-                    <small>붐비는 시간(11:30~13:10, 17:30~19:30)엔 대기 ~{waitEst(nopo, 720)}분</small>
-                  </>
-                )}
-                <br />
-                <small>업종·유명도·시간대로 어림잡은 값이에유</small>
+            {/* 경기 시간 계산은 추천 카드에 이미 나오므로 여기서 되풀이하지 않는다 */}
+            {!game && (
+              <div className="pd-r">
+                <i>⏱</i>
+                <div>
+                  지금 가면 대기 ~{waitEst(nopo, nowMin())}분 · 식사 ~{eatMin(nopo)}분
+                  <br />
+                  <small>붐비는 시간(11:30~13:10, 17:30~19:30)엔 대기 ~{waitEst(nopo, 720)}분</small>
+                  <br />
+                  <small>업종·유명도·시간대로 어림잡은 값이에유</small>
+                </div>
               </div>
-            </div>
+            )}
             {nopo.parking && (
               <div className="pd-r">
                 <i>🅿</i>
@@ -224,10 +198,6 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
 
         {tab === 'story' && (
           <section className="pd-p">
-            <span className="pd-since">since {nopo.license_year}</span>
-            <p className="pd-k2">
-              인허가 기준 {nopo.years}년. {nopo.district} {nopo.dong}에서 같은 자리를 지켜 온 집이에유.
-            </p>
             {nopo.tags?.length > 0 && (
               <div className="pd-tg">
                 {nopo.tags.map((t) => (
