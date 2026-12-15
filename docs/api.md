@@ -39,7 +39,7 @@
 | `good_price` | `is_good_price`, `good_price_menu` | 착한가격업소면 `{ "menu": "메뉴와 가격" }`, 아니면 `null` |
 | `hygiene` | `is_model_restaurant`, `is_food_safe` | `"모범음식점"` `"안심식당"` `null` |
 | `kakao_place_id` | `kakao_place_id` | 없으면 `null` |
-| `walk_min` | `walk_min_*` | 분 |
+| `walk_min` | `walk_min_*` | 분 (실제 걷는 길 ÷ 80m/분, `pipeline/make_walks.py`) |
 | `open_hours`, `closed_days`, `parking` | 같은 이름 | 없으면 `null` |
 
 목 데이터: `frontend/src/mocks/nopo.json` (위 모양으로 맞춘다)

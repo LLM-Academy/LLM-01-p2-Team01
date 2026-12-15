@@ -1,6 +1,7 @@
 // 여러 화면이 같이 쓰는 것: 브라우저 저장, 거리 계산, 노포 목록 불러오기.
 // 거리 계산은 1차 시연 프로토타입과 같다: 말한 출발지가 없으면 노포가 있는 동네에서 가장 가까운 랜드마크에서 잰다.
 import { useEffect, useState } from 'react'
+import SPOTS from '../mocks/spots.json'
 
 export function store(key, value) {
   if (value === undefined) {
@@ -25,10 +26,10 @@ export const avatar = (small = true) => `/img/${CHAR}${small ? '_s' : ''}.png`
 
 // 랜드마크 (프로토타입과 같은 13곳). key가 있는 3곳은 DB에 걷는 시간이 있다
 export const LMS = [
-  { key: 'sungsimdang', name: '성심당', lat: 36.32766, lng: 127.4273 },
-  { key: 'daejeon_station', name: '대전역', lat: 36.3326, lng: 127.4342 },
-  { key: 'ballpark', name: '볼파크', lat: 36.3168, lng: 127.429 },
-  { name: '중앙시장', lat: 36.3305, lng: 127.4335 },
+  { key: 'sungsimdang', name: '성심당', lat: 36.32774, lng: 127.42725 },
+  { key: 'daejeon_station', name: '대전역', lat: 36.3318, lng: 127.4336 }, // 역 앞 서광장 (철로 위에서 재면 역 안을 돌아 나온다)
+  { key: 'ballpark', name: '볼파크', lat: 36.31616, lng: 127.43154 },
+  { name: '중앙시장', lat: 36.32955, lng: 127.4332 },
   { name: '서대전역', lat: 36.3226, lng: 127.4038 },
   { name: '대전시청', lat: 36.3504, lng: 127.3848 },
   { name: '유성온천역', lat: 36.3538, lng: 127.3417 },
@@ -55,11 +56,23 @@ export function nearestLm(lat, lng) {
   }, { l: null, d: 1e12 }).l
 }
 
+// 미리 계산해 둔 실제 걷는 길 (pipeline/make_walks.py). 커서 따로 받고, 없으면 직선거리로 어림잡는다
+let walks = null
+const walksReady = import('../mocks/walks.json').then((m) => (walks = m.default)).catch(() => {})
+
+// 걷는 속도: 분당 80m (기획서·서버와 같은 값)
+export const toMin = (m) => Math.max(1, Math.round(m / 80))
+
 // 노포까지 거리: { from, m, min }
 export function distFrom(n, origin) {
+  const real = walks?.lm[n.id]
+  if (real) {
+    const i = origin ? LMS.findIndex((l) => l.key && l.key === origin.key) : real.indexOf(Math.min(...real.filter((m) => m != null)))
+    if (real[i] != null) return { from: LMS[i].name, m: Math.max(50, Math.round(real[i] / 50) * 50), min: toMin(real[i]) }
+  }
   const o = origin || nearestLm(n.lat, n.lng)
   const m = Math.max(50, Math.round((hav(o.lat, o.lng, n.lat, n.lng) * 1.3) / 50) * 50)
-  const min = o.key && n.walk_min?.[o.key] != null ? n.walk_min[o.key] : Math.max(1, Math.round(m / 70))
+  const min = o.key && n.walk_min?.[o.key] != null ? n.walk_min[o.key] : toMin(m)
   return { from: o.name, m, min }
 }
 
@@ -77,6 +90,7 @@ export function loadNopo() {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json()
       })
+      .then((list) => walksReady.then(() => list))
       .catch((e) => {
         nopoPromise = null
         throw e
@@ -101,33 +115,44 @@ export function useNopo() {
 }
 
 // ── 도보 코스 (기획서 5-2 ⑤) ──
-// 코스 AI와 /api/course 가 생기기 전까지 카페·놀거리는 아래 예시 장소에서 고른다 (1차 시연 프로토타입과 같음).
-const SPOTS = [
-  { n: '성심당 본점', t: 'cafe', c: '빵집', lat: 36.32766, lng: 127.4273 },
-  { n: '으능정이 문화의거리', t: 'play', c: '거리 구경', lat: 36.329, lng: 127.4279 },
-  { n: '대흥동 골목 찻집', t: 'cafe', c: '카페', lat: 36.3256, lng: 127.4247 },
-  { n: '대전근현대사전시관 (옛 충남도청)', t: 'play', c: '전시', lat: 36.3275, lng: 127.4205 },
-  { n: '목척교·대전천 산책길', t: 'play', c: '산책', lat: 36.3293, lng: 127.4316 },
-  { n: '테미오래', t: 'play', c: '전시·정원', lat: 36.3194, lng: 127.4229 },
-  { n: '소제동 카페거리', t: 'cafe', c: '카페', lat: 36.3332, lng: 127.4401 },
-  { n: '대전 중앙시장', t: 'play', c: '시장 구경', lat: 36.3305, lng: 127.4335 },
-  { n: '보문산 숲길 입구', t: 'play', c: '산책', lat: 36.3125, lng: 127.4252 },
-  { n: '유성온천 족욕체험장', t: 'play', c: '족욕', lat: 36.3546, lng: 127.3418 },
-  { n: '한밭수목원', t: 'play', c: '산책', lat: 36.3687, lng: 127.388 },
-  { n: '둔산동 카페거리', t: 'cafe', c: '카페', lat: 36.352, lng: 127.379 },
-]
+// 코스 AI와 /api/course 가 생기기 전까지 들를 곳은 mocks/spots.json(실제 명소)에서 고른다.
+export const walkMin = (a, b) => toMin(hav(a.lat, a.lng, b.lat, b.lng) * 1.3)
 
-export const walkMin = (a, b) => Math.max(1, Math.round((hav(a.lat, a.lng, b.lat, b.lng) * 1.3) / 70))
+// walks.json 의 길(첫 점 + 차이, 10만분의 1도) → [[위도, 경도], …]
+export function decodePath(p, reverse = false) {
+  const out = []
+  let lat = 0
+  let lng = 0
+  for (let i = 0; i < p.length; i += 2) {
+    lat += p[i]
+    lng += p[i + 1]
+    out.push([lat / 1e5, lng / 1e5])
+  }
+  return reverse ? out.reverse() : out
+}
 
-// 노포 근처 10분(없으면 15분) 안의 장소를 가까운 순으로 2곳씩
+// 노포 근처 10분(없으면 15분) 안의 장소를 가까운 순으로 2곳씩.
+// walks: 들르는 곳 사이 구간마다 { m, path }, 계산해 둔 길이 없으면 null (직선으로 그린다)
 export function buildCourse(nopo, off = 0, start = null) {
-  const withMin = SPOTS.map((s) => ({ ...s, min: walkMin(nopo, s) }))
+  // 노포나 출발지와 같은 곳은 뺀다 (성심당 ↔ 성심당 본점, 중앙시장 ↔ 대전 중앙시장)
+  const same = (a, b) => a.includes(b) || b.includes(a)
+  if (start && (same(start.name, nopo.name) || distFrom(nopo, start).min > 30)) start = null
+  const real = walks?.near[nopo.id]
+  const all = real
+    ? real.map(([i, m, p]) => ({ ...SPOTS[i], i, min: toMin(m), leg: { m, path: decodePath(p, true) } }))
+    : SPOTS.map((s, i) => ({ ...s, i, min: walkMin(nopo, s), leg: null }))
+  const withMin = all.filter((s) => !same(s.n, nopo.name) && !(start && same(s.n, start.name)))
   let near = withMin.filter((s) => s.min <= 10)
   if (near.length < 2) near = withMin.filter((s) => s.min <= 15)
   near.sort((a, b) => a.min - b.min)
   const pick = near.slice(off, off + 2)
   const stops = []
-  if (start && distFrom(nopo, start).min <= 30) stops.push({ n: start.name, c: '출발', t: 'start', lat: start.lat, lng: start.lng })
+  const legs = []
+  if (start) {
+    stops.push({ n: start.name, c: '출발', t: 'start', lat: start.lat, lng: start.lng })
+    const p = walks?.start[nopo.id]?.[start.key]
+    legs.push(p ? { m: walks.lm[nopo.id][LMS.findIndex((l) => l.key === start.key)], path: decodePath(p) } : null)
+  }
   stops.push({
     n: nopo.name,
     c: `노포 · ${nopo.menu || nopo.category} · 인허가 기준 ${nopo.years}년`,
@@ -135,5 +160,11 @@ export function buildCourse(nopo, off = 0, start = null) {
     lat: nopo.lat,
     lng: nopo.lng,
   })
-  return { nopo, stops: [...stops, ...pick], more: near.length > off + 2, spots: pick.length }
+  if (pick[0]) legs.push(pick[0].leg)
+  if (pick[1]) {
+    const [a, b] = [pick[0].i, pick[1].i]
+    const w = walks?.between[`${Math.min(a, b)}-${Math.max(a, b)}`]
+    legs.push(w ? { m: w[0], path: decodePath(w[1], a > b) } : null)
+  }
+  return { nopo, stops: [...stops, ...pick], walks: legs, more: near.length > off + 2, spots: pick.length }
 }
