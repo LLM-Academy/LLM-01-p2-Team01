@@ -2,9 +2,10 @@
 // 알아듣기·질문·추천은 서버(/api/chat)가 한다. 대화 상태(state)는 서버가 주는 그대로 다음 요청에 돌려준다.
 import { useEffect, useRef, useState } from 'react'
 import CardRow from '../components/CardRow.jsx'
+import Ico from '../components/Ico.jsx'
 import NopoCard from '../components/NopoCard.jsx'
-import { CourseReceipt } from '../components/Course.jsx'
-import { LMK, avatar, buildCourse, fmtDist } from '../lib/shared.js'
+import { CourseSwipe } from '../components/Course.jsx'
+import { LMK, avatar, buildCourses, fmtDist } from '../lib/shared.js'
 import { api, conditionLine, useMe } from '../lib/me.js'
 import { parseGame } from '../lib/time.js'
 
@@ -394,10 +395,10 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     return LMK[f.key] || (f.lat ? f : null) // 대전역·성심당·볼파크가 아니면 서버가 준 좌표를 쓴다
   }
 
-  function showCourse(nopo, off) {
-    const co = buildCourse(nopo, off, startOf())
-    if (!co.spots) return push(E('bot', { text: '이 근처엔 다른 데가 없네유. 보던 코스를 그대로 봐 주셔유.' }))
-    const card = E('course', { co, nopo, off })
+  function showCourse(nopo) {
+    const courses = buildCourses(nopo, startOf())
+    if (!courses[0].spots) return push(E('bot', { text: '이 근처엔 걸어서 갈 카페·놀거리가 없네유.' }))
+    const card = E('course', { courses })
     scrollTo.current = card.id
     push(card)
   }
@@ -416,7 +417,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       push(E('me', { text: c.label }))
       return think(() => {
         push(E('bot', { text: '근처 카페랑 놀거리를 걸어서 도는 코스여유.' }))
-        showCourse(c.course, 0)
+        showCourse(c.course)
       })
     }
     if (c.id) return ask(c.label, c.id)
@@ -453,7 +454,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       <div className="ctop">
         {onHome && (
           <button type="button" onClick={onHome}>
-            🚪 나가기
+            <Ico name="back" /> 뒤로
           </button>
         )}
         {/* 방식을 고른 뒤에도 여기서 바꿀 수 있다 */}
@@ -475,7 +476,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
             toast?.('새 대화를 시작했어유')
           }}
         >
-          ↺ 처음부터 다시
+          <Ico name="restart" /> 처음부터 다시
         </button>
       </div>
       <div className="msgs" ref={msgs}>
@@ -489,7 +490,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                   <div>
                     <span>대전 노포만 30년 넘게 다닌 수달,<br />달수가 골라 드려유</span>
                     <button type="button" className={`when-btn${whenNow ? ' on' : ''}`} onClick={() => setWhenOpen((o) => !o)} aria-expanded={whenOpen}>
-                      🗓 {whenNow ? `${whenNow.label}${['오늘', '지금'].includes(whenNow.label) ? '' : '에'} 가유` : '날짜·시간 설정'}
+                      <Ico name="calendar" /> {whenNow ? `${whenNow.label}${['오늘', '지금'].includes(whenNow.label) ? '' : '에'} 가유` : '날짜·시간 설정'}
                     </button>
                   </div>
                   {whenOpen && <WhenPicker value={whenNow} onPick={pickWhen} onClose={() => setWhenOpen(false)} />}
@@ -540,10 +541,10 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
               return (
                 <div key={e.id} className={`mode${e.used ? ' used' : ''}`}>
                   <button type="button" className={e.pick === 'choice' ? 'pick' : ''} onClick={() => !mode && chooseMode('choice')}>
-                    👆 {MODE.choice}
+                    <Ico name="choice" /> {MODE.choice}
                   </button>
                   <button type="button" className={e.pick === 'chat' ? 'pick' : ''} onClick={() => !mode && chooseMode('chat')}>
-                    ✏️ {MODE.chat}
+                    <Ico name="pencil" /> {MODE.chat}
                   </button>
                 </div>
               )
@@ -601,15 +602,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
               )
             case 'course':
               return (
-                <div key={e.id} data-eid={e.id} className="cards">
-                  <CourseReceipt
-                    course={e.co}
-                    onOther={() => {
-                      push(E('me', { text: '다른 코스' }))
-                      if (!e.co.more) return think(() => push(E('bot', { text: '이 근처엔 다른 데가 없네유.' })))
-                      think(() => showCourse(e.nopo, e.off + 2))
-                    }}
-                  />
+                <div key={e.id} data-eid={e.id}>
+                  <CourseSwipe courses={e.courses} />
                 </div>
               )
             default:

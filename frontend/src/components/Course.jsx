@@ -1,6 +1,7 @@
 // 도보 코스 "코스 영수증" (기획서 5-2 ⑤). 1차 시연 프로토타입과 같다.
-// 코스 고르기는 lib/shared.js 의 buildCourse.
+// 코스 고르기는 lib/shared.js 의 buildCourse·buildCourses.
 import { useEffect, useRef, useState } from 'react'
+import CardRow from './CardRow.jsx'
 import { ATTR, TILE, toMin, walkMin } from '../lib/shared.js'
 import { loadKakao } from '../lib/kakao.js'
 import { api, useMe } from '../lib/me.js'
@@ -116,7 +117,20 @@ function SaveCourse({ course, id, onRemove }) {
   )
 }
 
-export function CourseReceipt({ course, title, onOther, savedId, onRemove }) {
+// 노포 하나로 짠 코스: "다른 코스"를 누르면 옆에 카드가 하나 붙고 그리로 넘어간다. 앞의 코스는 옆으로 넘겨 다시 본다
+// courses: lib/shared.js 의 buildCourses 결과. 다 보여 줬으면 버튼이 꺼진다
+export function CourseSwipe({ courses }) {
+  const [n, setN] = useState(1)
+  return (
+    <CardRow what="코스">
+      {courses.slice(0, n).map((c, i) => (
+        <CourseReceipt key={i} course={c} onOther={() => setN(n + 1)} noOther={n === courses.length} />
+      ))}
+    </CardRow>
+  )
+}
+
+export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemove }) {
   const pts = course.stops
   const { walks } = course // 미리 계산해 둔 실제 걷는 길 (pipeline/make_walks.py)
   const legs = pts.map((p, i) =>
@@ -152,7 +166,7 @@ export function CourseReceipt({ course, title, onOther, savedId, onRemove }) {
         {course.key && (
           <div className={`act${onOther ? '' : ' one'}`}>
             {onOther && (
-              <button type="button" onClick={onOther}>
+              <button type="button" disabled={noOther} onClick={onOther}>
                 다른 코스
               </button>
             )}

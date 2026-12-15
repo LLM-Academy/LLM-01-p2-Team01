@@ -198,3 +198,11 @@ export function buildCourse(nopo, off = 0, start = null, names = null) {
   const key = { nopo_id: nopo.id, spots: pick.map((s) => s.n), start: (start && LMK[start.key] && start.key) || '' }
   return { nopo, key, stops: [...stops, ...pick], walks: legs, more: near.length > off + 2, spots: pick.length }
 }
+
+// 한 노포로 볼 수 있는 코스들: 첫 코스 + "다른 코스" 3번까지. 근처에 갈 곳이 모자라면 그만큼 적다
+const MAX_COURSE = 4
+export function buildCourses(nopo, start = null) {
+  const out = [buildCourse(nopo, 0, start)]
+  while (out.length < MAX_COURSE && out.at(-1).more) out.push(buildCourse(nopo, out.length * 2, start))
+  return out
+}

@@ -3,6 +3,7 @@
 // /api/nopo 가 주는 노포 객체(docs/api.md)에 있는 사실만 보여 주고, 없는 정보는 줄을 아예 그리지 않는다.
 import { useState } from 'react'
 import CatIcon from './CatIcon.jsx'
+import Ico from './Ico.jsx'
 import { KIND_LABEL, repPhotos } from '../lib/dex.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
 import { ReviewList } from './Review.jsx'
@@ -109,11 +110,11 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
         {tab === 'home' && (
           <section className="pd-p">
             <div className="pd-r">
-              <i>📍</i>
+              <Ico name="pin" />
               <div>{nopo.address}</div>
             </div>
             <div className="pd-r">
-              <i>🕒</i>
+              <Ico name="clock" />
               <div>
                 {nopo.open_hours ? (
                   <>
@@ -144,7 +145,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
             {/* 경기 시간 계산은 추천 카드에 이미 나오므로 여기서 되풀이하지 않는다 */}
             {!game && (
               <div className="pd-r">
-                <i>⏱</i>
+                <Ico name="wait" />
                 <div>
                   지금 가면 대기 ~{waitEst(nopo, nowMin())}분 · 식사 ~{eatMin(nopo)}분
                   <br />
@@ -156,13 +157,13 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
             )}
             {nopo.parking && (
               <div className="pd-r">
-                <i>🅿</i>
+                <Ico name="parking" />
                 <div>주차 {nopo.parking}</div>
               </div>
             )}
             {price && (
               <div className="pd-r">
-                <i>₩</i>
+                <Ico name="won" />
                 <div>
                   {price} <small>(착한가격업소 지정 당시 가격)</small>
                 </div>

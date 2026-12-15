@@ -163,7 +163,7 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
   ```json
   { "id": 1, "nickname": "채연", "provider": "kakao", "joined": "2026-12-14", "days": 1,
     "avatar_url": "/api/me/avatar?v=1797229901",
-    "counts": { "favorites": 3, "visited": 1, "history": 1 },
+    "counts": { "favorites": 3, "visited": 1, "history": 1, "courses": 1 },
     "pref": { "tags": ["얼큰한국물"], "priority": ["likes", "distance", "price"], "areas": ["대전역근처"] },
     "taste": { "label": "#얼큰한국물 · #반주하기좋은 파", "tags": [{ "tag": "얼큰한국물", "score": 14 }],
                "areas": [{ "tag": "성심당근처", "score": 4 }],
