@@ -127,7 +127,8 @@
 ### 내 취향 반영 (12/14 김채연)
 로그인 쿠키가 있으면 서버가 마이페이지 정보를 추천 점수에 넣는다. 화면이 따로 보내는 것은 없다.
 - 내가 별점 **2점 이하** 준 집은 추천하지 않는다.
-- 기준별로 고를 때 걷는 시간에서 '취향 점수(분)'를 빼 준다: 취향 태그(취향 설정·찜·다녀온 곳·추천 기록·별점 4점 이상 준 집, `GET /api/me`의 `taste.tags`)가 겹치면 겹친 태그 하나에 2분(최대 6분), 자주 가는 동네 태그면 2분, 인기(찜 수·평균 별점)는 `priority`에서 `likes`가 앞일수록 크게 본다.
+- 기준별로 고를 때 걷는 시간에서 '취향 점수(분)'를 빼 준다: 취향 태그(취향 설정·찜·다녀온 곳·별점 4점 이상 준 집, `GET /api/me`의 `taste.tags`)가 겹치면 겹친 태그 하나에 2분(최대 6분), 자주 가는 동네 태그면 2분, 인기(찜 수·평균 별점)는 `priority`에서 `likes`가 앞일수록 크게 본다.
+- 걷는 시간을 20분 이상으로 고르면 '걷기 귀찮다면' 카드를 맨 뒤에 둔다(고르는 집은 같다). "가까운 데"·"좀 멀다"라고 말했으면 맨 앞, 조건을 넓혀 채운 집이 있으면 딱 맞는 집들 중 맨 뒤.
 - '걷기 귀찮다면'은 가장 가까운 집에서 5분 안쪽 집들 중에서만 취향 점수로 고른다. 가장 가까운 집이 아니면 이유가 "가까운 집 중 내 취향·인기에 맞는 집"이 된다.
 - `priority`의 거리·가격 순서는 대화에서 말한 기준 다음, 위생 앞에 온다.
 - `reason` 끝에 ` · 내 취향 #얼큰한국물`, ` · 별점 4.5 (3명)`, ` · 찜 5명` 중 하나가 붙을 수 있다.
@@ -168,7 +169,7 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
                "areas": [{ "tag": "성심당근처", "score": 4 }],
                "based_on": { "favorites": 3, "visited": 1, "history": 1, "pref_tags": 1 } } }
   ```
-  취향 점수: 찜·다녀온 곳의 태그 2점, 추천받은 노포 1점, 별점 4점 이상 준 노포와 취향 설정에서 고른 태그 3점 (영업상태 태그 제외)
+  취향 점수: 찜·다녀온 곳의 태그 2점, 별점 4점 이상 준 노포와 취향 설정에서 고른 태그 3점 (영업상태 태그 제외)
 - `PATCH /api/me` `{ "nickname": "1~20자" }` → 내 정보
 - `DELETE /api/me` → 탈퇴 (계정·사진·취향·기록·찜·도감 삭제, 쿠키 지움. 후기는 '탈퇴한 사용자'로 남음)
 - `PUT /api/me/avatar` (multipart `file`, JPG·PNG·WEBP, 300KB까지. 화면에서 256px JPEG로 줄여 올림) → 내 정보
@@ -176,8 +177,8 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
 - `GET /api/me/pref/options` → `{ "tags": [{ "tag", "count" }], "areas": [{ "tag": "성심당근처", "count": 37 }] }`
 - `PUT /api/me/pref` `{ "tags": [최대 10], "priority": ["distance","price","likes" 순서], "areas": [최대 5] }`
   `priority` = 추천 3곳이 취향을 다 못 맞출 때 먼저 볼 순서 (거리·가격·찜 수). 챗봇 반영은 "추천 챗봇 · 내 취향 반영"
-- `GET /api/me/history` → `[{ "id", "asked": "손님이 한 말", "created_at", "nopo": [마이 노포] }]` (최근 30개)
-- `POST /api/me/history` `{ "asked": "300자까지", "nopo_ids": [1, 2, 3] }` 화면이 추천 카드를 받으면 남김
+- `GET /api/me/history` → `[{ "id", "asked": "대전역 · 국밥 · 20분 안", "created_at", "nopo": [마이 노포] }]` (최근 30개)
+- `POST /api/me/history` `{ "asked": "조건 한 줄, 300자까지", "nopo_ids": [1, 2, 3] }` 로그인한 사람이 추천 카드를 받으면 화면이 남김. 손님이 쓴 문장은 보내지 않고 알아들은 조건만. 최근 30개만 보관
 - `DELETE /api/me/history?id=3` (id 없으면 전부)
 - `GET /api/me/courses` → `[{ "id", "nopo_id", "spots": ["으능정이 문화의거리"], "start": "" }]` 저장한 코스, 최근 것부터. `spots`는 들르는 순서이고 `frontend/src/mocks/spots.json`의 이름, `start`는 `sungsimdang`·`daejeon_station`·`ballpark` 또는 빈칸
 - `POST /api/me/courses` `{ "nopo_id", "spots": [1~5개], "start" }` → `{ "id" }` (같은 코스면 있던 id, 100개까지)

@@ -31,6 +31,7 @@ _ME = ContextVar("me", default={"pop": {}, "tags": {}, "priority": ["distance", 
 
 MAX_QUESTIONS = 4      # 첫 질문 포함 최대 질문 수 (기획서 4-3, CLAUDE.md). 날짜는 묻지 않고 머리 카드에서 정한다
 DEFAULT_RADIUS = 30    # 출발지를 말하면 걸어서 30분 안에서 찾는다 (30분 넘으면 "도보 이동 어려움")
+LONG_WALK = 20        # 이만큼 걸어도 된다고 하면 추천에서 거리 카드를 맨 뒤로 보낸다
 NEAR_RADIUS = 15       # "○○ 근처" 보기를 고르면 걸어서 15분 안
 REFUSE = "그건 제가 잘 모르겠어유. 대전 노포 찾는 건 자신 있으니께 그거 물어봐 줘유."
 
@@ -994,6 +995,9 @@ def pick_three(state, tiers):
             pool = [r for r in pool if r["id"] != row["id"]]
         if len(items) >= 3:
             break
+    # 20분 넘게 걸어도 된다는 손님에게 "걷기 귀찮다면"부터 보여 주지 않는다. "가까운 데"·"좀 멀다"라고 했으면 그대로 맨 앞
+    if (state["max_walk_min"] or 0) >= LONG_WALK and "distance" not in state["prefs"]:
+        items.sort(key=lambda it: (it["widened"] is not None, it["criterion"]["key"] == "distance"))
     return items
 
 

@@ -81,12 +81,7 @@ export default function CoursePage({ needLogin }) {
           {!list && <p className="muted">{error ? '코스를 못 불러왔어유.' : '불러오는 중…'}</p>}
           {popular.map((c) => (
             <div key={c.id} className="pcourse">
-              <p className="muted">{c.desc}</p>
-              <CourseReceipt
-                course={c.course}
-                title={c.title}
-                note="팀이 미리 짠 코스예요."
-              />
+              <CourseReceipt course={c.course} title={c.title} />
             </div>
           ))}
         </>

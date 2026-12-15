@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseReceipt } from '../components/Course.jsx'
 import { LMK, avatar, buildCourse, fmtDist } from '../lib/shared.js'
+import { api, conditionLine, useMe } from '../lib/me.js'
 import { parseGame } from '../lib/time.js'
 
 const SAY = {
@@ -208,6 +209,7 @@ function chipsOf(data) {
 }
 
 export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
+  const { me } = useMe()
   const [entries, setEntries] = useState(() => [E('hero'), E('mode')])
   const [mode, setMode] = useState(null) // 'choice' 골라서 | 'chat' 말로
   const [state, setState] = useState(null)
@@ -405,6 +407,9 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setState(data.state)
     setWhenPick(null) // 서버 state 에 들어갔으니 이제 state.when 을 따른다
     showResponse(data, curMode)
+    // 로그인했으면 마이페이지 '추천받은 기록'에 남긴다. 실패해도 대화는 계속한다
+    if (me && data.type === 'result' && data.items.length)
+      api('/me/history', { method: 'POST', body: { asked: conditionLine(data.state), nopo_ids: data.items.map((it) => it.nopo.id) } }).catch(() => {})
   }
 
   // 코스: 추천받은 집 중 하나를 고르면 근처 카페·놀거리를 걸어서 도는 코스 (코스 AI 자리)

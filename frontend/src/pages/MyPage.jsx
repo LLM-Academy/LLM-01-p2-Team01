@@ -6,14 +6,20 @@ import { PRIO, api, setLike, shrinkImage, useMe } from '../lib/me.js'
 import { avatar } from '../lib/shared.js'
 import { ReviewEditor } from '../components/Review.jsx'
 
+// 선 그림 (하단 메뉴와 같은 모양)
 const CATS = [
-  { key: 'favorites', icon: '♥', label: '저장한 노포', count: (m) => m.counts.favorites },
-  { key: 'history', icon: '🧾', label: '추천받은 기록', count: (m) => m.counts.history },
-  { key: 'visited', icon: '📖', label: '다녀온 곳 · 도감', count: (m) => m.counts.visited },
-  { key: 'pref', icon: '🎚', label: '취향 설정' },
-  { key: 'profile', icon: '🙂', label: '개인 설정', sub: '닉네임 · 프로필 사진' },
-  { key: 'account', icon: '⚙', label: '계정' },
+  { key: 'favorites', icon: 'M12 20.5C7 16.6 3.5 13.4 3.5 9.4A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.5 2.7c0 4-3.5 7.2-8.5 11.1z', label: '저장한 노포', count: (m) => m.counts.favorites },
+  { key: 'history', icon: 'M5 3.5h14v17l-2.3-1.6-2.4 1.6-2.3-1.6-2.3 1.6-2.4-1.6L5 20.5zM9 8.5h6M9 12.5h6', label: '추천받은 기록', count: (m) => m.counts.history },
+  { key: 'visited', icon: 'M6.5 3.5H19v17H6.5A2.5 2.5 0 0 1 4 18V6a2.5 2.5 0 0 1 2.5-2.5zM4 18a2.5 2.5 0 0 1 2.5-2.5H19M9 9.2l2 2 3.8-3.8', label: '다녀온 곳', count: (m) => m.counts.visited },
+  { key: 'pref', icon: 'M4 7h8M18 7h2M4 17h2M12 17h8M15 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z', label: '취향 설정', sub: '좋아하는 것 · 자주 가는 동네' },
+  { key: 'profile', icon: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4.5 20c.8-3.6 3.8-5 7.5-5s6.7 1.4 7.5 5', label: '개인 설정', sub: '닉네임 · 프로필 사진' },
+  { key: 'account', icon: 'M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM9 12l2 2 4-4', label: '계정', sub: '로그인 정보 · 개인정보 · 탈퇴' },
 ]
+const Ico = ({ d }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={d} />
+  </svg>
+)
 const TITLE = { taste: '나의 노포 취향', ...Object.fromEntries(CATS.map((c) => [c.key, c.label])) }
 
 const tier = (years) => (years >= 50 ? '전설' : years >= 40 ? '희귀' : '일반')
@@ -25,12 +31,13 @@ const when = (iso) => {
 export default function MyPage({ toast }) {
   const { me, setMe, needLogin, refreshMe } = useMe()
   const [view, setView] = useState('home')
+  const [askOut, setAskOut] = useState(false) // 로그아웃 확인 창
+  const top = useRef(null)
+
   // 다른 탭에서 찜·카드·기록이 바뀌었을 수 있어서, 마이페이지를 열 때마다 숫자를 새로 받는다
   useEffect(() => {
     refreshMe()
   }, [refreshMe])
-  const [askOut, setAskOut] = useState(false) // 로그아웃 확인 창
-  const top = useRef(null)
 
   const go = (v) => {
     setView(v)
@@ -57,16 +64,24 @@ export default function MyPage({ toast }) {
       {view === 'home' ? (
         <>
           <ProfileCard me={me} onEdit={() => go('profile')} />
+          <div className="mystats">
+            {CATS.filter((c) => c.count).map((c) => (
+              <button key={c.key} type="button" onClick={() => go(c.key)}>
+                <Ico d={c.icon} />
+                <b>{c.count(me)}</b>
+                <small>{c.label}</small>
+              </button>
+            ))}
+          </div>
           <TasteCard me={me} onOpen={() => go('taste')} />
           <div className="mycats">
-            {CATS.map((c) => (
+            {CATS.filter((c) => !c.count).map((c) => (
               <button key={c.key} type="button" onClick={() => go(c.key)}>
-                <i>{c.icon}</i>
+                <Ico d={c.icon} />
                 <span>
                   {c.label}
                   {c.sub && <small>{c.sub}</small>}
                 </span>
-                {c.count && <em>{c.count(me)}</em>}
                 <b>›</b>
               </button>
             ))}
@@ -74,7 +89,7 @@ export default function MyPage({ toast }) {
               type="button"
               onClick={() => setAskOut(true)}
             >
-              <i>↩</i>
+              <Ico d="M14 4H6v16h8M10 12h10M17 8.5l3.5 3.5-3.5 3.5" />
               <span>로그아웃</span>
             </button>
           </div>
@@ -140,20 +155,6 @@ function ProfileCard({ me, onEdit }) {
           편집
         </button>
       </div>
-      <div className="mystats">
-        <div>
-          <b>{me.counts.favorites}</b>
-          <small>저장한 노포</small>
-        </div>
-        <div>
-          <b>{me.counts.history}</b>
-          <small>추천받은 기록</small>
-        </div>
-        <div>
-          <b>{me.counts.visited}</b>
-          <small>다녀온 곳</small>
-        </div>
-      </div>
     </div>
   )
 }
@@ -166,7 +167,7 @@ function Bars({ list, n }) {
         <div key={t.tag}>
           <span>#{t.tag}</span>
           <i style={{ '--w': `${Math.round((t.score / max) * 100)}%` }} />
-          <em>{t.score}</em>
+          <em>{t.score}점</em>
         </div>
       ))}
     </div>
@@ -177,7 +178,9 @@ function TasteCard({ me, onOpen }) {
   const t = me.taste
   return (
     <button type="button" className="mytaste" onClick={onOpen}>
-      <span className="lab">나의 노포 취향 · 자세히 ›</span>
+      <span className="lab">
+        나의 노포 취향 <i>자세히 ›</i>
+      </span>
       <span className="me">{t.label}</span>
       {t.tags.length > 0 && <Bars list={t.tags} n={4} />}
     </button>
@@ -191,7 +194,7 @@ function TasteDetail({ me, onPref }) {
     <>
       <div className="mytaste solo">
         <span className="lab">
-          찜 {b.favorites} · 다녀온 곳 {b.visited} · 추천 기록 {b.history} · 고른 태그 {b.pref_tags}로 계산
+          찜 {b.favorites} · 다녀온 곳 {b.visited} · 고른 태그 {b.pref_tags}로 계산
         </span>
         <span className="me">{t.label}</span>
         {t.tags.length > 0 ? <Bars list={t.tags} n={12} /> : <p className="mynote">노포를 찜하거나 취향 설정에서 태그를 고르면 채워져유.</p>}
@@ -216,7 +219,7 @@ function TasteDetail({ me, onPref }) {
           조건이 다 맞는 노포가 없으면 이 순서대로 일부만 맞는 곳을 골라유.
         </p>
       </div>
-      <p className="mynote">점수: 찜·다녀온 곳 2점, 추천받은 노포 1점, 취향 설정에서 고른 태그 3점</p>
+      <p className="mynote">점수: 찜·다녀온 곳 2점, 취향 설정에서 고른 태그 3점</p>
       <button type="button" className="mybtn" onClick={onPref}>
         취향 설정 바꾸기
       </button>
@@ -342,7 +345,7 @@ function HistoryList({ toast }) {
     }
   }
 
-  if (list.length === 0) return <p className="mynote">아직 추천받은 기록이 없어유. '물어봐유'에서 추천을 받으면 여기에 남아유.</p>
+  if (list.length === 0) return <p className="mynote">아직 추천받은 기록이 없어유. 채팅에서 추천을 받으면 여기에 남아유.</p>
   return (
     <>
       {list.map((h, i) => (
@@ -351,7 +354,7 @@ function HistoryList({ toast }) {
             <span>No.{String(list.length - i).padStart(4, '0')}</span>
             <span>{when(h.created_at)}</span>
           </div>
-          <p className="q">"{h.asked}"</p>
+          <p className="q">{h.asked}</p>
           <ol>
             {h.nopo.map((n, j) => (
               <li key={n.id}>
@@ -379,8 +382,10 @@ function HistoryList({ toast }) {
 function PrefForm({ toast }) {
   const { me, refreshMe } = useMe()
   const [opts, , err] = useLoad('/me/pref/options')
-  const [tags, setTags] = useState(me.pref.tags)
-  const [areas, setAreas] = useState(me.pref.areas)
+  // 저장한 취향이 없으면 '나의 노포 취향'에 보이는 것(찜·다녀온 곳으로 계산)을 미리 골라 둔다. "취향 저장"을 눌러야 저장된다
+  const guess = !me.pref.tags.length && !me.pref.areas.length
+  const [tags, setTags] = useState(guess ? me.taste.tags.slice(0, 10).map((t) => t.tag) : me.pref.tags)
+  const [areas, setAreas] = useState(guess ? me.taste.areas.map((t) => t.tag) : me.pref.areas)
   const [prio, setPrio] = useState(me.pref.priority)
   const [busy, setBusy] = useState(false)
   if (err) return <p className="mynote">{err}</p>
@@ -390,11 +395,6 @@ function PrefForm({ toast }) {
     if (list.includes(t)) set(list.filter((x) => x !== t))
     else if (list.length >= max) toast(`${max}개까지 고를 수 있어유`)
     else set([...list, t])
-  }
-  const move = (i, d) => {
-    const p = [...prio]
-    ;[p[i], p[i + d]] = [p[i + d], p[i]]
-    setPrio(p)
   }
   async function save() {
     setBusy(true)
@@ -415,6 +415,7 @@ function PrefForm({ toast }) {
         <p className="myh">
           좋아하는 것 <small>{tags.length}/10</small>
         </p>
+        {guess && me.taste.tags.length > 0 && <p className="mynote">찜한 집·다녀온 집을 보고 미리 골라 뒀어유. 눌러서 바꾸고 저장해 줘유.</p>}
         <div className="mychips">
           {opts.tags.map((t) => (
             <button key={t.tag} type="button" className={tags.includes(t.tag) ? 'on' : ''} onClick={() => pick(tags, setTags, t.tag, 10)}>
@@ -438,19 +439,16 @@ function PrefForm({ toast }) {
       </div>
       <div className="mybox">
         <p className="myh">조건이 다 안 맞을 때 먼저 볼 것</p>
-        <p className="mynote">추천 3곳이 취향을 다 맞추지 못하면 이 순서대로 일부만 맞는 곳을 골라유.</p>
+        <p className="mynote">1번부터 차례로 봐유.</p>
         <ol className="myprio">
           {prio.map((p, i) => (
             <li key={p}>
               <b>{i + 1}</b> {PRIO[p]}
-              <span>
-                <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="위로">
-                  ▲
+              {i > 0 && (
+                <button type="button" aria-label={`${PRIO[p]} 1번으로`} onClick={() => setPrio([p, ...prio.filter((x) => x !== p)])}>
+                  1번으로
                 </button>
-                <button type="button" disabled={i === prio.length - 1} onClick={() => move(i, 1)} aria-label="아래로">
-                  ▼
-                </button>
-              </span>
+              )}
             </li>
           ))}
         </ol>

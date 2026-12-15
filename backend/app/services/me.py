@@ -245,15 +245,25 @@ def likes(nopo_ids, user_id=None):
 
 # ---------- 추천 기록 ----------
 
+MAX_HISTORY = 30
+
+
 def add_history(user_id, asked, nopo_ids):
+    """asked: 추천받을 때의 조건 한 줄(손님이 쓴 문장이 아니다). 최근 30개만 두고 오래된 것은 지운다."""
     with connect() as conn:
-        return conn.execute(
+        new_id = conn.execute(
             "insert into rec_history (user_id, asked, nopo_ids) values (%s, %s, %s) returning id",
             [user_id, asked, nopo_ids],
         ).fetchone()["id"]
+        conn.execute(
+            """delete from rec_history where user_id = %s and id not in (
+                   select id from rec_history where user_id = %s order by id desc limit %s)""",
+            [user_id, user_id, MAX_HISTORY],
+        )
+        return new_id
 
 
-def list_history(user_id, limit=30):
+def list_history(user_id, limit=MAX_HISTORY):
     with connect() as conn:
         rows = conn.execute(
             "select id, asked, nopo_ids, created_at from rec_history where user_id = %s order by created_at desc limit %s",
@@ -277,12 +287,12 @@ def delete_history(user_id, history_id=None):
 # ---------- 노포 취향 ----------
 
 def taste(conn, user_id, pref, counts):
-    """찜·다녀온 곳은 2점, 추천받은 노포는 1점, 별점 4점 이상 준 노포와 취향 설정 태그는 3점으로 태그를 센다."""
+    """찜·다녀온 곳은 2점, 별점 4점 이상 준 노포와 취향 설정 태그는 3점으로 태그를 센다.
+    추천 기록은 세지 않는다: 추천받기만 해도 취향으로 굳어져 비슷한 집만 나오게 된다."""
     rows = conn.execute(
         """with src as (
                select nopo_id, 2 as w from favorite where user_id = %s
                union all select nopo_id, 2 from card where user_id = %s
-               union all select unnest(nopo_ids), 1 from rec_history where user_id = %s
                union all select nopo_id, 3 from review where user_id = %s and stars >= 4
            )
            select t.name, sum(src.w) as score
@@ -291,7 +301,7 @@ def taste(conn, user_id, pref, counts):
              join nopo_tag nt on nt.nopo_id = n.id
              join tag t on t.id = nt.tag_id
             group by t.name""",
-        [user_id, user_id, user_id, user_id],
+        [user_id, user_id, user_id],
     ).fetchall()
     score = Counter({r["name"]: int(r["score"]) for r in rows})
     for t in pref["tags"]:

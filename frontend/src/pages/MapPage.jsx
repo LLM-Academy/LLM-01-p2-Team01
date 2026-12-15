@@ -215,11 +215,13 @@ export default function MapPage({ needLogin, openDetail }) {
         >
           ♥ 찜한 곳
         </button>
-        {GUS.map((g) => (
-          <button key={g} type="button" className={g === gu ? 'on' : ''} onClick={() => setGu(g)}>
-            {g === '전체' ? '대전 전체' : g}
-          </button>
-        ))}
+        <select className={gu === '전체' ? '' : 'on'} aria-label="지역" value={gu} onChange={(e) => setGu(e.target.value)}>
+          {GUS.map((g) => (
+            <option key={g} value={g}>
+              {g === '전체' ? '대전 전체' : g}
+            </option>
+          ))}
+        </select>
       </div>
       {/* 업종 그림 메뉴 (배달앱처럼 그림을 눌러 고른다) */}
       <div className="catg">
