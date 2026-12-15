@@ -863,8 +863,9 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .chat-hero{flex-wrap:wrap}.chat-hero>div{flex:1 1 0;min-width:0}
 .when-btn{margin-top:5px;border:1px solid #D9A91C;background:#F2C230;border-radius:999px;padding:3px 9px;font:600 11.5px var(--text);color:var(--ink);cursor:pointer;white-space:nowrap}
 .when-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
-.when-pick{flex-basis:100%;border-top:1px dashed var(--line);margin-top:6px;padding:10px 4px 4px 8px}
-.when-pick b{display:block;font:700 14px var(--text);color:var(--ink);margin:0 0 8px}
+.chat-hero>.when-pick{flex-basis:100%;border-top:1px dashed var(--line);margin-top:6px;padding:10px 4px 4px 8px}
+.when-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:8px}
+.when-pick b{font:700 14px var(--text);color:var(--ink);margin:0}
 /* 드르륵 휠 (네이버지도처럼): 3줄이 보이고 가운데 띠에 걸린 줄이 고른 값, 위아래 줄은 흐리게 */
 .wheels{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .wheels::before{content:'';position:absolute;left:0;right:0;top:30px;height:30px;border-radius:8px;background:#F1EEE6;pointer-events:none}
@@ -872,8 +873,8 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .wheel::-webkit-scrollbar{display:none}
 .wheel>div{height:30px;line-height:30px;text-align:center;scroll-snap-align:center;font-size:13.5px;color:var(--sub);cursor:pointer;white-space:nowrap}
 .wheel>div.on{color:var(--ink);font-weight:700}
-.when-pick p{font-size:11.5px;color:var(--sub);margin:7px 0 8px}
-.when-act{display:flex;gap:6px}.when-act button{border:0;border-radius:10px;padding:10px 12px;font:700 13.5px var(--text);cursor:pointer}
+.when-pick p{font-size:11.5px;color:var(--sub);margin:0}
+.when-act{display:flex;gap:6px;margin-top:10px}.when-act button{border:0;border-radius:10px;padding:10px 12px;font:700 13.5px var(--text);cursor:pointer}
 .when-act .ok{flex:1;background:var(--blue);color:#fff}.when-act .x{background:none;color:var(--sub)}
 
 .me-login{padding:80px 24px;text-align:center}

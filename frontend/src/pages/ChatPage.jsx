@@ -129,7 +129,10 @@ function WhenPicker({ value, onPick, onClose }) {
   const [min, setMin] = useState(() => fit(day, value && value.label !== '지금' ? (value.min == null ? '' : String(value.min)) : '720'))
   return (
     <div className="when-pick" role="dialog" aria-label="가는 날짜와 시간">
-      <b>언제 가셔유?</b>
+      <div className="when-hd">
+        <b>언제 가셔유?</b>
+        <p>그날 문 여는 집만, 그날 날씨에 맞춰 골라 드려유.</p>
+      </div>
       <div className="wheels">
         <Wheel label="날짜" items={days} value={day} onChange={(d) => { setDay(d); setMin((m) => fit(d, m)) }} />
         <Wheel
@@ -139,7 +142,6 @@ function WhenPicker({ value, onPick, onClose }) {
           onChange={setMin}
         />
       </div>
-      <p>그날 문 여는 집만, 그날 날씨에 맞춰 골라 드려유.</p>
       <div className="when-act">
         <button type="button" className="ok" onClick={() => onPick(whenOf(day, min === '' ? null : Number(min)))}>확인</button>
         <button type="button" className="x" onClick={onClose} aria-label="닫기">✕</button>
@@ -180,7 +182,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const msgs = useRef(null)
   const inputRef = useRef(null)
 
-  const scrollTo = useRef(null) // 추천이 나오면 맨 아래가 아니라 이 줄(추천 첫머리)이 위에 오게 한다
+  const scrollTo = useRef(null) // 추천·코스가 나오면 맨 아래가 아니라 이 줄(첫머리)이 위에 오게 한다
 
   useEffect(() => {
     const el = msgs.current
@@ -373,7 +375,9 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   function showCourse(nopo, off) {
     const co = buildCourse(nopo, off, startOf())
     if (!co.spots) return push(E('bot', { text: '이 근처엔 다른 데가 없네유. 보던 코스를 그대로 봐 주셔유.' }))
-    push(E('course', { co, nopo, off }))
+    const card = E('course', { co, nopo, off })
+    scrollTo.current = card.id
+    push(card)
   }
 
   function pickChip(entry, i, c) {
@@ -576,7 +580,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
               )
             case 'course':
               return (
-                <div key={e.id} className="cards">
+                <div key={e.id} data-eid={e.id} className="cards">
                   <CourseReceipt
                     course={e.co}
                     onOther={() => {
