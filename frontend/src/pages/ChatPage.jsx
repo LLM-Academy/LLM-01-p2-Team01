@@ -7,11 +7,12 @@ import { LMK, avatar, buildCourse, fmtDist } from '../lib/shared.js'
 import { parseGame } from '../lib/time.js'
 
 const SAY = {
-  hello: '어서 와유. 나는 달수여.\n대전 노포 골라 주는 수달이여.\n어떻게 얘기하는 게 편혀유?',
   first: '오늘 어떤 상황이셔유?\n어디서 출발하는지도 말해 주면 좋아유.',
   afterChat: '멀거나 별로면 편하게 말해 줘유. 코스도 원하면 "코스"라고 해 줘유.',
   error: '잠깐 문제가 생겼어유. 조금 있다 다시 해 봐유.',
 }
+// 답하는 방식 이름
+const MODE = { choice: '보기에서 고르기', chat: '직접 글로 쓰기' }
 const FIRST_EXAMPLES = [
   '대전역에서 출발, 해장할 국밥',
   '성심당 들렀다가 걸어갈 수 있는 국숫집',
@@ -166,7 +167,7 @@ const MORE = '다른 데 보여 줘' // 서버가 이미 아는 말: 본 집은 
 const NEXT = [{ label: '더 추천받기', send: MORE }, { label: '새로 추천받기', again: true }]
 
 export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
-  const [entries, setEntries] = useState(() => [E('hero'), E('bot', { text: SAY.hello }), E('mode')])
+  const [entries, setEntries] = useState(() => [E('hero'), E('mode')])
   const [mode, setMode] = useState(null) // 'choice' 골라서 | 'chat' 말로
   const [state, setState] = useState(null)
   const [phase, setPhase] = useState('mode') // 입력창 예시 문장 고르기용
@@ -223,7 +224,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   function chooseMode(m) {
     setMode(m)
     setEntries((prev) => prev.map((e) => (e.k === 'mode' && !e.used ? { ...e, used: true, pick: m } : e)))
-    push(E('me', { text: m === 'choice' ? '골라서 답할래유' : '말로 할래유' }))
+    push(E('me', { text: MODE[m] }))
     think(() => {
       push(E('bot', { text: SAY.first }))
       if (m === 'choice') push(E('chips', { ex: true, list: FIRST_EXAMPLES.map((l) => ({ label: l, send: l })) }))
@@ -238,8 +239,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setMode(m)
     lockChips(null)
     push(
-      E('me', { text: m === 'choice' ? '골라서 답할래유' : '말로 할래유' }),
-      E('bot', { text: m === 'choice' ? '알겠어유. 다음 질문부터 보기를 드릴게유.' : '알겠어유. 이제 편하게 말로 해 줘유.' }),
+      E('me', { text: MODE[m] }),
+      E('bot', { text: m === 'choice' ? '알겠어유. 다음 질문부터 보기를 드릴게유.' : '알겠어유. 이제 편하게 글로 써 줘유.' }),
     )
     if (m === 'chat') {
       setPhase(state?.pending || (lastItems.length ? 'result' : 'first'))
@@ -257,7 +258,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setMode(null)
     setPhase('mode')
     sessionId.current = newSessionId()
-    setEntries([E('hero'), E('bot', { text: SAY.hello }), E('mode')])
+    setEntries([E('hero'), E('mode')])
   }
 
   // 지난 대화는 화면에 남겨 두고, 추천만 새로 시작한다 (방식도 다시 고름)
@@ -318,7 +319,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   }
 
   async function ask(text, optionId = null) {
-    // 말하기 전에 방식을 안 골랐으면 "골라서 답할래유"로 시작 (프로토타입과 같음)
+    // 말하기 전에 방식을 안 골랐으면 "보기에서 고르기"로 시작 (프로토타입과 같음)
     let curMode = mode
     if (!curMode) {
       curMode = 'choice'
@@ -430,17 +431,17 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       <div className="ctop">
         {onHome && (
           <button type="button" onClick={onHome}>
-            ‹ 접기
+            🚪 나가기
           </button>
         )}
         {/* 방식을 고른 뒤에도 여기서 바꿀 수 있다 */}
         {mode && (
           <div className="msw" role="group" aria-label="대화 방식">
             <button type="button" className={mode === 'choice' ? 'on' : ''} onClick={() => switchMode('choice')}>
-              골라서
+              고르기
             </button>
             <button type="button" className={mode === 'chat' ? 'on' : ''} onClick={() => switchMode('chat')}>
-              말로
+              쓰기
             </button>
           </div>
         )}
@@ -464,8 +465,6 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                 <div key={e.id} className="chat-hero">
                   <img src={avatar(false)} alt="" />
                   <div>
-                    <small>오늘의 노포</small>
-                    <b>달수의 추천</b>
                     <span>대전 노포만 30년 넘게 다닌 수달, 달수가 골라 드려유</span>
                     <button type="button" className={`when-btn${whenNow ? ' on' : ''}`} onClick={() => setWhenOpen((o) => !o)} aria-expanded={whenOpen}>
                       🗓 {whenNow ? `${whenNow.label}${['오늘', '지금'].includes(whenNow.label) ? '' : '에'} 가유` : '날짜·시간 설정'}
@@ -519,10 +518,10 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
               return (
                 <div key={e.id} className={`mode${e.used ? ' used' : ''}`}>
                   <button type="button" className={e.pick === 'choice' ? 'pick' : ''} onClick={() => !mode && chooseMode('choice')}>
-                    <b>골라서 답할래유</b>보기를 눌러서 답해요
+                    👆 {MODE.choice}
                   </button>
                   <button type="button" className={e.pick === 'chat' ? 'pick' : ''} onClick={() => !mode && chooseMode('chat')}>
-                    <b>말로 할래유</b>직접 써서 답해요
+                    ✏️ {MODE.chat}
                   </button>
                 </div>
               )

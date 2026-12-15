@@ -15,6 +15,9 @@ function formatHours(nopo) {
   return [open || '정보 없음', short].filter(Boolean).join(' · ')
 }
 
+// 위치: "대전광역시"와 괄호 속 건물 이름은 빼고 동만 붙인다
+const shortAddress = (nopo) => `${nopo.address.replace(/^대전광역시 /, '').replace(/\s*\(.*$/, '')} (${nopo.dong})`
+
 // 카카오맵 링크: 가게 id가 있으면 가게 페이지, 없으면 이름으로 검색
 function kakaoLinks(nopo) {
   const place = nopo.kakao_place_id
@@ -108,9 +111,7 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
           </>
         )}
         <dt>위치</dt>
-        <dd>
-          {nopo.district} {nopo.dong}
-        </dd>
+        <dd>{shortAddress(nopo)}</dd>
         <dt>영업</dt>
         <dd>
           {formatHours(nopo)} <small>방문 전 확인</small>
