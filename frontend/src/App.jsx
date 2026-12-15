@@ -212,23 +212,16 @@ export default function App() {
           <h3>로그인하면 저장할 수 있어요</h3>
           <p>찜, 코스 저장, 도감은 계정에 저장돼요. 추천과 지도는 로그인 없이 쓸 수 있어요.</p>
           <div className="lg">
-            {[
-              ['l-naver', '네이버'],
-              ['l-kakao', '카카오'],
-              ['l-google', '구글'],
-            ].map(([cls, name]) => (
-              <button
-                key={name}
-                type="button"
-                className={cls}
-                onClick={() => {
-                  setSheet(false)
-                  toast(`${name} 로그인은 준비 중이에유`)
-                }}
-              >
-                {name}로 시작하기
-              </button>
-            ))}
+            <button
+              type="button"
+              className="l-kakao"
+              onClick={() => {
+                setSheet(false)
+                toast('카카오 로그인은 준비 중이에유')
+              }}
+            >
+              카카오로 시작하기
+            </button>
           </div>
           {devLogin && (
             <div className="devlogin">
