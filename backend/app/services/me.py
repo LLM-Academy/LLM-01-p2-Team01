@@ -323,14 +323,15 @@ def get_me(user_id):
                       (select updated_at from user_avatar a where a.user_id = u.id) as avatar_at,
                       (select count(*) from favorite f where f.user_id = u.id) as favorites,
                       (select count(*) from card c where c.user_id = u.id) as visited,
-                      (select count(*) from rec_history h where h.user_id = u.id) as history
+                      (select count(*) from rec_history h where h.user_id = u.id) as history,
+                      (select count(*) from saved_course s where s.user_id = u.id) as courses
                  from users u where u.id = %s""",
             [user_id],
         ).fetchone()
         if not u:
             return None
         pref = get_pref(conn, user_id)
-        counts = {"favorites": u["favorites"], "visited": u["visited"], "history": u["history"]}
+        counts = {"favorites": u["favorites"], "visited": u["visited"], "history": u["history"], "courses": u["courses"]}
         return {
             "id": u["id"],
             "nickname": u["nickname"],

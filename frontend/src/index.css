@@ -119,6 +119,8 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .opts.used button{opacity:.6}
 .opts.used button.pick{opacity:1;pointer-events:none;background:var(--blue);color:#fff;box-shadow:none}
 .opts.used button.pick i{color:#C9D5F5}
+.ico{width:1.3em;height:1.3em;vertical-align:-.28em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mode .ico{color:var(--c);margin-right:2px}
 .mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mode button{background:#fff;border-radius:14px;padding:11px 8px;font:800 14px/1.3 var(--sb);letter-spacing:-.02em;color:var(--ink);box-shadow:var(--sh);--c:var(--red);border-top:3px solid var(--c)}
 .mode button+button{--c:var(--blue)}
@@ -194,6 +196,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .course .act.one{grid-template-columns:1fr}
 .course .act button{padding:10px 0;font:700 13px var(--text);border-radius:6px;background:var(--bg)}
 .course .act button[data-csave]{background:var(--ink);color:#fff}
+.course .act button:not([data-csave]){background:var(--blue);color:#fff}.course .act button:not([data-csave]):disabled{background:#E4E1D8;color:#8B867A;cursor:default}
 .course .osm{display:block;margin-top:2px;text-align:center;font-size:9.5px;color:var(--sub);text-decoration:none}
 .course .disc{margin-top:7px;font-size:12px;line-height:1.5;color:var(--ink2);text-align:center}
 
@@ -417,7 +420,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .pd-tab button.on{color:var(--ink);font-weight:700;border-color:var(--ink)}
 .pd-p{padding:14px 16px 26px;font-size:14px;line-height:1.5}
 .pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.pd-r:last-child{border:0}
-.pd-r i{font-style:normal;width:18px;text-align:center;flex:0 0 auto}
+.pd-r .ico{width:20px;height:20px;flex:none;color:var(--ink2)}
 .pd-r small{color:var(--sub);font-size:12.5px}
 .pd-k2{margin-top:6px;color:var(--ink2)}
 .pd-h4{font-size:14.5px;margin-top:6px}
@@ -758,7 +761,7 @@ button.tc.lock{cursor:pointer}
 
 /* ── 마이페이지 (MyPage.jsx) ── */
 .bar .who{display:inline-flex;align-items:center;gap:6px}
-.bar .who img{width:20px;height:20px;border-radius:50%;object-fit:cover;margin-left:-5px}
+.bar .who:has(img){padding:2px}.bar .who img{width:34px;height:34px;border-radius:50%;object-fit:cover;display:block}
 .bar .who.on{background:var(--blue);color:#fff}
 .devlogin{margin-top:14px;padding:12px;border-radius:14px;background:var(--bg);display:grid;gap:8px}
 .devlogin p{margin:0!important;font:11.5px var(--mono)!important}
@@ -766,18 +769,26 @@ button.tc.lock{cursor:pointer}
 .devlogin button{background:var(--ink);color:#fff;border-radius:12px;padding:11px;font-weight:700}
 .devlogin button:disabled{opacity:.4}
 .my{padding:6px 16px 24px}
-.myprof{background:var(--blue);color:#fff;border-radius:18px;padding:28px 16px 18px;position:relative;overflow:hidden;box-shadow:var(--sh)}
-.myprof:before{content:"";position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(90deg,#DDBA6A 0 22px,#5E8C6C 22px 44px,#BE6A5E 44px 66px,#fff 66px 88px)}
-.myprof .who2{display:flex;align-items:center;gap:12px}
-.myprof .who2 b{font:800 20px/1.3 var(--text);letter-spacing:-.02em;display:block}.myprof .who2 small{font-size:13px;opacity:.85}
-.myprof .who2 button{margin-left:auto;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;flex:none}
+.mycard{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:16px;margin-top:12px}.mycard:first-child{margin-top:0}
+.mycard h3{font:19px/1.3 var(--disp);padding-bottom:9px;border-bottom:1.5px dashed #CFC8B6;margin-bottom:4px}
+/* 맨 위 카드: 차양 아래 파란 간판, 그 밑에 기록 */
+.mycard.sign{padding:0;overflow:hidden}.sign .mywho{position:relative;background:var(--blue);color:#fff;padding:32px 16px 16px}
+.sign .mywho:before{content:"";position:absolute;left:0;right:0;top:0;height:16px;background:radial-gradient(circle at 11px 0,transparent 10.5px,var(--blue) 11px) 0 5px/22px 11px repeat-x,repeating-linear-gradient(90deg,#DDBA6A 0 22px,#5E8C6C 22px 44px,#BE6A5E 44px 66px,#fff 66px 88px)}
+.sign .mywho small{color:inherit;opacity:.85}.sign .mywho button{background:rgba(255,255,255,.17);color:#fff}
+.mywho{display:flex;align-items:center;gap:12px}.mywho>div{flex:1;min-width:0}
+.mywho b{font:800 20px/1.3 var(--text);letter-spacing:-.02em;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mywho small{font-size:13px;color:var(--ink2)}
+.mywho button{background:var(--bg);border-radius:999px;padding:9px 13px;font-size:12.5px;font-weight:700;flex:none}
 .myav{width:56px;height:56px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;font:800 23px var(--text);color:var(--ink);flex:none;object-fit:cover}
 .myav.big{width:110px;height:110px;font-size:46px;margin:0 auto}
-.mystats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;background:#fff;border-radius:18px;box-shadow:var(--sh);overflow:hidden}
-.mystats button{display:grid;justify-items:center;gap:2px;padding:14px 4px 13px}.mystats button+button{border-left:1px solid var(--line)}
-.mystats b{font:800 20px/1.25 var(--text)}.mystats small{font-size:12.5px;color:var(--ink2)}
-.mystats svg,.mycats svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--blue);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.mystats button,.mycats button{transition:transform .12s}.mystats button:active,.mycats button:active{transform:scale(.95)}
+.myline .ico{width:24px;height:24px;flex:none}
+.myline,.mytop,.mywho button{transition:transform .12s}.myline:active,.mytop:active,.mywho button:active{transform:scale(.95)}
+.mytop,.myline{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:left}
+.mytop{justify-content:space-between}.mytop strong{font:800 17px/1.35 var(--text);letter-spacing:-.02em;color:var(--blue);word-break:keep-all}
+.mytop span{flex:none;font-size:13px;font-weight:600;color:var(--sub)}
+.mytop~.myline,.myline+.myline{border-top:1px solid var(--line)}
+.myline{padding:8px 0}.myline:last-child{padding-bottom:0}
+.myline span{flex:1;font-weight:700;font-size:15px;line-height:1.3}.myline small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+.myline b{color:var(--sub);font-size:18px}.myline em{font:800 16px/1 var(--text);color:var(--blue)}
 .mytaste{display:block;width:100%;text-align:left;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:16px;margin-top:12px}
 .mytaste.solo{margin:0 0 12px}
 .mytaste .lab{font-size:12.5px;color:var(--sub);display:flex;justify-content:space-between;gap:8px}.mytaste .lab i{font-style:normal}
@@ -787,11 +798,6 @@ button.tc.lock{cursor:pointer}
 .mybars i{display:block;height:7px;border-radius:9px;background:var(--wall);overflow:hidden}
 .mybars i:after{content:"";display:block;height:100%;width:var(--w);background:var(--green);border-radius:9px}
 .mybars em{font:12px var(--mono);color:var(--sub);font-style:normal;text-align:right}
-.mycats{background:#fff;border-radius:18px;box-shadow:var(--sh);margin-top:12px;overflow:hidden}
-.mycats button{display:flex;align-items:center;gap:12px;width:100%;padding:6px 16px;min-height:46px;border-top:1px solid var(--line);text-align:left}
-.mycats button:first-child{border-top:0}
-.mycats span{flex:1;font-weight:700;font-size:15px;line-height:1.3}.mycats span small{display:block;font-weight:400;font-size:11.5px;color:var(--sub)}
-.mycats b{color:var(--sub);font-size:18px}
 .myback{font-size:14px;font-weight:600;color:var(--sub);padding:10px 12px 8px 0}
 .mytitle{font:800 22px/1.3 var(--text);letter-spacing:-.02em;margin:2px 0 12px}
 .mybox{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px}
@@ -800,6 +806,8 @@ button.tc.lock{cursor:pointer}
 .mynote{word-break:keep-all;font-size:12.5px;color:var(--sub);margin:6px 2px 10px}
 .mychips{display:flex;flex-wrap:wrap;gap:6px}
 .mychips button,.mychips span{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;background:#fff}
+.mychips button{min-height:36px}.mychips.mine{margin-bottom:12px}.mychips.mine i{font-style:normal;opacity:.7;margin-left:2px}
+.mybox .seg em{font:800 11px/17px var(--text);display:inline-block;min-width:17px;border-radius:9px;background:var(--blue);color:#fff;margin-left:4px}
 .mychips .on{background:var(--ink);color:#fff;border-color:var(--ink)}.mychips .on.g,.mychips span.on{background:var(--green);border-color:var(--green);color:#fff}
 .myprio{list-style:none}
 .myprio li{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 4px;border-top:1px solid var(--line);font-weight:700}

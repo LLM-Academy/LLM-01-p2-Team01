@@ -25,15 +25,17 @@ function toCourse(c, byId) {
   return { nopo: stops.find((s) => s.nopo).nopo, stops, walks: walkData.courses[c.id].map(([m, p]) => ({ m, path: decodePath(p) })) }
 }
 
-// 저장한 코스: 서버에는 노포·들를 곳 이름·출발지만 있어서 여기서 다시 그린다
-function SavedCourses({ byId }) {
+// 저장한 코스 (마이페이지에서도 쓴다): 서버에는 노포·들를 곳 이름·출발지만 있어서 여기서 다시 그린다
+export function SavedCourses() {
+  const { list: nopo } = useNopo()
   const [rows, setRows] = useState(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     api('/me/courses').then(setRows).catch(() => setFailed(true))
   }, [])
   if (failed) return <p className="muted">저장한 코스를 못 불러왔어유. 조금 있다 다시 와 봐유.</p>
-  if (!rows || !byId.size) return <p className="muted">불러오는 중…</p>
+  if (!rows || !nopo) return <p className="muted">불러오는 중…</p>
+  const byId = new Map(nopo.map((n) => [n.id, n]))
   const list = rows.filter((r) => byId.has(r.nopo_id))
   if (!list.length) return <p className="muted">아직 저장한 코스가 없어유. 채팅이나 노포지도에서 코스를 만들고 "코스 저장"을 눌러 봐유.</p>
   return (
@@ -90,7 +92,7 @@ export default function CoursePage({ needLogin }) {
           </CardRow>
         </>
       ) : me ? (
-        <SavedCourses byId={byId} />
+        <SavedCourses />
       ) : (
         <p className="muted">
           코스를 저장하려면 로그인해 주세요.{' '}

@@ -1,25 +1,23 @@
-// 마이페이지: 처음엔 내 정보 + 노포 취향, 아래 카테고리를 누르면 그 내용이 열린다.
-// 카테고리: 저장한 노포 · 추천받은 기록 · 다녀온 곳(도감) · 취향 설정 · 개인 설정 · 계정
+// 마이페이지: 첫 화면은 네 묶음(내 정보 · 나의 노포 취향 · 나의 기록 · 계정), 누르면 그 내용이 열린다.
+// 카테고리: 저장한 노포 · 저장한 코스 · 추천받은 기록 · 다녀온 곳(도감) · 취향 설정 · 내 정보 수정 · 계정
 // 로그인한 사용자만 (CLAUDE.md). 데이터는 /api/me* (docs/api.md "마이페이지")
 import { useEffect, useRef, useState } from 'react'
 import { PRIO, api, setLike, shrinkImage, useMe } from '../lib/me.js'
 import { avatar } from '../lib/shared.js'
+import Ico from '../components/Ico.jsx'
+import { SavedCourses } from './CoursePage.jsx'
 import { ReviewEditor } from '../components/Review.jsx'
 
 // 선 그림 (하단 메뉴와 같은 모양)
 const CATS = [
   { key: 'favorites', icon: 'M12 20.5C7 16.6 3.5 13.4 3.5 9.4A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.5 2.7c0 4-3.5 7.2-8.5 11.1z', label: '저장한 노포', count: (m) => m.counts.favorites },
+  { key: 'courses', icon: 'M6 15.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM18 3.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM8.2 18H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8', label: '저장한 코스', count: (m) => m.counts.courses },
   { key: 'history', icon: 'M5 3.5h14v17l-2.3-1.6-2.4 1.6-2.3-1.6-2.3 1.6-2.4-1.6L5 20.5zM9 8.5h6M9 12.5h6', label: '추천받은 기록', count: (m) => m.counts.history },
   { key: 'visited', icon: 'M6.5 3.5H19v17H6.5A2.5 2.5 0 0 1 4 18V6a2.5 2.5 0 0 1 2.5-2.5zM4 18a2.5 2.5 0 0 1 2.5-2.5H19M9 9.2l2 2 3.8-3.8', label: '다녀온 곳', count: (m) => m.counts.visited },
   { key: 'pref', icon: 'M4 7h8M18 7h2M4 17h2M12 17h8M15 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z', label: '취향 설정', sub: '좋아하는 것 · 자주 가는 동네' },
-  { key: 'profile', icon: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4.5 20c.8-3.6 3.8-5 7.5-5s6.7 1.4 7.5 5', label: '개인 설정', sub: '닉네임 · 프로필 사진' },
-  { key: 'account', icon: 'M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM9 12l2 2 4-4', label: '계정', sub: '로그인 정보 · 개인정보 · 탈퇴' },
+  { key: 'profile', icon: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4.5 20c.8-3.6 3.8-5 7.5-5s6.7 1.4 7.5 5', label: '내 정보 수정', sub: '닉네임 · 프로필 사진' },
+  { key: 'account', icon: 'M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM9 12l2 2 4-4', label: '내 계정', sub: '로그인 정보 · 개인정보 · 탈퇴' },
 ]
-const Ico = ({ d }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d={d} />
-  </svg>
-)
 const TITLE = { taste: '나의 노포 취향', ...Object.fromEntries(CATS.map((c) => [c.key, c.label])) }
 
 const tier = (years) => (years >= 50 ? '전설' : years >= 40 ? '희귀' : '일반')
@@ -41,6 +39,7 @@ export default function MyPage({ toast }) {
 
   const go = (v) => {
     setView(v)
+    if (v === 'home') refreshMe() // 저장한 코스를 지우고 돌아오면 개수가 바뀐다
     top.current?.scrollIntoView()
   }
 
@@ -63,33 +62,37 @@ export default function MyPage({ toast }) {
     <div className="my" ref={top}>
       {view === 'home' ? (
         <>
-          <ProfileCard me={me} onEdit={() => go('profile')} />
-          <div className="mystats">
-            {CATS.filter((c) => c.count).map((c) => (
-              <button key={c.key} type="button" onClick={() => go(c.key)}>
-                <Ico d={c.icon} />
-                <b>{c.count(me)}</b>
-                <small>{c.label}</small>
+          <div className="mycard sign">
+            <div className="mywho">
+              <Avatar me={me} />
+              <div>
+                <b>{me.nickname || '이름 없음'}</b>
+                <small>노포 탐방 {me.days}일째</small>
+              </div>
+              <button type="button" onClick={() => go('profile')}>
+                내 정보 수정
               </button>
+            </div>
+          </div>
+          <div className="mycard">
+            <h3>나의 노포 취향</h3>
+            <button type="button" className="mytop" onClick={() => go('taste')}>
+              <strong>{me.taste.label}</strong>
+              <span>자세히 ›</span>
+            </button>
+            <Row cat="pref" go={go} />
+          </div>
+          <div className="mycard">
+            <h3>나의 기록</h3>
+            {CATS.filter((c) => c.count).map((c) => (
+              <Row key={c.key} cat={c.key} go={go} n={c.count(me)} />
             ))}
           </div>
-          <TasteCard me={me} onOpen={() => go('taste')} />
-          <div className="mycats">
-            {CATS.filter((c) => !c.count).map((c) => (
-              <button key={c.key} type="button" onClick={() => go(c.key)}>
-                <Ico d={c.icon} />
-                <span>
-                  {c.label}
-                  {c.sub && <small>{c.sub}</small>}
-                </span>
-                <b>›</b>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setAskOut(true)}
-            >
-              <Ico d="M14 4H6v16h8M10 12h10M17 8.5l3.5 3.5-3.5 3.5" />
+          <div className="mycard">
+            <h3>계정</h3>
+            <Row cat="account" go={go} />
+            <button type="button" className="myline" onClick={() => setAskOut(true)}>
+              <Ico name="exit" />
               <span>로그아웃</span>
             </button>
           </div>
@@ -123,6 +126,7 @@ export default function MyPage({ toast }) {
           <h2 className="mytitle">{TITLE[view]}</h2>
           {view === 'taste' && <TasteDetail me={me} onPref={() => go('pref')} />}
           {view === 'favorites' && <NopoList kind="favorites" toast={toast} empty="아직 저장한 노포가 없어유. 추천 카드의 ♡를 눌러 보세요." />}
+          {view === 'courses' && <SavedCourses />}
           {view === 'visited' && <NopoList kind="cards" toast={toast} empty="다녀온 노포를 표시하면 도감이 채워져유." book />}
           {view === 'history' && <HistoryList toast={toast} />}
           {view === 'pref' && <PrefForm toast={toast} />}
@@ -142,20 +146,18 @@ function Avatar({ me, big }) {
   )
 }
 
-function ProfileCard({ me, onEdit }) {
+function Row({ cat, go, n }) {
+  const c = CATS.find((x) => x.key === cat)
   return (
-    <div className="myprof">
-      <div className="who2">
-        <Avatar me={me} />
-        <div>
-          <b>{me.nickname || '이름 없음'}</b>
-          <small>노포 탐방 {me.days}일째</small>
-        </div>
-        <button type="button" onClick={onEdit}>
-          편집
-        </button>
-      </div>
-    </div>
+    <button type="button" className="myline" onClick={() => go(cat)}>
+      <Ico d={c.icon} />
+      <span>
+        {c.label}
+        {c.sub && <small>{c.sub}</small>}
+      </span>
+      {n != null && <em>{n}</em>}
+      <b>›</b>
+    </button>
   )
 }
 
@@ -171,19 +173,6 @@ function Bars({ list, n }) {
         </div>
       ))}
     </div>
-  )
-}
-
-function TasteCard({ me, onOpen }) {
-  const t = me.taste
-  return (
-    <button type="button" className="mytaste" onClick={onOpen}>
-      <span className="lab">
-        나의 노포 취향 <i>자세히 ›</i>
-      </span>
-      <span className="me">{t.label}</span>
-      {t.tags.length > 0 && <Bars list={t.tags} n={4} />}
-    </button>
   )
 }
 
@@ -379,6 +368,63 @@ function HistoryList({ toast }) {
   )
 }
 
+// 취향 설정의 분야. 여기 없는 태그(나중에 DB 에 생긴 것)는 '그 밖에'로 간다
+const TAG_GROUPS = {
+  맛: '뜨끈한국물 맑은국물 얼큰한국물 매콤한 시원한 든든한한상 보양식 해장',
+  '국·탕': '국밥 찌개백반 백숙삼계탕 순대 설렁탕곰탕 추어탕 해장국 감자탕 보신탕',
+  '면·분식': '칼국수 짜장짬뽕 냉면 국수 만두 분식 이북식 빵과자 돈가스경양식 비빔밥',
+  '고기·해물': '삼겹살 갈비 소고기 닭갈비닭볶음 오리 두루치기 곱창막창 족발보쌈 치킨통닭 회 아귀해물찜 낙지쭈꾸미 생선구이 복어',
+  분위기: '넓은가게 작은가게 문화유산옆 시장통 골목안 대전명물 백년가게 한우물 2층숨은집 지하노포',
+  '이럴 때': '반주하기좋은 술한잔 전막걸리 늦게까지 가성비 온통대전',
+}
+const AREA_GROUPS = {
+  중구: '성심당근처 야구장근처 중앙로역근처 중구청역근처 서대전네거리역근처 오룡역근처',
+  동구: '대전역근처 복합터미널근처 대동역근처 신흥역근처 판암역근처',
+  서구: '용문역근처 도마시장근처 배재대근처',
+  유성구: '유성온천근처 구암역근처 충남대근처',
+  대덕구: '신탄진역근처 중리시장근처',
+}
+
+// 분야를 누르면 그 분야 것만 보인다. 고른 것은 위에 모아 두고, 누르면 빠진다
+function GroupPick({ groups, opts, picked, onPick, name }) {
+  const all = opts.map((o) => o.tag)
+  const list = Object.entries(groups).map(([g, s]) => [g, s.split(' ').filter((t) => all.includes(t))])
+  const rest = all.filter((t) => !list.some(([, ts]) => ts.includes(t)))
+  if (rest.length) list.push(['그 밖에', rest])
+  const [at, setAt] = useState(0)
+  return (
+    <>
+      {picked.length > 0 && (
+        <div className="mychips mine">
+          {picked.map((t) => (
+            <button key={t} type="button" className="on" aria-label={`${name(t)} 빼기`} onClick={() => onPick(t)}>
+              {name(t)} <i>×</i>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="seg three">
+        {list.map(([g, ts], i) => {
+          const n = ts.filter((t) => picked.includes(t)).length
+          return (
+            <button key={g} type="button" className={i === at ? 'on' : ''} aria-pressed={i === at} onClick={() => setAt(i)}>
+              {g}
+              {n > 0 && <em>{n}</em>}
+            </button>
+          )
+        })}
+      </div>
+      <div className="mychips">
+        {list[at][1].map((t) => (
+          <button key={t} type="button" className={picked.includes(t) ? 'on' : ''} aria-pressed={picked.includes(t)} onClick={() => onPick(t)}>
+            {name(t)}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function PrefForm({ toast }) {
   const { me, refreshMe } = useMe()
   const [opts, , err] = useLoad('/me/pref/options')
@@ -416,26 +462,14 @@ function PrefForm({ toast }) {
           좋아하는 것 <small>{tags.length}/10</small>
         </p>
         {guess && me.taste.tags.length > 0 && <p className="mynote">찜한 집·다녀온 집을 보고 미리 골라 뒀어유. 눌러서 바꾸고 저장해 줘유.</p>}
-        <div className="mychips">
-          {opts.tags.map((t) => (
-            <button key={t.tag} type="button" className={tags.includes(t.tag) ? 'on' : ''} onClick={() => pick(tags, setTags, t.tag, 10)}>
-              #{t.tag}
-            </button>
-          ))}
-        </div>
+        <GroupPick groups={TAG_GROUPS} opts={opts.tags} picked={tags} onPick={(t) => pick(tags, setTags, t, 10)} name={(t) => `#${t}`} />
       </div>
       <div className="mybox">
         <p className="myh">
           자주 가는 동네 <small>{areas.length}/5</small>
         </p>
         <p className="mynote">고른 동네 근처 노포를 먼저 추천해유.</p>
-        <div className="mychips">
-          {opts.areas.map((t) => (
-            <button key={t.tag} type="button" className={areas.includes(t.tag) ? 'on g' : ''} onClick={() => pick(areas, setAreas, t.tag, 5)}>
-              {t.tag.replace('근처', '')}
-            </button>
-          ))}
-        </div>
+        <GroupPick groups={AREA_GROUPS} opts={opts.areas} picked={areas} onPick={(t) => pick(areas, setAreas, t, 5)} name={(t) => t.replace('근처', '')} />
       </div>
       <div className="mybox">
         <p className="myh">조건이 다 안 맞을 때 먼저 볼 것</p>

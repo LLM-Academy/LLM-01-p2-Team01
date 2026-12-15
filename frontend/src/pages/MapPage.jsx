@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
 import NopoCard from '../components/NopoCard.jsx'
-import { CourseReceipt } from '../components/Course.jsx'
+import { CourseSwipe } from '../components/Course.jsx'
 import { repThumb } from '../lib/dex.js'
 import mock from '../mocks/book.json'
-import { ATTR, TILE, buildCourse, distFrom, fmtDist, useNopo } from '../lib/shared.js'
+import { ATTR, TILE, buildCourses, distFrom, fmtDist, useNopo } from '../lib/shared.js'
 import { loadKakao, rings } from '../lib/kakao.js'
 import { api, useMe } from '../lib/me.js'
 
@@ -47,6 +47,7 @@ export default function MapPage({ needLogin, openDetail }) {
   const mapEl = useRef(null)
   const mapRef = useRef(null)
   const infoRef = useRef(null)
+  const courseRef = useRef(null)
   const dots = useRef(new Map()) // 노포 id → 점 칠하기 함수 (on, 반지름)
   const pickedId = useRef(null)
 
@@ -58,6 +59,10 @@ export default function MapPage({ needLogin, openDetail }) {
   const shown = (list || [])
     .filter((n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!onlyIds || onlyIds.has(n.id)))
     .sort((a, b) => b.years - a.years)
+
+  // 걸어서 30분이 넘거나, 기준 장소가 그 집 자신이면(성심당) 거리 줄을 뺀다
+  const d = picked && distFrom(picked)
+  const dist = d && d.min <= 30 && !(d.m <= 50 && picked.name.includes(d.from)) ? d : null
 
   // 점 모양 다시 그리기: 확대 정도에 맞는 크기, 고른 집만 강조
   // mapRef: { radius() 지금 확대에 맞는 점 크기, focus(lat, lng) 그 집으로 확대 } — 카카오·Leaflet 둘 다 같은 모양
@@ -74,6 +79,12 @@ export default function MapPage({ needLogin, openDetail }) {
     setPicked(n)
     setCourse(null)
     requestAnimationFrame(() => infoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  // 코스를 펴고 그 자리로 내려간다
+  function openCourse() {
+    if (!course) setCourse(buildCourses(picked))
+    requestAnimationFrame(() => courseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
   useEffect(() => {
@@ -245,34 +256,19 @@ export default function MapPage({ needLogin, openDetail }) {
             <NopoCard
               nopo={picked}
               label="지도에서 고른 집"
-              distance={distFrom(picked).min > 30 ? null : fmtDist(distFrom(picked))}
+              distance={dist && fmtDist(dist)}
               onSave={needLogin}
               onDetail={openDetail}
               heart
               saved={favOnly}
               thumb={repThumb(picked)}
             />
-            <button type="button" className="cta" style={{ margin: '8px 0 0', width: '100%' }} onClick={() => setCourse({ ...buildCourse(picked, 0), off: 0 })}>
+            <button type="button" className="cta" style={{ margin: '8px 0 0', width: '100%' }} onClick={openCourse}>
               이 집으로 코스 보기
             </button>
             {course && (
-              <div style={{ marginTop: 8 }}>
-                {course.spots ? (
-                  <>
-                  <CourseReceipt
-                    key={`${picked.id}-${course.off}`}
-                    course={course}
-                    onOther={() =>
-                      course.more
-                        ? setCourse({ ...buildCourse(picked, course.off + 2), off: course.off + 2 })
-                        : setCourse({ ...course, none: true })
-                    }
-                  />
-                  {course.none && <p className="muted">이 근처엔 다른 데가 없네유.</p>}
-                  </>
-                ) : (
-                  <p className="muted">이 근처엔 걸어서 갈 카페·놀거리가 없네유.</p>
-                )}
+              <div ref={courseRef} style={{ paddingTop: 8 }}>
+                {course[0].spots ? <CourseSwipe key={picked.id} courses={course} /> : <p className="muted">이 근처엔 걸어서 갈 카페·놀거리가 없네유.</p>}
               </div>
             )}
           </>

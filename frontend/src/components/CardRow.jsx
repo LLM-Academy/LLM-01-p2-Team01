@@ -1,6 +1,6 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 
-// 카드 줄: 옆으로 넘겨 본다. 손으로 밀거나 카드 사이의 화살표를 누른다 (채팅 추천 카드, 코스 탭)
+// 카드 줄: 옆으로 넘겨 본다. 손으로 밀거나 카드 사이의 화살표를 누른다 (채팅 추천 카드, 코스)
 // what: 화면 읽기 프로그램에 읽어 줄 이름 ('이전 집', '다음 코스')
 export default function CardRow({ children, what = '집' }) {
   const ref = useRef(null)
@@ -12,6 +12,12 @@ export default function CardRow({ children, what = '집' }) {
     const c = cards()[i]
     ref.current.scrollTo({ left: c.offsetLeft - (ref.current.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' })
   }
+  // 카드가 늘면 새로 붙은 카드로 넘어간다
+  const had = useRef(n)
+  useEffect(() => {
+    if (n > had.current) go(n - 1)
+    had.current = n
+  }, [n])
   return (
     <div className="cards">
       <div className="row" ref={ref} onScroll={(e) => n > 1 && setAt(Math.min(n - 1, Math.round(e.currentTarget.scrollLeft / step())))}>

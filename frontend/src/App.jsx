@@ -138,10 +138,9 @@ export default function App() {
           <br />
           노포만 추천
         </span>
-        {/* 로그인 전에는 "로그인"(누르면 로그인 창), 로그인한 뒤에는 닉네임(누르면 마이페이지 탭) */}
+        {/* 로그인 전에는 "로그인"(누르면 로그인 창), 로그인한 뒤에는 프로필 사진, 사진이 없으면 닉네임(누르면 마이페이지 탭) */}
         <button type="button" className={`who${me && tab === 'me' ? ' on' : ''}`} onClick={() => (me ? setTab('me') : needLogin())}>
-          {me?.avatar_url ? <img src={me.avatar_url} alt="" /> : null}
-          {me ? me.nickname || '마이' : '로그인'}
+          {me?.avatar_url ? <img src={me.avatar_url} alt="마이페이지" /> : me ? me.nickname || '마이' : '로그인'}
         </button>
       </header>
 

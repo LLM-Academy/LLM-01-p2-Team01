@@ -8,6 +8,7 @@
 // 등록한 카드와 사진은 지금은 이 기기의 브라우저에만 저장된다. 로그인이 붙으면 DB(/api/cards)에 저장하도록 바꾼다.
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
+import Ico from '../components/Ico.jsx'
 import DexCard, { DexCardBack } from '../components/DexCard.jsx'
 import mock from '../mocks/book.json'
 import { api, useMe } from '../lib/me.js'
@@ -175,7 +176,7 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
               </div>
               {result.skins.map((k) => (
                 <p key={k} className="unlock">
-                  🎁 <b>{bookName(k.split(':')[1])} 달수 옷</b>이 열렸어유. 달수 옷장에서 입혀 봐유.
+                  <Ico name="gift" /> <b>{bookName(k.split(':')[1])} 달수 옷</b>이 열렸어유. 달수 옷장에서 입혀 봐유.
                 </p>
               ))}
               <div className="dxact">
