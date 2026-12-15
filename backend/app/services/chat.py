@@ -29,7 +29,7 @@ from app.services.nopo import LANDMARKS, WALK_M_PER_MIN, all_confirmed, to_publi
 _WX = ContextVar("wx", default=None)  # 그날 날씨 종류: warm / cool / None
 _ME = ContextVar("me", default={"pop": {}, "tags": {}, "priority": ["distance", "price", "likes"], "areas": [], "disliked": set()})
 
-MAX_QUESTIONS = 5      # 첫 질문 포함 최대 질문 수 (기획서 4-3). 날짜는 묻지 않고 머리 카드에서 정한다
+MAX_QUESTIONS = 4      # 첫 질문 포함 최대 질문 수 (기획서 4-3, CLAUDE.md). 날짜는 묻지 않고 머리 카드에서 정한다
 DEFAULT_RADIUS = 30    # 출발지를 말하면 걸어서 30분 안에서 찾는다 (30분 넘으면 "도보 이동 어려움")
 NEAR_RADIUS = 15       # "○○ 근처" 보기를 고르면 걸어서 15분 안
 REFUSE = "그건 제가 잘 모르겠어유. 대전 노포 찾는 건 자신 있으니께 그거 물어봐 줘유."
@@ -197,7 +197,8 @@ def parse(text, rows):
             found["place_said"] = _has(r"에서|출발|도착|내려|인데|있어|있는데", text[m.end():m.end() + 6])
             break
     for d in DISTRICTS:
-        if re.search(rf"(?<![가-힣]){d}", text):
+        # "유성으로", "대덕 쪽": 두 글자 구는 '구' 없이도 알아듣는다 (유성온천은 장소라 뺀다)
+        if re.search(rf"(?<![가-힣]){d}", text) or (len(d) == 3 and re.search(rf"(?<![가-힣]){d[:2]}(?!\s*온천)", text)):
             found["districts"].append(d)
     dong_district = {r["dong"]: r["district"] for r in rows if r["dong"]}
     for dong in _dongs(rows):
@@ -361,7 +362,12 @@ def apply_parsed(state, p):
         _remove(state["categories"], ["주점", "고기"])
         changed = True
     if p.get("when"):
-        state["when"] = p["when"]
+        w = dict(p["when"])
+        date_said, word = w.pop("_date_said", True), w.pop("_word", None)
+        if not date_said and state["when"]:
+            # 시간만 말했으면 앞에서 정한 날짜는 그대로 둔다 ("12/19 11:30" 뒤에 "3시")
+            w = _when(date.fromisoformat(state["when"]["date"]), w["min"], word)
+        state["when"] = w
         state["when_said"] = False
         changed = True
     if p["prefs"]:
@@ -387,10 +393,19 @@ def _walk(state, row):
     return row[best[1]["column"]], best[1]["name"], "landmark"
 
 
+COLD_MENU = r"냉면|밀면|막국수|콩국수|물회"
+
+
+def _cold(row):
+    return bool(re.search(COLD_MENU, f'{row["menu_keyword"] or ""} {row["name"]}'))
+
+
 def _food_ok(state, row):
     menus, cats, tags = state["menus"], state["categories"], state["tags"]
     if not (menus or cats or tags):
         return True
+    if "뜨끈한국물" in tags and _cold(row) and row["menu_keyword"] not in menus:
+        return False  # 데이터에서 냉면집에도 '뜨끈한국물'이 붙어 있어서, 뜨끈한 걸 찾으면 찬 면은 뺀다
     return (row["menu_keyword"] in menus) or (row["category"] in cats) or any(t in row["tag_names"] for t in tags)
 
 
@@ -579,7 +594,8 @@ def parse_when(text):
     elif _has(r"주말", text):
         off = (5 - today.weekday()) % 7 + (7 if _has(r"다음\s*주", text) else 0)
     minute, word = None, None
-    tm = None if _has(r"경기|야구|직관", text) else re.search(r"(오전|오후)?\s*(\d{1,2})\s*시(?!간)\s*(?:(반)|(\d{1,2})\s*분)?", text)
+    # "3시 기차 타야 해": 떠나는 시각이지 밥 먹으러 갈 시각이 아니다
+    tm = None if _has(r"경기|야구|직관|기차|열차|KTX|SRT|ITX|버스|비행기|공항", text) else re.search(r"(오전|오후)?\s*(\d{1,2})\s*시(?!간)\s*(?:(반)|(\d{1,2})\s*분)?", text)
     if tm:
         h = int(tm.group(2))
         if tm.group(1) == "오후" or (not tm.group(1) and h <= 9):
@@ -592,7 +608,8 @@ def parse_when(text):
                 break
     if off is None and minute is None:
         return None
-    return _when(today + timedelta(days=off or 0), minute, word)
+    w = _when(today + timedelta(days=off or 0), minute, word)
+    return dict(w, _date_said=off is not None, _word=word)
 
 
 def _hhmm(t):
@@ -844,9 +861,9 @@ def _bonus(row):
     hit = [t for t in row["tag_names"] if t in me["tags"]]
     b = min(len(hit), 3) * 2 + (2 if any(t in me["areas"] for t in row["tag_names"]) else 0)
     wx = _WX.get()
-    if wx == "warm" and "뜨끈한국물" in row["tag_names"]:
+    if wx == "warm" and "뜨끈한국물" in row["tag_names"] and not _cold(row):
         b += 4
-    elif wx == "cool" and re.search(r"냉면|콩국수|밀면|막국수", row["menu_keyword"] or ""):
+    elif wx == "cool" and _cold(row):
         b += 4
     pop = me["pop"].get(row["id"])
     if pop:
@@ -1281,6 +1298,8 @@ def _decide(req, state, rows):
     p = (understand(message, state, rows, req.get("session_id")) if message else None) or parse(message, rows)
     if message and not p.get("when"):
         p["when"] = parse_when(message)  # 날짜·시간은 AI ① 이 아니라 규칙이 읽는다
+    if message and state["phase"] in ("result", "priority") and _has(r"가까운\s*(데|곳|집)|더\s*가까|좀\s*멀|너무\s*멀", message) and not _has(r"안\s*멀", message):
+        p["far"] = True  # AI 가 '거리 우선'으로만 읽으면 같은 3곳이 순서만 바뀌어 나온다
     return _decide_message(req, state, rows, message, p), p.get("context", "")
 
 
@@ -1360,6 +1379,11 @@ def _decide_after_place(req, state, rows, message, p):
                 state["priority"] = key
                 state["priority_offset"] = 0
                 return priority_page(state, rows, f"{dict((i[3:], lb) for i, lb in PRIORITY_OPTIONS)[key]} 기준으로 줄 세워 봤어유.")
+        if p["menus"] or p["categories"]:
+            # 추천 뒤 "칼국수로 바꿔 줘": 새 메뉴는 앞 메뉴에 더하지 않고 바꾼다
+            state["menus"], state["categories"] = [], []
+        if (p["districts"] or p["dongs"] or p.get("near") or p.get("alias") or p.get("spot_area")) and not p["place"]:
+            state["from"] = None  # 동네를 바꾸면 앞에서 말한 출발지(대전역 등)에서 재지 않는다
         changed = apply_parsed(state, p)
         if p["far"] or p["another"]:
             msg = _reject(state, p, rows)

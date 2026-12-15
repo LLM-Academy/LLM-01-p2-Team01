@@ -281,7 +281,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     if (data.type === 'question') {
       const [summary, q] = splitQuestion(data.message)
       out.push(E('bot', { text: summary, q }))
-      out.push(E('cnt', { text: `질문 ${data.state?.question_count ?? 1} / 최대 5` }))
+      out.push(E('cnt', { text: `질문 ${data.state?.question_count ?? 1} / 최대 4` }))
       if (curMode === 'choice' && data.options?.length) {
         out.push(E('chips', { list: data.options.map((o) => ({ label: o.label, id: o.id, count: o.count })) }))
       }
