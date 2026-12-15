@@ -508,7 +508,7 @@ function Account({ toast }) {
       <p>
         로그인: <b>{{ kakao: '카카오', naver: '네이버', google: '구글' }[me.provider]}</b> · 가입 {me.joined}
       </p>
-      <a href="#" onClick={(e) => (e.preventDefault(), toast('개인정보처리방침은 준비 중이에유'))}>
+      <a href="/privacy/" target="_blank" rel="noopener">
         개인정보처리방침 <small>›</small>
       </a>
       <button type="button" onClick={() => out('/auth/logout', 'POST', '로그아웃했어유')}>
