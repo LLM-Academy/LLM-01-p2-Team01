@@ -292,7 +292,8 @@ def main():
             tags.append('#대전명물')
 
         # 메뉴·날씨
-        if re.search(SOUP, food_text):
+        # 냉면집·돈가스집은 메뉴판에 '육수·우동'이 있어도 뜨끈한 국물집이 아니다 (챗봇 시험에서 냉면이 추천됨)
+        if re.search(SOUP, food_text) and not re.search(COLD, (mkey or '') + name) and mkey != '돈가스·경양식':
             tags.append('#뜨끈한국물')
         if re.search(HANGOVER, food_text):
             tags.append('#해장')

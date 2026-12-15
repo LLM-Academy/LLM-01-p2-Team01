@@ -125,6 +125,9 @@ MOOD_TAG_WORDS = [
     (r"백년가게", "백년가게"),
 ]
 MOOD_TAGS = ["골목안", "시장통", "넓은가게", "작은가게", "문화유산옆", "대전명물", "2층숨은집", "지하노포", "백년가게"]
+# 누구랑 가는지에 어울리는 가게 태그: 순위 가산점에만 쓴다 (빼지는 않는다)
+WITH_FIT = {"부모": ("넓은가게", "백년가게", "50년넘은전설"), "여럿": ("넓은가게", "시장통"),
+            "혼자": ("작은가게", "골목안"), "연인": ("골목안", "문화유산옆", "2층숨은집"), "친구": ("시장통", "골목안")}
 YEARS_OPTIONS = [(50, "50년 넘은 집"), (40, "40년 넘은 집")]
 WITH_WORDS = [
     (r"엄마|아빠|부모|어머니|아버지|어머님|아버님|어르신|할머니|할아버지|가족", "부모"),
@@ -854,12 +857,17 @@ def _next_question(state, cands):
 
 # ── 내 취향·인기 점수 (마이페이지 취향 설정·찜·별점) ─────────────────────────────
 
-def _bonus(row):
+def _bonus(row, state=None):
     """걷는 시간에서 빼 줄 '분'. 취향 태그 겹침 최대 6분, 자주 가는 동네 2분,
     인기(찜 수·평균 별점)는 우선순위에서 '찜 수'를 앞에 둘수록 크게 본다."""
     me = _ME.get()
     hit = [t for t in row["tag_names"] if t in me["tags"]]
-    b = min(len(hit), 3) * 2 + (2 if any(t in me["areas"] for t in row["tag_names"]) else 0)
+    b = min(len(hit), 3) * 2
+    st = state
+    if st:
+        # 같이 가는 사람에 맞는 가게 분위기 (기획서 5-2 ③). 데이터에 '조용함'이 없어 태그로 대신한다
+        good = WITH_FIT.get(st["with"], ()) + (("골목안", "2층숨은집") if "주점" in st["exclude_categories"] else ())
+        b += 3 * min(sum(t in row["tag_names"] for t in good), 2) + (2 if any(t in me["areas"] for t in row["tag_names"]) else 0)
     wx = _WX.get()
     if wx == "warm" and "뜨끈한국물" in row["tag_names"] and not _cold(row):
         b += 4
@@ -899,8 +907,10 @@ def _pick_one(key, pool, state):
         if not pool:
             return None
         nearest = min(near(r) for r in pool)
-        close = [r for r in pool if near(r) <= nearest + 5]
-        return min(close, key=lambda r: (-_bonus(r), near(r), r["id"]))
+        # 동네·출발지를 안 정했으면 거리는 아무 기준점에서 잰 것이라, 폭을 넓혀 누구랑·취향을 더 본다
+        window = 5 if state["from"] or any(state["area"].values()) else 15
+        close = [r for r in pool if near(r) <= nearest + window]
+        return min(close, key=lambda r: (-_bonus(r, state), near(r), r["id"]))
     elif key == "price":
         chosen = [r for r in pool if r["is_good_price"]]
     elif key == "hygiene":
@@ -911,7 +921,7 @@ def _pick_one(key, pool, state):
         return min(pool, key=lambda r: (r["license_date"], r["id"])) if pool else None
     else:
         chosen = []
-    return min(chosen, key=lambda r: (near(r) - _bonus(r), r["id"])) if chosen else None
+    return min(chosen, key=lambda r: (near(r) - _bonus(r, state), r["id"])) if chosen else None
 
 
 def _reason(key, row, left):
@@ -992,8 +1002,8 @@ def recommend(state, rows, message, after_another=False):
     exact = [r for r in candidates(state, rows) if r["id"] not in rejected]
     steps = WIDEN_STEPS
     if after_another:
-        # "다른 데"를 누르면 대전 전체로는 넓히지 않는다. 넓힌 후보까지 다 넘겼으면 기준을 묻는다
-        steps = [s for s in WIDEN_STEPS if s[0] != "region"]
+        # "다른 데"를 누르면 다른 음식이나 대전 전체로는 넓히지 않는다. 다 넘겼으면 기준을 묻는다
+        steps = [s for s in WIDEN_STEPS if s[0] not in ("food", "region")]
         wide = candidates(state, rows, relax=tuple(s for s, _ in steps))
         if not any(r["id"] not in rejected for r in wide):
             return priority_question(state)
@@ -1385,6 +1395,9 @@ def _decide_after_place(req, state, rows, message, p):
         if (p["districts"] or p["dongs"] or p.get("near") or p.get("alias") or p.get("spot_area")) and not p["place"]:
             state["from"] = None  # 동네를 바꾸면 앞에서 말한 출발지(대전역 등)에서 재지 않는다
         changed = apply_parsed(state, p)
+        if p["far"] and not state["from"] and not state["area"].get("spot"):
+            # 어디서 먼지 모르면 '더 가까운 데'를 고를 수 없다. 출발지를 먼저 묻는다
+            return _reply(state, "어디서 출발하셔유? 대전역, 성심당처럼 말해 주면 거기서 가까운 데로 다시 골라 볼게유.", [])
         if p["far"] or p["another"]:
             msg = _reject(state, p, rows)
             state["phase"] = "result"

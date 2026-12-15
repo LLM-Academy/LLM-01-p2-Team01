@@ -27,4 +27,11 @@ assert chat._food_ok(state, cold)
 assert chat.parse("유성으로", [])["districts"] == ["유성구"]
 assert chat.parse("유성온천 근처", [])["districts"] == []
 assert chat.MAX_QUESTIONS == 4
+
+# 4) 누구랑 가는지가 순위 가산점에 들어간다 (부모님 → 넓은 가게)
+big = {"id": 1, "tag_names": ["넓은가게"], "menu_keyword": None, "name": "큰집"}
+small = {"id": 2, "tag_names": ["작은가게"], "menu_keyword": None, "name": "작은집"}
+state = chat.new_state()
+chat._set_with(state, "부모")
+assert chat._bonus(big, state) > chat._bonus(small, state)
 print("ok")
