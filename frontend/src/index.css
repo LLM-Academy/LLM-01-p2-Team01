@@ -100,7 +100,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .pad{padding:14px 16px 20px}
 
 /* ── 챗봇 ── */
-.msgs{flex:1;overflow-y:auto;padding:16px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.msgs{flex:1;overflow-y:auto;padding:4px 12px 12px;display:flex;flex-direction:column;gap:10px}
 .m{display:flex;gap:8px;align-items:flex-start}
 .m.me{justify-content:flex-end}
 .av{width:40px;height:40px;border-radius:50%;background:#fff;overflow:hidden;flex:none;box-shadow:var(--sh)}
@@ -357,7 +357,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .err{color:var(--red)}
 
 /* ── 프로토타입 12/14 반영: 처음부터 다시 · 업종 그림 메뉴 · 상세 카드 ── */
-.ctop{flex:none;display:flex;justify-content:flex-end;padding:16px 12px 0}
+.ctop{flex:none;display:flex;justify-content:flex-end;padding:16px 12px 12px}
 .ctop button{font-size:12.5px;font-weight:700;color:var(--ink2);background:#fff;border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .ctop button:active{transform:scale(.96)}
 /* 업종 그림 메뉴 (배달앱식 아이콘 칸) */
@@ -863,7 +863,13 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .when-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .when-pick{flex-basis:100%;border-top:1px dashed var(--line);margin-top:6px;padding:10px 4px 4px 8px}
 .when-pick b{display:block;font:700 14px var(--text);color:var(--ink);margin:0 0 8px}
-.when-row{display:flex;gap:6px}.when-row select{flex:1;font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+/* 드르륵 휠 (네이버지도처럼): 3줄이 보이고 가운데 띠에 걸린 줄이 고른 값, 위아래 줄은 흐리게 */
+.wheels{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.wheels::before{content:'';position:absolute;left:0;right:0;top:30px;height:30px;border-radius:8px;background:#F1EEE6;pointer-events:none}
+.wheel{position:relative;height:90px;overflow-y:auto;scroll-snap-type:y mandatory;padding:30px 0;scrollbar-width:none;overscroll-behavior:contain;outline:none;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel>div{height:30px;line-height:30px;text-align:center;scroll-snap-align:center;font-size:13.5px;color:var(--sub);cursor:pointer;white-space:nowrap}
+.wheel>div.on{color:var(--ink);font-weight:700}
 .when-pick p{font-size:11.5px;color:var(--sub);margin:7px 0 8px}
 .when-act{display:flex;gap:6px}.when-act button{border:0;border-radius:10px;padding:10px 12px;font:700 13.5px var(--text);cursor:pointer}
-.when-act .now{flex:1;background:#E9E6DF;color:var(--ink)}.when-act .ok{flex:2;background:var(--blue);color:#fff}.when-act .x{background:none;color:var(--sub)}
+.when-act .ok{flex:1;background:var(--blue);color:#fff}.when-act .x{background:none;color:var(--sub)}
