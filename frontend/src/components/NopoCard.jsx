@@ -107,8 +107,6 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
             <dd>{distance}</dd>
           </>
         )}
-        <dt>업력</dt>
-        <dd>인허가 기준 {nopo.years}년</dd>
         <dt>위치</dt>
         <dd>
           {nopo.district} {nopo.dong}
