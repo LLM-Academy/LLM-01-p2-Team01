@@ -104,6 +104,12 @@ export default function App() {
   )
   useEffect(() => {
     refreshMe()
+    // 카카오 로그인에서 돌아오면 주소 끝의 ?login=ok|fail 을 보고 알려 준 뒤 지운다
+    const login = new URLSearchParams(window.location.search).get('login')
+    if (login) {
+      toast(login === 'ok' ? '로그인했어유' : '로그인을 못 했어유. 다시 해 봐유')
+      window.history.replaceState(null, '', window.location.pathname)
+    }
     api('/auth/config')
       .then((c) => setDevLogin(c.dev_login))
       .catch(() => {})
@@ -161,15 +167,20 @@ export default function App() {
         </section>
       )}
 
-      {/* 마이페이지 탭: 로그인했으면 내 마이페이지, 아니면 시연용 목업(public/demo/mypage.html)을 보여 준다 */}
+      {/* 마이페이지 탭: 로그인했으면 내 마이페이지, 아니면 로그인 안내 */}
       {tab === 'me' &&
         (me ? (
           <section className="view on" id="v-me">
             <MyPage toast={toast} />
           </section>
         ) : (
-          <section className="view on demo" id="v-me">
-            <iframe className="demo-frame" src="/demo/mypage.html?embed=1" title="마이페이지 미리보기" />
+          <section className="view on" id="v-me">
+            <div className="me-login">
+              <p>로그인하면 찜, 도감, 추천 기록을 볼 수 있어유.</p>
+              <button type="button" onClick={needLogin}>
+                로그인하기
+              </button>
+            </div>
           </section>
         ))}
 
@@ -216,8 +227,7 @@ export default function App() {
               type="button"
               className="l-kakao"
               onClick={() => {
-                setSheet(false)
-                toast('카카오 로그인은 준비 중이에유')
+                window.location.href = '/api/auth/kakao'
               }}
             >
               카카오로 시작하기
