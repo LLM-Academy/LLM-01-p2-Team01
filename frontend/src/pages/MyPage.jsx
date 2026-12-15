@@ -68,6 +68,7 @@ export default function MyPage({ toast }) {
             <button
               type="button"
               onClick={() =>
+                window.confirm('로그아웃 하시겠습니까?') &&
                 api('/auth/logout', { method: 'POST' })
                   .then(() => (setMe(null), toast('로그아웃했어유')))
                   .catch((e) => toast(e.message))
@@ -75,7 +76,6 @@ export default function MyPage({ toast }) {
             >
               <i>↩</i>
               <span>로그아웃</span>
-              <b>›</b>
             </button>
           </div>
         </>
