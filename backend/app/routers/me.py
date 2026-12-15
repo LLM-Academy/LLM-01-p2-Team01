@@ -172,7 +172,7 @@ def update_me(body: Profile, user_id: int = Depends(current_user)):
 
 @router.delete("/me")
 def delete_me(response: Response, user_id: int = Depends(current_user)):
-    """탈퇴: 계정과 사진·취향·기록·찜·도감을 모두 지운다."""
+    """탈퇴: 계정과 사진·취향·기록·찜·도감을 모두 지운다. 후기는 '탈퇴한 사용자'로 남는다."""
     svc.delete_user(user_id)
     response.delete_cookie(COOKIE)
     return {"ok": True}
@@ -242,6 +242,8 @@ def _toggle(user_id, table, nopo_id, on):
     result = svc.toggle(user_id, table, nopo_id, on)
     if result is None:
         raise HTTPException(status_code=404, detail="노포를 찾을 수 없습니다")
+    if result == "has_review":
+        raise HTTPException(status_code=409, detail="이 집에 쓴 후기를 먼저 삭제해 줘유")
     return result
 
 

@@ -55,6 +55,7 @@ export function ReviewEditor({ nopoId, toast, onDone }) {
   async function remove() {
     try {
       setData(await api(`/reviews/${nopoId}`, { method: 'DELETE' }))
+      toast?.('후기를 삭제했어유')
       onDone?.(0)
     } catch (e) {
       toast?.(e.message)
@@ -73,8 +74,8 @@ export function ReviewEditor({ nopoId, toast, onDone }) {
       <textarea className="rv-in" maxLength={200} rows={2} placeholder="한 줄 후기 (선택, 200자까지)"
         value={body} onChange={(e) => setBody(e.target.value)} />
       <div className="rv-act">
-        <button type="button" className="rv-save" onClick={save}>{data.mine ? '고치기' : '남기기'}</button>
-        {data.mine && <button type="button" className="rv-del" onClick={remove}>지우기</button>}
+        <button type="button" className="rv-save" onClick={save}>{data.mine ? '수정하기' : '남기기'}</button>
+        {data.mine && <button type="button" className="rv-del" onClick={remove}>삭제하기</button>}
       </div>
       <p className="rv-hint">2점 이하는 다시 추천하지 않고, 4점 이상은 비슷한 집을 더 추천해유.</p>
     </div>

@@ -481,7 +481,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                     <img src={avatar()} alt="" />
                   </span>
                   <div className="col">
-                    <b className="who">달수</b>
+                    <b className="who">달수 <small>AI</small></b>
                     <div className="bb">
                       {e.text}
                       {e.q && <span className="q">{e.q}</span>}
@@ -497,7 +497,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                     <img src={avatar()} alt="" />
                   </span>
                   <div className="col">
-                    <b className="who">달수</b>
+                    <b className="who">달수 <small>AI</small></b>
                     <div className="bb">
                       <span className="typing">
                         <i />

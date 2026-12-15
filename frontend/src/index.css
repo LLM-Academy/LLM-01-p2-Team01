@@ -175,6 +175,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .pin{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12.5px/22px var(--text);text-align:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
 .p-nopo{background:var(--red)}.p-cafe{background:var(--cafe)}.p-play{background:var(--blue)}.p-start{background:var(--ink)}
 .course .disc{font:11px/1.5 var(--mono);color:var(--sub);padding:8px 16px 4px;margin:6px 12px 0;border-top:2px dashed #DDD8CC}
+.course .kmap{display:block;margin:8px 12px 4px;padding:11px 0;text-align:center;font:700 13px var(--text);border-radius:12px;background:#FEE500;color:var(--ink);text-decoration:none}
 .course .act{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px 4px}
 .course .act button{padding:11px 0;font:700 13px var(--text);border-radius:12px;background:var(--bg)}
 .course .act button[data-csave]{background:var(--ink);color:#fff}
@@ -220,6 +221,9 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .sheet .lg{display:grid;gap:8px}
 .sheet .lg button{border-radius:14px;padding:13px;font-weight:700;font-size:15px}
 .l-kakao{background:#FEE500}
+.sheet .lg-info{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:14px 0 0;padding:13px 16px;border-radius:14px;background:var(--bg);font-size:13px;line-height:1.45}
+.sheet .lg-info dt{font-weight:700;color:var(--ink)}.sheet .lg-info dd{margin:0;color:var(--ink2)}
+.sheet .lg-link{display:block;width:max-content;margin:10px auto 12px;font-size:12.5px;color:var(--ink2);text-underline-offset:3px}
 .sheet .x{margin-top:10px;width:100%;padding:8px;color:var(--sub);font-size:13px}
 
 .toast{position:absolute;left:50%;bottom:90px;transform:translate(-50%,16px);background:var(--ink);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;width:max-content;max-width:330px;text-align:center;z-index:950}
@@ -322,6 +326,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .av{width:50px;height:50px;background:#FFF3D1}
 .av img{width:118%;margin:2px 0 0 -9%}
 .m.bot.cont .av{visibility:hidden;height:0}
+.m.bot .who small{font-size:10px;font-weight:700;color:#fff;background:var(--blue);border-radius:5px;padding:1px 5px;margin-left:2px}
 .m.bot.cont .who{display:none}
 .m.bot.cont{margin-top:-4px}
 .opts,.cards,.cta{margin-left:58px}
@@ -812,7 +817,7 @@ button.tc.lock{cursor:pointer}
 .myrcpt .del{position:absolute;right:12px;bottom:4px;font-size:11px;color:var(--sub)}
 .mybox.menu p{font-size:13px;color:var(--sub);margin-bottom:4px}
 .mybox.menu a,.mybox.menu>button{display:flex;justify-content:space-between;width:100%;padding:13px 2px;border-top:1px solid var(--line);text-decoration:none;font-size:14.5px;text-align:left}
-.mybox.menu .danger{color:var(--red)}.mybox.menu small{color:var(--sub)}
+.mybox.menu .danger:not(.mybtn){color:var(--red)}.mybox.menu small{color:var(--sub)}
 .mybox .warn{background:#FFF1F1;border-radius:12px;padding:12px;margin-top:6px;font-size:13px;color:var(--red)}
 .card .act .heart{color:var(--red)}
 

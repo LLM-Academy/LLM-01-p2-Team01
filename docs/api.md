@@ -150,14 +150,14 @@
 ## 찜·도감 (로그인 필요, 비로그인 `401`)
 - `GET /api/favorites` → `[마이 노포]` (찜한 순, 최신 먼저)
 - `POST /api/favorites/{nopo_id}` / `DELETE /api/favorites/{nopo_id}` → `{ "nopo_id": 20, "on": true, "likes": 3 }`
-- `GET /api/cards` → `[마이 노포]` (다녀온 곳 = 도감 카드, 최신 먼저)
-- `POST /api/cards/{nopo_id}` → 카드 획득 / `DELETE /api/cards/{nopo_id}` → 취소 (응답은 찜과 같음)
+- `GET /api/cards` → `[마이 노포]` (다녀온 곳 = 도감 카드, 최신 먼저). 찜·카드 목록에는 내 후기가 있는지 `reviewed`도 준다
+- `POST /api/cards/{nopo_id}` → 카드 획득 / `DELETE /api/cards/{nopo_id}` → 취소 (응답은 찜과 같음. 그 집에 쓴 후기가 있으면 `409`)
 - `GET /api/likes?ids=20&ids=1` → `{ "20": { "likes": 3, "saved": true } }` 하트 옆 숫자(찜한 사람 수). 로그인 없이도 됨, `saved`는 로그인했을 때만 true
 - 마이 노포: `{ "id", "name", "category", "district", "dong", "license_year", "years", "tags": [...], "likes", "saved", "visited" }`
   (12/14 김채연: 마이페이지 목록용으로 노포 객체보다 가볍게 바꿈. 상세는 `GET /api/nopo/{id}`)
 
 ## 마이페이지 (12/14 김채연, 로그인 필요, 비로그인 `401`)
-DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_mypage.sql`). 탈퇴하면 CASCADE로 모두 지워진다.
+DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_mypage.sql`). 탈퇴하면 CASCADE로 모두 지워진다. 후기(`review`)만 '탈퇴한 사용자' 계정으로 옮겨 남긴다.
 - `GET /api/me` → 내 정보 + 노포 취향
   ```json
   { "id": 1, "nickname": "채연", "provider": "kakao", "joined": "2026-12-14", "days": 1,
@@ -170,7 +170,7 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
   ```
   취향 점수: 찜·다녀온 곳의 태그 2점, 추천받은 노포 1점, 별점 4점 이상 준 노포와 취향 설정에서 고른 태그 3점 (영업상태 태그 제외)
 - `PATCH /api/me` `{ "nickname": "1~20자" }` → 내 정보
-- `DELETE /api/me` → 탈퇴 (계정·사진·취향·기록·찜·도감 삭제, 쿠키 지움)
+- `DELETE /api/me` → 탈퇴 (계정·사진·취향·기록·찜·도감 삭제, 쿠키 지움. 후기는 '탈퇴한 사용자'로 남음)
 - `PUT /api/me/avatar` (multipart `file`, JPG·PNG·WEBP, 300KB까지. 화면에서 256px JPEG로 줄여 올림) → 내 정보
 - `GET /api/me/avatar` → 사진 / `DELETE /api/me/avatar` → 내 정보
 - `GET /api/me/pref/options` → `{ "tags": [{ "tag", "count" }], "areas": [{ "tag": "성심당근처", "count": 37 }] }`
