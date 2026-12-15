@@ -11,6 +11,7 @@ import os
 import secrets
 import urllib.parse
 import urllib.request
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import RedirectResponse
@@ -271,6 +272,35 @@ def remove_visited(nopo_id: int, user_id: int = Depends(current_user)):
 def likes(ids: list[int] = Query(default=[], max_length=50), user_id: int | None = Depends(optional_user)):
     """하트 옆 숫자. 로그인 없이도 볼 수 있다."""
     return svc.likes(ids, user_id)
+
+
+# ---------- 저장한 코스 ----------
+
+class Course(BaseModel):
+    nopo_id: int
+    spots: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(min_length=1, max_length=5)
+    start: Literal["", "sungsimdang", "daejeon_station", "ballpark"] = ""
+
+
+@router.get("/me/courses")
+def courses(user_id: int = Depends(current_user)):
+    return svc.list_courses(user_id)
+
+
+@router.post("/me/courses")
+def add_course(body: Course, user_id: int = Depends(current_user)):
+    result = svc.save_course(user_id, body.nopo_id, body.spots, body.start)
+    if result is None:
+        raise HTTPException(status_code=404, detail="노포를 찾을 수 없습니다")
+    if result == "full":
+        raise HTTPException(status_code=409, detail=f"코스는 {svc.MAX_COURSES}개까지 저장할 수 있어유")
+    return {"id": result}
+
+
+@router.delete("/me/courses/{course_id}")
+def remove_course(course_id: int, user_id: int = Depends(current_user)):
+    svc.delete_course(user_id, course_id)
+    return {"ok": True}
 
 
 # ---------- 추천 기록 ----------

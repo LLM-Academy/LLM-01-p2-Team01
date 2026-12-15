@@ -1,8 +1,9 @@
 // 도보 코스 "코스 영수증" (기획서 5-2 ⑤). 1차 시연 프로토타입과 같다.
 // 코스 고르기는 lib/shared.js 의 buildCourse.
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { ATTR, TILE, toMin, walkMin } from '../lib/shared.js'
 import { loadKakao } from '../lib/kakao.js'
+import { api, useMe } from '../lib/me.js'
 
 function CourseMap({ stops, walks }) {
   const ref = useRef(null)
@@ -83,8 +84,40 @@ function CourseMap({ stops, walks }) {
 const kakaoWalk = (stops) =>
   'https://map.kakao.com/link/by/walk/' + stops.map((p) => `${encodeURIComponent(p.n.replace(/[,/]/g, ' '))},${p.lat},${p.lng}`).join('/')
 
+// "코스 저장": 로그인한 사람만. 한 번 더 누르면 저장을 푼다. 다른 코스로 바뀌면 새로 그리도록 부르는 쪽이 key 를 준다
+// id: 저장한 코스 목록에서 이미 저장된 코스의 번호, onRemove: 지운 뒤 목록에서 빼기
+function SaveCourse({ course, id, onRemove }) {
+  const { me, needLogin, toast } = useMe()
+  const [savedId, setSavedId] = useState(id ?? null)
+  const [busy, setBusy] = useState(false)
+  async function click() {
+    if (!me) return needLogin()
+    setBusy(true)
+    try {
+      if (savedId != null) {
+        await api(`/me/courses/${savedId}`, { method: 'DELETE' })
+        setSavedId(null)
+        toast('저장한 코스를 지웠어유')
+        onRemove?.()
+      } else {
+        setSavedId((await api('/me/courses', { method: 'POST', body: course.key })).id)
+        toast('저장했어유. 코스 탭에서 볼 수 있어유')
+      }
+    } catch (e) {
+      toast(e.message)
+    }
+    setBusy(false)
+  }
+  const on = me && savedId != null
+  return (
+    <button type="button" data-csave aria-pressed={!!on} disabled={busy} onClick={click}>
+      {onRemove ? '저장한 코스 지우기' : on ? '저장됨 ✓' : '코스 저장'}
+    </button>
+  )
+}
+
 // note: 아래 안내 문구를 바꿀 때 (미리 짠 인기 코스용)
-export function CourseReceipt({ course, title, onOther, onSave, saved, note }) {
+export function CourseReceipt({ course, title, onOther, savedId, onRemove, note }) {
   const pts = course.stops
   const { walks } = course // 미리 계산해 둔 실제 걷는 길 (pipeline/make_walks.py)
   const legs = pts.map((p, i) =>
@@ -128,14 +161,14 @@ export function CourseReceipt({ course, title, onOther, onSave, saved, note }) {
           © OpenStreetMap contributors
         </a>
       </p>
-      {(onOther || onSave) && (
-        <div className="act">
-          <button type="button" onClick={onOther}>
-            다른 코스
-          </button>
-          <button type="button" data-csave onClick={onSave}>
-            {saved ? '저장됨' : '코스 저장'}
-          </button>
+      {course.key && (
+        <div className={`act${onOther ? '' : ' one'}`}>
+          {onOther && (
+            <button type="button" onClick={onOther}>
+              다른 코스
+            </button>
+          )}
+          <SaveCourse course={course} id={savedId} onRemove={onRemove} />
         </div>
       )}
     </div>

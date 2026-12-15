@@ -635,7 +635,6 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                       if (!e.co.more) return think(() => push(E('bot', { text: '이 근처엔 다른 데가 없네유.' })))
                       think(() => showCourse(e.nopo, e.off + 2))
                     }}
-                    onSave={needLogin}
                   />
                 </div>
               )

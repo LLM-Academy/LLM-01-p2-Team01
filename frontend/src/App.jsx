@@ -93,9 +93,8 @@ export default function App() {
   const [me, setMe] = useState(null)
   const [devLogin, setDevLogin] = useState(false)
   const [devNick, setDevNick] = useState('')
-  // 찜·코스 저장·단골은 로그인한 사용자만 (CLAUDE.md).
-  // shortcut: 로그인한 사람이 여기 오는 건 "코스 저장"뿐이다(나머지는 바로 저장). 저장한 코스(010)가 생기면 빼기
-  const needLogin = useCallback(() => (me ? toast('코스 저장은 아직 준비 중이에유') : setSheet(true)), [me, toast])
+  // 찜·코스 저장·단골은 로그인한 사용자만 (CLAUDE.md)
+  const needLogin = useCallback(() => setSheet(true), [])
   const refreshMe = useCallback(
     () =>
       api('/me')
@@ -116,7 +115,7 @@ export default function App() {
       .catch(() => {})
   }, [refreshMe])
 
-  const meCtx = { me, setMe, refreshMe, needLogin }
+  const meCtx = { me, setMe, refreshMe, needLogin, toast }
 
   async function doDevLogin() {
     try {

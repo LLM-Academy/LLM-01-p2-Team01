@@ -133,7 +133,8 @@ export function decodePath(p, reverse = false) {
 
 // 노포 근처 10분(없으면 15분) 안의 장소를 가까운 순으로 2곳씩.
 // walks: 들르는 곳 사이 구간마다 { m, path }, 계산해 둔 길이 없으면 null (직선으로 그린다)
-export function buildCourse(nopo, off = 0, start = null) {
+// names: 저장한 코스를 다시 그릴 때 들를 곳 이름 (가까운 순 대신 그대로 쓴다)
+export function buildCourse(nopo, off = 0, start = null, names = null) {
   // 노포나 출발지와 같은 곳은 뺀다 (성심당 ↔ 성심당 본점, 중앙시장 ↔ 대전 중앙시장)
   const same = (a, b) => a.includes(b) || b.includes(a)
   if (start && (same(start.name, nopo.name) || distFrom(nopo, start).min > 30)) start = null
@@ -145,7 +146,7 @@ export function buildCourse(nopo, off = 0, start = null) {
   let near = withMin.filter((s) => s.min <= 10)
   if (near.length < 2) near = withMin.filter((s) => s.min <= 15)
   near.sort((a, b) => a.min - b.min)
-  const pick = near.slice(off, off + 2)
+  const pick = names ? names.map((n) => all.find((s) => s.n === n)).filter(Boolean) : near.slice(off, off + 2)
   const stops = []
   const legs = []
   if (start) {
@@ -166,5 +167,7 @@ export function buildCourse(nopo, off = 0, start = null) {
     const w = walks?.between[`${Math.min(a, b)}-${Math.max(a, b)}`]
     legs.push(w ? { m: w[0], path: decodePath(w[1], a > b) } : null)
   }
-  return { nopo, stops: [...stops, ...pick], walks: legs, more: near.length > off + 2, spots: pick.length }
+  // key: 저장할 때 보내는 값. 출발지가 세 기준점이 아니면(손님이 말한 곳) 저장하지 않는다
+  const key = { nopo_id: nopo.id, spots: pick.map((s) => s.n), start: (start && LMK[start.key] && start.key) || '' }
+  return { nopo, key, stops: [...stops, ...pick], walks: legs, more: near.length > off + 2, spots: pick.length }
 }

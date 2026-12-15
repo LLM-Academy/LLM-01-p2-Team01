@@ -1,12 +1,12 @@
 // 코스: 인기 코스 + 저장한 코스 (기획서 MVP 코스 메뉴).
 // 인기 코스는 팀이 미리 짠 코스(mocks/courses.json)이고 AI를 쓰지 않는다. 저장한 코스는 로그인한 사용자만.
 // 코스에 든 노포의 이름·메뉴·업력은 /api/nopo 의 값(DB에 있는 사실)만 보여 준다.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CourseReceipt } from '../components/Course.jsx'
 import data from '../mocks/courses.json'
 import walkData from '../mocks/course_walks.json'
-import { useMe } from '../lib/me.js'
-import { decodePath, useNopo } from '../lib/shared.js'
+import { api, useMe } from '../lib/me.js'
+import { LMK, buildCourse, decodePath, useNopo } from '../lib/shared.js'
 
 const AREAS = [
   ['sungsimdang', '성심당 근처'],
@@ -22,6 +22,28 @@ function toCourse(c, byId) {
   })
   if (stops.some((s) => !s)) return null
   return { nopo: stops.find((s) => s.nopo).nopo, stops, walks: walkData.courses[c.id].map(([m, p]) => ({ m, path: decodePath(p) })) }
+}
+
+// 저장한 코스: 서버에는 노포·들를 곳 이름·출발지만 있어서 여기서 다시 그린다
+function SavedCourses({ byId }) {
+  const [rows, setRows] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    api('/me/courses').then(setRows).catch(() => setFailed(true))
+  }, [])
+  if (failed) return <p className="muted">저장한 코스를 못 불러왔어유. 조금 있다 다시 와 봐유.</p>
+  if (!rows || !byId.size) return <p className="muted">불러오는 중…</p>
+  const list = rows.filter((r) => byId.has(r.nopo_id))
+  if (!list.length) return <p className="muted">아직 저장한 코스가 없어유. 채팅이나 노포지도에서 코스를 만들고 "코스 저장"을 눌러 봐유.</p>
+  return list.map((r) => (
+    <div key={r.id} className="pcourse">
+      <CourseReceipt
+        course={buildCourse(byId.get(r.nopo_id), 0, LMK[r.start] || null, r.spots)}
+        savedId={r.id}
+        onRemove={() => setRows((prev) => prev.filter((x) => x.id !== r.id))}
+      />
+    </div>
+  ))
 }
 
 export default function CoursePage({ needLogin }) {
@@ -69,7 +91,7 @@ export default function CoursePage({ needLogin }) {
           ))}
         </>
       ) : me ? (
-        <p className="muted">코스 저장은 아직 준비 중이에유.</p>
+        <SavedCourses byId={byId} />
       ) : (
         <p className="muted">
           코스를 저장하려면 로그인해 주세요.{' '}
