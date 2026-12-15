@@ -186,7 +186,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .fnote{font:11.5px var(--mono);color:var(--sub);padding:8px 16px 0}
 .lmap{height:290px;margin:10px 16px 0;border-radius:20px;overflow:hidden;background:var(--wall);box-shadow:var(--sh)}
 .mlist{margin:14px 16px 16px;background:#FFFEFA;border-radius:20px;padding:4px 16px 8px;box-shadow:var(--sh)}
-.mlist .sec{padding:14px 0 6px!important}
+.mlist .sec{padding:14px 0 6px;width:100%;text-align:left}.mlist .sec i{margin-left:auto;font-style:normal;color:var(--sub)}
 .mlist .row{display:flex;align-items:baseline;gap:6px;padding:10px 0;cursor:pointer;flex-wrap:wrap}
 .mlist .row b{font:18px/1.2 var(--disp)}
 .mlist .row .y{order:2;margin-left:auto;font:24px/1 var(--hand);color:var(--red)}
@@ -515,7 +515,7 @@ button.tc:active{transform:scale(.98)}
 .pd-ph .shot img{width:100%;height:100%;object-fit:cover;display:block}
 .card .sign.has-th{grid-template-columns:1fr auto auto}
 .card .sign .th{width:64px;height:64px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(20,20,20,.2);cursor:pointer}
-.mlist .row .th{order:1;width:34px;height:34px;border-radius:8px;object-fit:cover;margin-left:auto;align-self:center;box-shadow:0 0 0 1.5px var(--line)}
+.mlist .row .th{order:1;width:34px;height:34px;border-radius:8px;object-fit:cover;margin:-3px 0 -11px auto;align-self:center;box-shadow:0 0 0 1.5px var(--line)}
 .mlist .row .th+.y{margin-left:8px}
 
 /* ── 도감 카드 등록 (+ 등록하기) ── */

@@ -266,9 +266,11 @@ export default function MapPage({ needLogin, openDetail }) {
         )}
       </div>
       <div className="mlist">
-        <p className="sec" style={{ padding: '14px 0 2px' }}>
+        {/* 누르면 목록이 화면 맨 위로 오게 내려간다 */}
+        <button type="button" className="sec" onClick={(e) => e.currentTarget.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
           {list ? `${favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} <small>{favOnly ? '예시 · 오래된 순' : '오래된 순'}</small>
-        </p>
+          <i aria-hidden="true">▾</i>
+        </button>
         {shown.slice(0, 30).map((n) => (
           <div
             key={n.id}
