@@ -8,7 +8,7 @@ import NopoDetail from './components/NopoDetail.jsx'
 import CoursePage from './pages/CoursePage.jsx'
 import BookPage from './pages/BookPage.jsx'
 import MyPage from './pages/MyPage.jsx'
-import { MeContext, api } from './lib/me.js'
+import { MeContext, api, setLike } from './lib/me.js'
 
 const TABS = [
   {
@@ -209,7 +209,13 @@ export default function App() {
           nopo={detail.nopo}
           game={detail.game}
           onClose={() => setDetail(null)}
-          onSave={needLogin}
+          onSave={(n) =>
+            me
+              ? api(`/favorites/${n.id}`, { method: 'POST' })
+                  .then((r) => (setLike(n.id, { likes: r.likes, saved: true }), toast('저장했어유')))
+                  .catch((e) => toast(e.message))
+              : needLogin()
+          }
           toast={toast}
         />
       )}

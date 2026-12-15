@@ -43,7 +43,6 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
     try {
       const r = await api(`/favorites/${nopo.id}`, { method: like.saved ? 'DELETE' : 'POST' })
       setLike(nopo.id, { likes: r.likes, saved: r.on })
-      onSave?.(nopo, r.on)
     } catch {
       /* 실패하면 숫자를 그대로 둔다 */
     }
