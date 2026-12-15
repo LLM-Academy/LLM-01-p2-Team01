@@ -420,12 +420,14 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .card .heart.on{background:var(--red);color:#fff}
 .card .heart i{position:absolute;left:50%;top:41px;transform:translateX(-50%);font:11px/1 var(--mono);font-style:normal;color:var(--red)}
 .card .heart:active{transform:scale(.92)}
-.card .act.one{grid-template-columns:1fr}
 .card .act.two{grid-template-columns:1fr 1fr}
 .card .dlw{position:relative}.card .dlw>.heart{top:12px;right:16px}.card .dlw>.heart~dl{padding-right:46px}
 .lmap{height:380px;margin-top:12px;border:1.5px solid var(--line)}
 /* 바탕 지도만 흐린 회색으로: 길·글자는 보이되 노포 점(빨강)이 먼저 눈에 들어오게 */
 .lmap .leaflet-tile-pane,.cmap .leaflet-tile-pane{filter:grayscale(1) contrast(.82) brightness(1.08);opacity:.85}
+/* 카카오 지도 위 노포 점 (크기는 MapPage 가 확대 정도에 맞춰 준다) */
+.kdot{box-sizing:border-box;width:14px;height:14px;border-radius:50%;background:#D8262F;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.kdot.on{background:#141414;border:3.5px solid #F3C21B}
 .lmap .leaflet-tooltip{font:700 12.5px var(--text);border:0;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.2)}
 .pd-mn{list-style:none}.pd-mn li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
 .pd-mn li em{font-style:normal;font-size:11px;background:var(--red);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}

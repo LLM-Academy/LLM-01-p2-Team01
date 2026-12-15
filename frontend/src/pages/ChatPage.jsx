@@ -547,7 +547,6 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                       key={it.nopo.id}
                       nopo={it.nopo}
                       heart
-                      lowHeart
                       criterion={it.criterion?.key}
                       label={it.criterion?.label || (e.prio ? `${PRIO_LABEL[e.prio]} 제일 중요하면` : '이 집도 괜찮아유')}
                       why={it.reason + (it.widened ? ` (${it.widened} 조건을 넓혀 찾음)` : '')}
