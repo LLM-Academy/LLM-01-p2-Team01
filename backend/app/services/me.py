@@ -153,7 +153,8 @@ def list_saved(user_id, table):
                        coalesce(array_agg(t.name order by t.name) filter (where t.name is not null), '{{}}') as tags,
                        (select count(*) from favorite f where f.nopo_id = n.id) as likes,
                        exists(select 1 from favorite f where f.nopo_id = n.id and f.user_id = %s) as saved,
-                       exists(select 1 from card c where c.nopo_id = n.id and c.user_id = %s) as visited
+                       exists(select 1 from card c where c.nopo_id = n.id and c.user_id = %s) as visited,
+                       s.{time_col} as saved_at
                   from {table} s
                   join nopo n on n.id = s.nopo_id and n.status <> 'review'
                   left join nopo_tag nt on nt.nopo_id = n.id
@@ -163,7 +164,7 @@ def list_saved(user_id, table):
                  order by s.{time_col} desc""",
             [user_id, user_id, user_id],
         ).fetchall()
-    return [{**_public(r), "saved": r["saved"], "visited": r["visited"]} for r in rows]
+    return [{**_public(r), "saved": r["saved"], "visited": r["visited"], "saved_at": r["saved_at"].isoformat()} for r in rows]
 
 
 def toggle(user_id, table, nopo_id, on):
