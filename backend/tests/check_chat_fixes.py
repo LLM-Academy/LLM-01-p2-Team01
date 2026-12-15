@@ -35,3 +35,11 @@ state = chat.new_state()
 chat._set_with(state, "부모")
 assert chat._bonus(big, state) > chat._bonus(small, state)
 print("ok")
+
+# 5) 오타 대신 맛으로 말해도 알아듣기(규칙): "맵고" → 매운 메뉴, "매운 거 말고"·"고기는 질렸고" → 빼기
+rows = [{"menu_keyword": "두부두루치기", "dong": None, "district": None}, {"menu_keyword": "국밥", "dong": None, "district": None}]
+assert "두부두루치기" in chat.parse("좀 맵고 맛있는 거 ㅇ벗어?", rows)["menus"]
+assert "두부두루치기" in chat.parse("매운 거 말고", rows)["ex_menus"]
+assert chat.parse("국밥은 싫어", rows)["ex_menus"] == ["국밥"]
+assert chat.parse("고기는 질렸고", rows)["ex_categories"] == ["고기"]
+print("ok")
