@@ -23,7 +23,7 @@ const when = (iso) => {
 }
 
 export default function MyPage({ toast }) {
-  const { me, needLogin } = useMe()
+  const { me, setMe, needLogin } = useMe()
   const [view, setView] = useState('home')
   const top = useRef(null)
 
@@ -65,6 +65,18 @@ export default function MyPage({ toast }) {
                 <b>›</b>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() =>
+                api('/auth/logout', { method: 'POST' })
+                  .then(() => (setMe(null), toast('로그아웃했어유')))
+                  .catch((e) => toast(e.message))
+              }
+            >
+              <i>↩</i>
+              <span>로그아웃</span>
+              <b>›</b>
+            </button>
           </div>
         </>
       ) : (
@@ -511,9 +523,6 @@ function Account({ toast }) {
       <a href="/privacy/" target="_blank" rel="noopener">
         개인정보처리방침 <small>›</small>
       </a>
-      <button type="button" onClick={() => out('/auth/logout', 'POST', '로그아웃했어유')}>
-        로그아웃 <small>›</small>
-      </button>
       {!ask ? (
         <button type="button" className="danger" onClick={() => setAsk(true)}>
           회원 탈퇴 · 내 데이터 삭제 <small>›</small>
