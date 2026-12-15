@@ -258,13 +258,13 @@ export default function MapPage({ needLogin, openDetail }) {
                 {course.spots ? (
                   <>
                   <CourseReceipt
+                    key={`${picked.id}-${course.off}`}
                     course={course}
                     onOther={() =>
                       course.more
                         ? setCourse({ ...buildCourse(picked, course.off + 2), off: course.off + 2 })
                         : setCourse({ ...course, none: true })
                     }
-                    onSave={needLogin}
                   />
                   {course.none && <p className="muted">이 근처엔 다른 데가 없네유.</p>}
                   </>

@@ -186,6 +186,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .course .kmap{display:block;margin:8px 12px 4px;padding:11px 0;text-align:center;font:700 13px var(--text);border-radius:12px;background:#FEE500;color:var(--ink);text-decoration:none}
 .course .act{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 12px 4px}
 .course .act button{padding:11px 0;font:700 13px var(--text);border-radius:12px;background:var(--bg)}
+.course .act.one{grid-template-columns:1fr}
 .course .act button[data-csave]{background:var(--ink);color:#fff}
 
 /* 지도: 차림표 목록 */

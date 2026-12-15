@@ -179,6 +179,9 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
 - `GET /api/me/history` → `[{ "id", "asked": "손님이 한 말", "created_at", "nopo": [마이 노포] }]` (최근 30개)
 - `POST /api/me/history` `{ "asked": "300자까지", "nopo_ids": [1, 2, 3] }` 화면이 추천 카드를 받으면 남김
 - `DELETE /api/me/history?id=3` (id 없으면 전부)
+- `GET /api/me/courses` → `[{ "id", "nopo_id", "spots": ["으능정이 문화의거리"], "start": "" }]` 저장한 코스, 최근 것부터. `spots`는 들르는 순서이고 `frontend/src/mocks/spots.json`의 이름, `start`는 `sungsimdang`·`daejeon_station`·`ballpark` 또는 빈칸
+- `POST /api/me/courses` `{ "nopo_id", "spots": [1~5개], "start" }` → `{ "id" }` (같은 코스면 있던 id, 100개까지)
+- `DELETE /api/me/courses/{id}`
 - 후기(별점) (`db/init/007_review.sql`, 한 사람이 한 노포에 하나. 다시 쓰면 고침)
   - `GET /api/reviews/{nopo_id}` → `{ "nopo_id", "avg": 4.5 | null, "count": 2, "mine": { "stars", "body" } | null, "items": [{ "nickname", "stars", "body", "date", "mine" }] }` (로그인 없이도 됨, 글 있는 후기 최근 20개, 숨긴 후기 제외)
   - `PUT /api/reviews/{nopo_id}` `{ "stars": 1~5, "body": "200자까지(선택)" }` → 위와 같음 / `DELETE /api/reviews/{nopo_id}` → 위와 같음

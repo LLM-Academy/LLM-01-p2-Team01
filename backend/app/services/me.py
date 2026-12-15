@@ -1,6 +1,6 @@
 """마이페이지: 내 정보·사진·취향 설정·찜·다녀온 곳·추천 기록 (규칙 기반, AI 안 씀).
 
-DB 표: users(닉네임), user_avatar, user_pref, rec_history (006), favorite, card (001), review (007).
+DB 표: users(닉네임), user_avatar, user_pref, rec_history (006), favorite, card (001), review (007), saved_course (010).
 """
 
 import os
@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 PRIORITIES = ("distance", "price", "likes")  # 조건이 다 안 맞을 때 먼저 볼 순서: 거리·가격·찜 수
 HIDDEN_TAGS = {"영업확인필요", "전화확인필요"}  # 취향 계산·설정에 쓰지 않는 태그
 MAX_AVATAR = 300_000
+MAX_COURSES = 100  # 한 사람이 저장할 수 있는 코스 수
 
 
 def connect():
@@ -193,6 +194,40 @@ def toggle(user_id, table, nopo_id, on):
             conn.execute(f"delete from {table} where user_id = %s and nopo_id = %s", [user_id, nopo_id])
         likes = conn.execute("select count(*) as n from favorite where nopo_id = %s", [nopo_id]).fetchone()["n"]
     return {"nopo_id": nopo_id, "on": on, "likes": likes}
+
+
+# ---------- 저장한 코스 ----------
+# 노포·들를 곳 이름·출발지만 담는다. 좌표와 걷는 길은 화면이 이름으로 다시 찾는다 (010_saved_course.sql)
+
+def list_courses(user_id):
+    with connect() as conn:
+        rows = conn.execute(
+            """select c.id, c.nopo_id, c.spots, c.start from saved_course c
+                 join nopo n on n.id = c.nopo_id and n.status <> 'review'
+                where c.user_id = %s order by c.created_at desc, c.id desc""",
+            [user_id],
+        ).fetchall()
+    return [{"id": r["id"], "nopo_id": r["nopo_id"], "spots": list(r["spots"]), "start": r["start"]} for r in rows]
+
+
+def save_course(user_id, nopo_id, spots, start):
+    """같은 코스를 또 저장하면 이미 있는 것의 id 를 준다."""
+    with connect() as conn:
+        if not conn.execute("select 1 from nopo where id = %s and status <> 'review'", [nopo_id]).fetchone():
+            return None
+        if conn.execute("select count(*) as n from saved_course where user_id = %s", [user_id]).fetchone()["n"] >= MAX_COURSES:
+            return "full"
+        return conn.execute(
+            """insert into saved_course (user_id, nopo_id, spots, start) values (%s, %s, %s, %s)
+               on conflict (user_id, nopo_id, spots, start) do update set start = excluded.start
+               returning id""",
+            [user_id, nopo_id, spots, start],
+        ).fetchone()["id"]
+
+
+def delete_course(user_id, course_id):
+    with connect() as conn:
+        conn.execute("delete from saved_course where id = %s and user_id = %s", [course_id, user_id])
 
 
 def likes(nopo_ids, user_id=None):
