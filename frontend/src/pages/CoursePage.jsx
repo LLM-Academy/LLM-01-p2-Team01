@@ -4,7 +4,8 @@
 import { useState } from 'react'
 import { CourseReceipt } from '../components/Course.jsx'
 import data from '../mocks/courses.json'
-import { useNopo } from '../lib/shared.js'
+import walkData from '../mocks/course_walks.json'
+import { decodePath, useNopo } from '../lib/shared.js'
 
 const AREAS = [
   ['sungsimdang', '성심당 근처'],
@@ -19,7 +20,7 @@ function toCourse(c, byId) {
     return n && { n: n.name, c: `노포 · ${n.menu || n.category} · 인허가 기준 ${n.years}년`, t: 'nopo', lat: n.lat, lng: n.lng, nopo: n }
   })
   if (stops.some((s) => !s)) return null
-  return { nopo: stops.find((s) => s.nopo).nopo, stops }
+  return { nopo: stops.find((s) => s.nopo).nopo, stops, walks: walkData.courses[c.id].map(([m, p]) => ({ m, path: decodePath(p) })) }
 }
 
 export default function CoursePage({ needLogin }) {
@@ -60,7 +61,7 @@ export default function CoursePage({ needLogin }) {
               <CourseReceipt
                 course={c.course}
                 title={c.title}
-                note="팀이 미리 짠 코스예요. 걷는 시간은 직선거리로 어림잡은 값이고, 영업시간은 방문 전에 확인해 주세요."
+                note="팀이 미리 짠 코스예요."
               />
             </div>
           ))}

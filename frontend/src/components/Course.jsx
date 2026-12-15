@@ -1,22 +1,24 @@
 // 도보 코스 "코스 영수증" (기획서 5-2 ⑤). 1차 시연 프로토타입과 같다.
 // 코스 고르기는 lib/shared.js 의 buildCourse.
 import { Fragment, useEffect, useRef } from 'react'
-import { ATTR, TILE, walkMin } from '../lib/shared.js'
+import { ATTR, TILE, toMin, walkMin } from '../lib/shared.js'
 import { loadKakao } from '../lib/kakao.js'
 
-function CourseMap({ stops }) {
+function CourseMap({ stops, walks }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     let alive = true
     let undo = () => {}
+    // 실제 걷는 길이 있으면 그 길을, 없으면 들르는 곳끼리 곧게 잇는다
+    const line = stops.flatMap((p, i) => [p, ...(walks[i]?.path || []).map(([lat, lng]) => ({ lat, lng }))])
 
     function drawKakao(k) {
       const LL = (p) => new k.maps.LatLng(p.lat, p.lng)
       const m = new k.maps.Map(el, { center: LL(stops[0]), level: 3 })
       m.setZoomable(false) // 휠로 화면을 내리다 지도가 확대되지 않게
-      new k.maps.Polyline({ map: m, path: stops.map(LL), strokeWeight: 4, strokeColor: '#141414', strokeStyle: 'dash' })
+      new k.maps.Polyline({ map: m, path: line.map(LL), strokeWeight: 5, strokeColor: '#141414', strokeOpacity: 0.68, strokeStyle: 'shortdash' })
       stops.forEach((p, i) => {
         const d = document.createElement('div')
         d.className = `pin p-${p.t}`
@@ -28,17 +30,17 @@ function CourseMap({ stops }) {
         if (!el.isConnected || !el.offsetWidth) return
         m.relayout()
         const b = new k.maps.LatLngBounds()
-        stops.forEach((p) => b.extend(LL(p)))
+        line.forEach((p) => b.extend(LL(p)))
         m.setBounds(b, 30, 30, 30, 30)
       }
       return fit
     }
 
     function drawLeaflet(L) {
-      const ll = stops.map((p) => [p.lat, p.lng])
+      const ll = line.map((p) => [p.lat, p.lng])
       const m = L.map(el, { scrollWheelZoom: false, zoomControl: false }).setView(ll[0], 16)
       L.tileLayer(TILE, { attribution: ATTR, maxZoom: 19 }).addTo(m)
-      L.polyline(ll, { color: '#141414', weight: 4, dashArray: '8 7' }).addTo(m)
+      L.polyline(ll, { color: '#141414', weight: 5, opacity: 0.68, dashArray: '8 7' }).addTo(m)
       stops.forEach((p, i) =>
         L.marker([p.lat, p.lng], {
           icon: L.divIcon({ className: '', html: `<div class="pin p-${p.t}">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
@@ -73,24 +75,27 @@ function CourseMap({ stops }) {
       alive = false
       undo()
     }
-  }, [stops])
+  }, [stops, walks])
   return <div className="cmap" ref={ref} />
 }
 
 // note: 아래 안내 문구를 바꿀 때 (미리 짠 인기 코스용)
 export function CourseReceipt({ course, title, onOther, onSave, saved, note }) {
   const pts = course.stops
-  const legs = pts.map((p, i) => (i === 0 ? null : walkMin(pts[i - 1], p)))
+  const { walks } = course // 미리 계산해 둔 실제 걷는 길 (pipeline/make_walks.py)
+  const legs = pts.map((p, i) =>
+    i === 0 ? null : walks[i - 1] ? toMin(walks[i - 1].m) : walkMin(pts[i - 1], p),
+  )
   const total = legs.reduce((a, b) => a + (b || 0), 0)
   return (
     <div className="course">
       <div className="hd">
         <b>{title || `${course.nopo.name}에서 시작하는 코스`}</b>
         <small>
-          걷는 시간 약 {total}분 · {pts.length}곳
+          걷는 시간만 약 {total}분 · {pts.length}곳
         </small>
       </div>
-      <CourseMap stops={pts} />
+      <CourseMap stops={pts} walks={walks} />
       <ol>
         {pts.map((p, i) => (
           <Fragment key={p.n + i}>
@@ -106,7 +111,15 @@ export function CourseReceipt({ course, title, onOther, onSave, saved, note }) {
         ))}
       </ol>
       <p className="disc">
-        {note || '카페·놀거리는 시연용 예시예요. 실제로는 코스 AI가 그때 검색해 영업시간이 확인된 곳만 넣어요. 길은 대략이고 시간은 예상이에요.'}
+        {note || '들를 곳은 걸어서 15분 안의 명소예요.'}{' '}
+        {walks.includes(null)
+          ? '걷는 시간은 일부 구간을 직선거리로 어림잡은 값이에요.'
+          : '선과 걷는 시간은 실제 걷는 길 기준이고, 신호 대기와 머무는 시간은 빠져 있어요.'}{' '}
+        영업시간과 쉬는 날은 방문 전에 확인해 주세요.
+        <br />길 정보{' '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          © OpenStreetMap contributors
+        </a>
       </p>
       {(onOther || onSave) && (
         <div className="act">

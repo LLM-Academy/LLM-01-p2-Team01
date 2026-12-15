@@ -18,7 +18,7 @@ python pipeline/load_nopo.py             # 적재
 - 순서: `db/init/001_init.sql` → `002_nopo_source_id.sql` → `003_nopo_detail.sql` → `004_nopo_public_info.sql` 실행 → 적재. **dev에서 확인한 뒤 같은 스크립트로 production**에 넣습니다.
 - 다시 돌려도 됩니다. 노포는 `source_id`(인허가 관리번호)로 갱신하므로 `nopo.id`와 찜·도감이 유지됩니다.
 - 넣는 것
-  - `nopo`: 이름·분류·구·동·주소·좌표·인허가일자·신뢰도·백년가게, 메뉴 키워드(288곳), 성심당·대전역·볼파크까지 도보(분, 직선거리 기반 추정)
+  - `nopo`: 이름·분류·구·동·주소·좌표·인허가일자·신뢰도·백년가게, 메뉴 키워드(288곳), 성심당·대전역·볼파크까지 도보(분, 실제 걷는 길 ÷ 80m/분, `make_walks.py`)
   - `tag`·`nopo_tag`: 태그 57종(`#` 없이). 업력·백년가게·가게 모습·위치·분위기·메뉴 태그만 둡니다. 짐작으로 붙이던 추정 태그, `#고향이름`, 영업시간 태그는 12/10 팀 결정으로 뺐습니다.
   - `nopo.kakao_place_id`: 카카오맵 장소 ID (`match_kakao.py`가 이름·거리로 '일치' 판정한 곳). 화면에서 `https://place.map.kakao.com/{id}` 로 연결하면 카카오맵의 최신 영업시간을 볼 수 있습니다.
   - 공공데이터 보강 (004): `menu_info`·`menu_source`는 434곳 모두 있습니다. **`menu_source = '업종'`(129곳)은 메뉴가 아니라 가게 종류**(백반/한정식, 중국집 등)라서 추천 이유에서 "대표 메뉴 ○○"가 아니라 "○○집"이라고 말합니다. 메뉴 가격은 2026년 기준인 `good_price_menu`(착한가격업소)만 보여 줍니다. 주차(`parking`)는 관광공사에 있는 35곳만 있고 나머지는 NULL(모름)입니다.
@@ -36,6 +36,15 @@ python -I make_tags.py                                            # → 대전_�
 python make_enrich.py                                             # → 대전_노포_보강.csv (모범음식점·착한가격업소·TourAPI·식품안심업소·상가정보 업종)
 ```
 실행 뒤 `대전_노포_정제.csv`, `대전_노포_태그.csv`, `대전_노포_보강.csv`를 `pipeline/data/`로 복사합니다.
+
+## 실제 걷는 길 (노포·명소·인기 코스가 바뀌면 다시)
+```bash
+python pipeline/make_walks.py <길데이터.json>        # 파일이 없으면 OpenStreetMap 에서 받아 저장 (약 36MB, 저장소에는 올리지 않음)
+python pipeline/make_walks.py <길데이터.json> --db   # DB 의 walk_min_* 도 바꿈 (배포 앱에 바로 보임)
+```
+- 만드는 것: `frontend/src/mocks/walks.json`·`course_walks.json`(코스 선·시간), `data/대전_노포_태그.csv`의 도보(분) 세 칸. `make_tags.py`를 다시 돌려 이 CSV를 덮었으면 이것도 다시 돌립니다.
+- 들를 명소는 `frontend/src/mocks/spots.json`(78곳, 좌표는 카카오 장소 검색)에서 고칩니다.
+- 길 데이터 © OpenStreetMap contributors (ODbL). 화면의 출처 표시를 지우지 않습니다.
 
 ## 카카오맵 장소 ID (정제 CSV가 바뀌면 다시)
 ```bash
