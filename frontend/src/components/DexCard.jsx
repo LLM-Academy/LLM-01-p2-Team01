@@ -1,10 +1,10 @@
 // 도감 카드: 수집 카드 모양. 앞면에는 달수가, 뒷면에는 이용자가 올린 메뉴 사진이 들어간다.
 // 등급(일반·희귀·전설·한정판)에 따라 테두리 색이 바뀌고, 전설은 빛이 지나간다.
-// special: 그 도감(책)의 스페셜 달수 카드. 그림은 나중에 새로 그릴 예정이라 지금은 있는 달수 그림을 임시로 쓴다.
+// special: 그 도감(책)의 스페셜 달수 카드. 그림은 나중에 새로 그릴 예정이라 지금은 기본 달수에 무지개 테두리만 두른다.
 // 크기는 글자 크기(em)로만 잡아서, 목록의 작은 카드와 크게 보기 카드가 같은 모양이다.
+import { avatar } from '../lib/shared.js'
+
 const STARS = { 일반: 1, 희귀: 2, 전설: 3, 한정판: 3 }
-const OTTER = '/img/chef2.png' // 보통 카드의 달수 (임시 그림)
-const OTTER_SPECIAL = '/img/chef1.png' // 스페셜 달수 (임시 그림)
 
 const day = (iso) => {
   const d = new Date(iso)
@@ -26,7 +26,7 @@ export default function DexCard({ nopo, date, big, locked, special, onClick }) {
           </span>
         </div>
         <div className="tc-ph">
-          {locked ? <span className="tc-q">?</span> : <img className="tc-otter" src={sp ? OTTER_SPECIAL : OTTER} alt={sp ? '스페셜 달수' : '달수'} />}
+          {locked ? <span className="tc-q">?</span> : <img className="tc-otter" src={avatar(false)} alt={sp ? '스페셜 달수' : '달수'} />}
           <span className="tc-tier">{nopo.tier}</span>
           {sp && <span className="tc-sp">✦ 스페셜</span>}
         </div>

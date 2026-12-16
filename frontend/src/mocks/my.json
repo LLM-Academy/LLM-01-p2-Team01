@@ -1,0 +1,15 @@
+{
+  "_설명": "마이페이지 '로그인 없이 미리 보기'용 예시 데이터. 사람·날짜·기록은 예시이고, 노포 이름·업력·태그는 /api/nopo 의 실제 값을 쓴다. 찜과 다녀온 곳은 도감 예시(book.json)와 같다.",
+  "nickname": "노포탐험가",
+  "provider": "kakao",
+  "joined": "2026-11-20",
+  "pref": { "tags": ["칼국수", "뜨끈한국물"], "areas": ["성심당근처", "대전역근처"], "priority": ["distance", "likes", "price"] },
+  "history": [
+    { "id": 2, "asked": "성심당 · 칼국수 · 20분 안", "created_at": "2026-12-12T11:40:00+09:00", "nopo_ids": [140, 56, 240] },
+    { "id": 1, "asked": "대전역 · 국밥 · 혼자", "created_at": "2026-11-29T12:10:00+09:00", "nopo_ids": [21, 58] }
+  ],
+  "courses": [
+    { "id": 2, "nopo_id": 21, "spots": ["으능정이 문화의거리", "목척교·대전천 산책길", "대전 중앙시장"], "start": "sungsimdang" },
+    { "id": 1, "nopo_id": 20, "spots": ["대전 중앙시장"], "start": "daejeon_station" }
+  ]
+}

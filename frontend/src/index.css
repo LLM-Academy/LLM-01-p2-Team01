@@ -16,11 +16,11 @@ body{word-break:keep-all;overflow-wrap:break-word;font:15px/1.5 var(--text);colo
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit}
 
-
 /* 폰 틀 */
 .phone{width:392px;height:min(850px,calc(100vh - 40px));background:var(--bg);border-radius:44px;border:10px solid #0B0B0B;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 30px 70px rgba(0,0,0,.5)}
 .bar{background:var(--bg);padding:14px 18px 10px;display:flex;align-items:center;gap:10px;flex:none;position:relative;z-index:5}
-.bar .logo{font:27px/1 var(--disp);color:var(--blue);letter-spacing:.01em}
+.bar .logo{flex:none;line-height:0}
+.bar .logo img{width:min(164px,41vw);height:auto;display:block;filter:drop-shadow(0 2px 2px rgba(60,50,40,.22))}
 .bar .sub{font:10.5px/1.3 var(--mono);color:var(--sub)}
 .bar .who{margin-left:auto;font-size:12px;font-weight:600;background:#fff;border-radius:999px;padding:6px 11px;box-shadow:var(--sh)}
 .view{flex:1;overflow-y:auto;display:none;background:var(--bg)}
@@ -33,64 +33,18 @@ nav.tabs button.on{color:var(--blue)}
 nav.tabs button.on svg{background:#E6ECFA}
 
 /* ── 홈: 간판 ── */
-#v-home.on{display:flex;flex-direction:column;position:relative;overflow:hidden;background:#E9EEF0;transition:background .4s}
-#v-home.fx-cloud.on{background:linear-gradient(#DCE4E8,#EEF1F0 70%)}
-#v-home.fx-rain.on{background:linear-gradient(#C3CDD4,#E1E6E8 70%)}
-#v-home.fx-snow.on{background:linear-gradient(#DCE6EE,#F3F6F8 70%)}
-#v-home.fx-sun.on{background:linear-gradient(#FBE3A2,#FBF1D6 70%)}
-#v-home.fx-petal.on{background:linear-gradient(#F8DCDD,#FBF0EC 70%)}
-#v-home.fx-leaf.on{background:linear-gradient(#F4D7B0,#FAEEDC 70%)}
-.h-scene{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.h-awn{position:relative;flex:none;height:34px;z-index:3;background:repeating-linear-gradient(90deg,var(--green) 0 26px,#FBFAF6 26px 52px);
- -webkit-mask:linear-gradient(#000 0 0) top/100% 21px no-repeat,radial-gradient(circle 13px at 13px 0,#000 97%,#0000) 0 21px/26px 13px repeat-x;
- mask:linear-gradient(#000 0 0) top/100% 21px no-repeat,radial-gradient(circle 13px at 13px 0,#000 97%,#0000) 0 21px/26px 13px repeat-x}
-.h-awnwrap{flex:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.12));z-index:3;position:relative}
-.h-neon{position:absolute;right:20px;top:46px;z-index:3;transform-origin:50% -24px;animation:swing 4s ease-in-out infinite}
-.h-neon:before,.h-neon:after{content:"";position:absolute;top:-22px;width:1.5px;height:22px;background:#3A3A3A}
-.h-neon:before{left:16px}.h-neon:after{right:16px}
-.h-neon span{display:block;padding:6px 12px 4px;border:3px solid #FF8A8A;border-radius:10px;background:rgba(24,10,10,.92);font:19px/1 var(--disp);color:#FFE3E3;letter-spacing:.06em;
- text-shadow:0 0 5px #FF3B3B,0 0 14px #FF2020;box-shadow:0 0 6px #FF3030,0 0 18px rgba(216,38,47,.7),inset 0 0 6px #FF3030;animation:flicker 6s linear infinite}
+
+.h-awnwrap{flex:none;filter:drop-shadow(0 3px 3px rgba(60,50,40,.2));z-index:5;position:relative;pointer-events:none}
+
 @keyframes swing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-@keyframes flicker{0%,7%,9%,100%{opacity:1}8%{opacity:.35}}
-button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10px;margin:12px 0 0 18px;width:max-content;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);border-radius:999px;padding:6px 14px 6px 8px;box-shadow:var(--sh)}
-.h-top .wi{width:30px;height:30px}
-.h-top .temp{font:26px/1 var(--disp);color:var(--red)}
-.h-top span{font:12.5px var(--mono);color:var(--ink2)}
-.h-stage{width:100%;max-width:480px;margin:0 auto;flex:1;display:flex;flex-direction:column;align-items:center;padding:40px 18px 0;position:relative;z-index:2;min-height:0}
-.h-bub{align-self:flex-end;background:#fff;border-radius:8px 24px 24px 24px;padding:15px 18px 16px;max-width:80%;box-shadow:var(--sh2);animation:pop .45s .25s both}
-.h-bub p{font-size:15px;line-height:1.5;color:var(--ink2)}
-.h-bub .food{display:block;font:24px/1.2 var(--disp);color:var(--blue);margin:3px 0 1px}
-.h-bub .dots{display:inline-flex;gap:5px;padding:6px 0}
-.h-bub .dots i{width:8px;height:8px;border-radius:50%;background:#C9C6BE;animation:b 1s infinite}
-.h-bub .dots i:nth-child(2){animation-delay:.15s}.h-bub .dots i:nth-child(3){animation-delay:.3s}
-.h-reply{align-self:flex-end;margin-top:10px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:1}
-.h-reply button{background:var(--yellow);color:var(--ink);font:20px/1 var(--disp);border-radius:24px 8px 24px 24px;padding:15px 20px;box-shadow:0 8px 20px rgba(243,194,27,.45);animation:pop .4s .45s both;display:flex;align-items:center;gap:8px}
-.h-reply button:after{content:"";width:9px;height:9px;border:solid var(--ink);border-width:3px 3px 0 0;transform:rotate(45deg)}
-.h-reply button:active{transform:scale(.97)}
-.h-reply small{font:11.5px var(--mono);color:var(--sub)}
-.h-reply.wait{visibility:hidden}
-.h-otter{flex:1 1 0;min-height:0;width:112%;max-width:460px;object-fit:contain;object-position:center bottom;margin:-60px 0 0;position:relative;left:-13%;scale:.9;transform-origin:50% 100%;cursor:pointer;animation:bob 3.2s ease-in-out infinite}
-.h-otter.hop{animation:hop .7s ease-out}
-.h-shadow{position:absolute;left:50%;bottom:1.5%;width:230px;height:28px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(20,20,20,.18),rgba(20,20,20,0))}
+
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-2deg)}50%{transform:translateY(-10px) rotate(0)}75%{transform:translateY(-6px) rotate(2deg)}}
 @keyframes hop{0%{transform:none}15%{transform:translateY(4px) scale(1.06,.92)}45%{transform:translateY(-38px) scale(.96,1.05) rotate(-4deg)}70%{transform:translateY(0) scale(1.04,.95)}85%{transform:translateY(-6px)}100%{transform:none}}
-/* 날씨 효과 */
-.fx i{position:absolute;top:-24px;display:block;animation:fall linear infinite}
-.fx .cl{position:absolute;left:0;display:block;animation:drift linear infinite}
-.fx .cl svg{width:100%;display:block;overflow:visible}
-.fx.fx-snow i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(31,79,180,.25)}
-.fx.fx-rain i{width:2.5px;height:20px;border-radius:2px;background:#5C7E9C;opacity:.7;animation-name:rain}
-.fx.fx-petal i{width:12px;height:9px;border-radius:70% 0 70% 0;background:#F2A9B9;animation-name:sway}
-.fx.fx-leaf i{width:14px;height:10px;border-radius:80% 0 80% 0;background:#D9822B;animation-name:sway}
-.fx.fx-leaf i:nth-child(3n){background:#C9A227}
-.fx-sun .sun{position:absolute;right:-30px;top:96px;width:160px;height:160px;animation:spin 30s linear infinite}
-.fx-sun .sun svg{width:100%;height:100%}
+
 @keyframes fall{to{transform:translate(18px,900px)}}
 @keyframes rain{to{transform:translate(-60px,900px)}}
 @keyframes sway{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(30px,220px) rotate(90deg)}50%{transform:translate(-10px,450px) rotate(180deg)}75%{transform:translate(35px,680px) rotate(270deg)}100%{transform:translate(0,920px) rotate(360deg)}}
-@keyframes drift{from{transform:translateX(-200px)}to{transform:translateX(620px)}}
-@keyframes spin{to{transform:rotate(360deg)}}
 
 /* 공통 */
 .sec{padding:18px 16px 6px;font:22px/1.2 var(--disp);color:var(--ink);display:flex;align-items:baseline;gap:8px}
@@ -260,42 +214,13 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .lmap,.cmap{isolation:isolate}
 .leaflet-control-attribution{font-size:9px!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-width:760px){body{padding:0;background:var(--bg)}.phone{border:0;border-radius:0;width:100vw;height:100%;box-shadow:none}}
+@media (max-width:500px){body{padding:0;background:var(--bg)}.phone{border:0;border-radius:0;width:100vw;height:100%;box-shadow:none}}
 
-/* 홈 바닥: 보도블록과 입간판 */
-.h-ground{position:absolute;left:0;right:0;bottom:0;height:15%;border-top:7px solid #CFC8BA;box-shadow:0 -1px 0 #B8B0A0;
- background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28'%3E%3Crect width='56' height='28' fill='%23DCD4C5'/%3E%3Crect x='28' y='14' width='28' height='14' fill='%23D2C8B6'/%3E%3Crect x='0' y='0' width='28' height='14' fill='%23D2C8B6'/%3E%3Cpath d='M0 .5H56M0 14.5H56M.5 0V14M28.5 0V14M14.5 14V28M42.5 14V28' stroke='%23BDB2A0' stroke-width='1.5'/%3E%3C/svg%3E") 0 0/56px 28px}
-.h-board{position:absolute;right:16px;bottom:7%;width:92px;z-index:1;pointer-events:none;animation:pop .45s 1.2s both}
-.h-board .bd{background:#24443A;border:5px solid #8B5E3C;border-radius:6px;padding:7px 6px 8px;text-align:center;color:#F3EFE4;box-shadow:0 6px 12px rgba(0,0,0,.2)}
-.h-board small{display:block;font:10px var(--mono);opacity:.8;letter-spacing:.1em}
-.h-board b{display:block;font:26px/1 var(--hand);color:#FFE08A;margin-top:3px;white-space:nowrap}
-.h-board .legs{display:flex;justify-content:space-between;padding:0 10px}
-.h-board .legs:before,.h-board .legs:after{content:"";width:5px;height:22px;background:#6E4A2E;border-radius:0 0 2px 2px}
-.h-shadow{bottom:4%!important}
 
-/* 입간판 분필 글씨 */
-.h-board small,.h-board b{font-family:"Gaegu",var(--hand)!important;font-weight:700}
-.h-board small{font-size:13px;letter-spacing:0;opacity:.85}
-.h-board b{font-size:27px;line-height:1.05}
-.h-board b.long{font-size:19px;line-height:1.4}
-/* 수달 발밑 그림자 */
-.h-shadow{left:calc(50% - min(12%,58px))!important;bottom:1.2%!important;width:180px!important;height:24px!important;background:radial-gradient(closest-side,rgba(20,20,20,.32),rgba(20,20,20,0))!important;z-index:1}
-.h-otter{filter:drop-shadow(0 6px 4px rgba(20,20,20,.18))}
-/* 지난 날씨: 물웅덩이 · 쌓인 눈 */
-.h-ground{overflow:visible}
-.h-ground .pd{position:absolute;border-radius:50%;background:radial-gradient(ellipse at 40% 40%,rgba(255,255,255,.55),rgba(160,185,200,.75) 35%,rgba(110,140,160,.8) 75%);box-shadow:inset 0 2px 3px rgba(0,0,0,.18)}
-.h-ground .pd:after{content:"";position:absolute;inset:22% 18%;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);animation:ripple 3.2s ease-out infinite;opacity:0}
-.h-ground .p1{left:46%;bottom:14%;width:150px;height:30px}
-.h-ground .p2{left:6%;bottom:52%;width:70px;height:16px}
-.h-ground .p3{right:5%;bottom:24%;width:96px;height:20px}
-.h-ground .p3:after{animation-delay:1.4s}
+
+
+
 @keyframes ripple{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.1);opacity:0}}
-.h-ground .sp{position:absolute;bottom:0;background:#fff;border-radius:50% 50% 0 0;box-shadow:inset 0 -3px 0 rgba(160,180,200,.35)}
-.h-ground .s1{left:-10px;width:120px;height:34px}
-.h-ground .s2{right:-14px;width:150px;height:42px}
-.h-ground .s3{left:38%;width:90px;height:16px}
-#v-home .h-ground:has(.sp){border-top-color:#F4F7F9}
-.h-bub .past{margin-top:8px;padding-top:8px;border-top:1.5px dashed #E1DDD2;font-size:13px;color:var(--blue)}
 
 /* 작은 글씨 깨짐 방지: Black Han Sans는 큰 제목에만, 작은 제목은 Pretendard 굵게 */
 :root{--sb:"Pretendard Variable",Pretendard,sans-serif;--mono:"Pretendard Variable",Pretendard,sans-serif}
@@ -303,33 +228,17 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .card .crit{font-size:13px;padding:6px 10px 5px}
 .cta{font-size:15.5px}
 .sec{font-size:20px}
-.h-reply button{font-size:18px;padding:15px 20px 14px}
-.mlist .row b{font-size:16.5px}.saved .row b{font-size:17px}
-.bar .sub{font-size:11px}
-/* 말풍선: 수달 쪽으로 꼬리 */
-.h-bub{border-radius:24px!important;min-width:204px;margin-right:26px}
-/* 말풍선은 오른쪽(채팅하기 버튼 위), 달수는 왼쪽. 꼬리는 왼쪽 아래 달수 머리 쪽으로 휜다 */
-.h-bub:after{content:"";position:absolute;left:24px;bottom:-28px;width:32px;height:36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M4 0H32C30 14 20 29 7 34.500C2.500 36.500 0 33 2.500 29.500C7 22 8 12 4 0Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat}
-.h-stage{gap:0}
-.h-reply{margin-top:22px}
 
-/* 차양: 노포 천막 노랑·초록·빨강·파랑, 햇볕에 바랜 색 */
-.h-awn{height:38px;background:
- linear-gradient(180deg,rgba(255,255,255,.18),rgba(0,0,0,0) 40%,rgba(0,0,0,.14)),
- repeating-linear-gradient(90deg,#DDBA6A 0 26px,#5E8C6C 26px 52px,#BE6A5E 52px 78px,#5F7FA6 78px 104px);
- -webkit-mask:linear-gradient(#000 0 0) top/100% 25px no-repeat,radial-gradient(circle 13px at 13px 0,#000 97%,#0000) 0 25px/26px 13px repeat-x;
- mask:linear-gradient(#000 0 0) top/100% 25px no-repeat,radial-gradient(circle 13px at 13px 0,#000 97%,#0000) 0 25px/26px 13px repeat-x}
+.mlist .row b{font-size:16.5px}.saved .row b{font-size:17px}
+.bar .sub{font-size:11px;white-space:nowrap}
+/* 말풍선: 수달 쪽으로 꼬리 */
+
+/* 말풍선은 오른쪽(채팅하기 버튼 위), 달수는 왼쪽. 꼬리는 왼쪽 아래 달수 머리 쪽으로 휜다 */
+
+/* 차양: 홈 간판과 같은 바랜 파랑·누런 크림색. 화면 폭에 맞춰 무늬가 끊기지 않게 채운다(round) */
+.h-awn{height:46px;background:url(/img/awning.svg) 0 0/80px 46px round}
 
 /* 영업중: 옛날 네온. 굵은 유리관 글씨, 주황빛, 낡은 철판 상자, 한 글자가 가끔 꺼짐 */
-.h-neon{top:44px;right:16px}
-.h-neon:before,.h-neon:after{width:2px;background:repeating-linear-gradient(#6B6B6B 0 3px,#3A3A3A 3px 5px)}
-.h-neon span{display:flex;gap:2px;padding:7px 12px 6px;border:none;border-radius:6px;
- background:linear-gradient(#3A2E26,#241B16);box-shadow:inset 0 0 0 3px #5A4A3C,inset 0 0 0 5px #241B16,inset 0 0 0 7px rgba(255,120,60,.55),0 0 14px rgba(255,110,50,.35),0 4px 8px rgba(0,0,0,.35);
- animation:none}
-.h-neon em{font:27px/1 var(--disp);font-style:normal;color:#FFE2C8;letter-spacing:0;
- -webkit-text-stroke:1.5px #FF7A3D;text-shadow:0 0 3px #FF8A4A,0 0 9px #FF5A1F,0 0 18px rgba(255,70,20,.75)}
-.h-neon em.fl{animation:oldflick 5s steps(1) infinite}
-@keyframes oldflick{0%,61%,66%,100%{opacity:1}62%,64%{opacity:.25;text-shadow:none}63%{opacity:.9}}
 
 /* 단골(로그인 전): 수달 크게 */
 .gate{padding:26px 20px 30px}
@@ -337,7 +246,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 
 /* 달수: 챗봇 캐릭터 */
 .chat-hero{display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:10px 16px 10px 8px;box-shadow:var(--sh);margin-bottom:6px;position:relative;overflow:hidden}
-.chat-hero:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,#DDBA6A 0 18px,#5E8C6C 18px 36px,#BE6A5E 36px 54px,#5F7FA6 54px 72px)}
+.chat-hero:before{content:"";position:absolute;left:0;right:0;top:0;height:7px;box-sizing:border-box;border-bottom:1.2px solid #6E6459;background:repeating-linear-gradient(90deg,#93A7B5 0 18px,#EFE7D3 18px 36px)}
 .chat-hero img{width:84px;flex:none;margin:8px 0 0;filter:drop-shadow(0 6px 6px rgba(20,20,20,.15))}
 .chat-hero span{display:block;font-size:13.5px;line-height:1.4;color:var(--ink2)}
 .m.bot .col{display:flex;flex-direction:column;gap:3px;max-width:80%}
@@ -366,7 +275,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .msgs > *{flex:none}
 .chat-hero{min-height:96px}
 /* PC 시연: 폰을 400x860 기준으로 그리고 화면 높이에 맞춰 확대·축소 */
-@media (min-width:761px){.phone{width:400px;height:860px;zoom:var(--fit,1)}}
+@media (min-width:501px){.phone{width:400px;height:860px;zoom:var(--fit,1)}}
 
 /* ── React 화면용 ── */
 #root{display:contents}
@@ -454,7 +363,6 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .pd-k{color:var(--sub);font-size:12.5px;margin-top:8px}
 
 /* ── 도감 미리보기 (예시 데이터) ── */
-.gate .preview{margin-top:10px;color:var(--ink2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .pv-note{display:flex;align-items:center;gap:10px;background:#FFF8DC;border-radius:14px;padding:10px 12px;font-size:12.5px;color:var(--ink2);margin-bottom:16px}
 .pv-note span{flex:1}
 .pv-note button{flex:none;font-size:12.5px;font-weight:700;background:#fff;border-radius:999px;padding:6px 12px;box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -566,6 +474,14 @@ button.tc:active{transform:scale(.98)}
 .dxreg .slots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dxreg .slots .has small{position:absolute;left:6px;bottom:6px;background:rgba(255,255,255,.9);border-radius:6px;padding:2px 7px}
 .dxreg .dxact{margin-top:8px}
+/* 사진 넣기: 카메라·갤러리 고르는 창 (휴대폰) */
+.pickway{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;background:rgba(20,20,20,.35)}
+.pickway>div{width:100%;background:#FFFDF6;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;text-align:center;animation:fadeUp .2s both}
+.pickway b{font-size:16px}
+.pickway>div>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pickway button{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:14px;padding:16px 8px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:14.5px;font-weight:700}
+.pickway button .ico{width:28px;height:28px;color:#3B6079}
+.pickway .no{padding:12px;background:none;box-shadow:none;color:var(--sub)}
 .dxreg .dxact button{background:var(--bg)}.dxreg .dxact .go{background:var(--yellow)}
 button.tc.lock{cursor:pointer}
 
@@ -592,7 +508,6 @@ button.tc.lock{cursor:pointer}
 .h-chat .inp{background:none}
 /* 대화 중에는 말풍선·버튼·날씨 칸·간판을 치우고, 달수는 뒤에 흐리게 남긴다 */
 #v-home.chat .h-bub,#v-home.chat .h-reply,#v-home.chat .h-top,#v-home.chat .h-neon,#v-home.chat .h-board{display:none}
-#v-home.chat .h-otter{opacity:.3;animation:none;pointer-events:none}
 
 /* 대화 방식 바꾸기 (골라서 / 말로) */
 .ctop{gap:6px;align-items:center}
@@ -603,9 +518,8 @@ button.tc.lock{cursor:pointer}
 .ctop .msw{margin-left:auto}
 .ctop .msw+.re{margin-left:0}
 /* 대화 중에는 뒤 배경의 움직임(구름·눈·비·꽃잎 등)을 멈춘다 */
-#v-home.chat .h-scene,#v-home.chat .h-scene *,#v-home.chat .h-scene *:before,#v-home.chat .h-scene *:after{animation-play-state:paused!important}
 
-/* 모음별 도감 (메뉴별 / 구별): 줄을 누르면 그 모음의 카드가 펼쳐진다 */
+/* 도감 모음 (메뉴 / 지역구): 줄을 누르면 그 모음의 카드가 펼쳐진다 */
 .sets .set{display:block;padding:0}
 .sets .set-hd{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:10px;width:100%;padding:12px 0;text-align:left}
 .sets .set-hd small:after{content:" ▾";color:#C9C3B5}
@@ -637,7 +551,7 @@ button.tc.lock{cursor:pointer}
 .fil button.fav{color:var(--red);box-shadow:inset 0 0 0 1.5px #F3B9BC;background:#FFF5F5}
 .fil button.fav.on{background:var(--red);color:#fff;box-shadow:none}
 
-/* ── 모음별 도감: 직접 그린 귀여운 책이 선반에 놓여 있다. 누르면 책 안으로 들어간다 ── */
+/* ── 도감 모음: 직접 그린 귀여운 책이 선반에 놓여 있다. 누르면 책 안으로 들어간다 ── */
 .shelf2{margin-top:14px}
 .shelf2 .books{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:8px;padding:0 10px;align-items:end}
 .bk2{position:relative;aspect-ratio:3/4;container-type:inline-size;transition:transform .18s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}
@@ -740,7 +654,7 @@ button.tc.lock{cursor:pointer}
 .unl .spn{margin-top:7px;color:#8A6A00}
 /* 달수 옷 그림: 단계가 오를수록 실루엣에서 제 색으로 (s0 까만 실루엣 → s3 다 보임) */
 .sk{flex:none;display:flex;align-items:flex-end;justify-content:center;width:64px;height:64px;border-radius:50%;background:#F1EEE6;overflow:hidden}
-.sk img{width:118%;transition:filter .3s}
+.sk img{width:118%;transition:filter .3s}.sk.base{align-items:center}.sk.base img{width:auto;height:86%}
 .sk.s0 img{filter:brightness(0) opacity(.35)}
 .sk.s1 img{filter:brightness(0) opacity(.75)}
 .sk.s2 img{filter:grayscale(1) contrast(.8) brightness(1.1)}
@@ -858,7 +772,7 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 /* 튀어나온 홈 버튼이 채팅 입력창을 가리지 않게 입력창 아래를 띄운다 */
 .h-chat .inp{padding-bottom:36px}
 
-/* 도감 종류가 3가지(메뉴별 · 구별 · 타이틀별)가 되어 전환 버튼을 3칸으로 */
+/* 도감 종류가 3가지(메뉴 · 지역구 · 타이틀)가 되어 전환 버튼을 3칸으로 */
 .seg.three{grid-template-columns:repeat(3,1fr)}
 /* 다섯 글자 책 제목(백숙삼계탕, 모범음식점)은 세로 띠에 맞게 더 작게 */
 .bk2>b.xlong{font-size:min(15cqw,18px)}
@@ -900,9 +814,92 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .when-act{display:flex;gap:6px;margin-top:10px}.when-act button{border:0;border-radius:10px;padding:10px 12px;font:700 13.5px var(--text);cursor:pointer}
 .when-act .ok{flex:1;background:var(--blue);color:#fff}.when-act .x{background:none;color:var(--sub)}
 
-.me-login{padding:80px 24px;text-align:center}
+.me-login{min-height:100%;padding:24px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .me-login p{margin:0 0 16px;color:var(--sub)}
-.me-login button{padding:12px 22px;border:0;border-radius:12px;background:#FEE500;color:#191919;font-weight:700;font-size:15px}
+/* 로그인하기 · 로그인 없이 미리 보기: 도감과 마이페이지가 같이 쓴다 */
+.login{padding:12px 22px;border:0;border-radius:12px;background:#FEE500;color:#191919;font-weight:700;font-size:15px}
+.login.preview{margin-top:12px;background:#fff;color:var(--ink2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.my-pv{margin:6px 16px 8px}
 /* 좁은 휴대폰(350px 이하): 채팅 위쪽 버튼이 두 줄로 깨지지 않게 */
 .ctop button{white-space:nowrap}
 @media (max-width:350px){.ctop{gap:4px}.ctop button{padding-left:8px!important;padding-right:8px!important;font-size:11.5px!important}}
+
+/* ── 홈: 노포 가게 앞 (12/16 새 디자인) ──
+   가게 그림(home_bg.webp)은 폭 1125 기준이다. --u 는 그림의 1칸(1/1125)이라, 시안에서 잰 숫자를 그대로 쓴다.
+   그림은 위로 벽, 아래로 바닥이 더 그려져 있어서 화면이 길어도 빈 곳이 안 생긴다 */
+#v-home.on{display:flex;flex-direction:column;position:relative;overflow:hidden;background:#DDDFD9;container-type:size}
+/* --e: 화면이 그림보다 긴 만큼 남는 높이. 빈 벽이 휑하지 않게 나눠 쓴다
+   --b 바닥을 더 보임 · --g 달수를 키움 · --d 간판과 그 밑을 조금 내림 */
+#v-home>*{--u:calc(min(100cqw,64cqh)/1125);--e:max(0px,100cqh - 163.6cqw);--b:min(var(--e)*.55,250*var(--u));--g:min(var(--e)*.22,32px);--d:min(var(--e)*.1,16px)}
+/* 지난 날씨 말이 붙으면 말풍선이 위로 커지니 그만큼 자리를 남긴다 */
+#v-home>.h-shop:has(.past){--b:min(var(--e)*.4,250*var(--u));--g:0px}
+.h-shop{position:absolute;left:50%;width:calc(1125*var(--u));height:calc(1840*var(--u));margin-left:calc(-562.5*var(--u));bottom:var(--b)}
+.h-bg{position:absolute;left:0;top:calc(-700*var(--u));width:100%;height:calc(2796*var(--u));max-width:none}
+.h-board{position:absolute;left:calc(846*var(--u));top:calc(1500*var(--u));width:calc(244*var(--u));height:calc(300*var(--u));max-width:none}
+.h-menu{position:absolute;left:calc(886.5*var(--u));top:calc(1537*var(--u));width:calc(130*var(--u));height:calc(180*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12*var(--u));
+ transform:matrix(1,.105,-.12,1,0,0);font-family:"Gaegu",var(--hand);font-weight:700;color:#F3EFE4;text-align:center;white-space:nowrap;pointer-events:none}
+.h-menu{letter-spacing:-.06em}
+.h-menu small{font-size:calc(25*var(--u));line-height:1.1;border-bottom:1px solid rgba(243,239,228,.8);padding-bottom:calc(3*var(--u))}
+.h-menu b{font-size:calc(45*var(--u));line-height:1.1;margin-left:.1em}
+.h-menu b.long{font-size:calc(36*var(--u))}
+.h-shadow{position:absolute;left:calc(212*var(--u));top:calc(1694*var(--u));width:calc(410*var(--u));height:calc(73*var(--u));border-radius:50%;background:rgba(120,96,74,.38)}
+.h-otter{position:absolute;left:calc(112*var(--u) - var(--g)*.385);top:calc(999*var(--u) - var(--g));width:calc(582*var(--u) + var(--g)*.77);height:calc(755*var(--u) + var(--g));max-width:none;object-fit:contain;object-position:center bottom;transform-origin:50% 100%;cursor:pointer;animation:bob 3.2s ease-in-out infinite}
+.h-otter.hop{animation:hop .7s ease-out}
+/* 말풍선: 달수 말은 왼쪽, 채팅하기는 오른쪽. 아래쪽(달수 머리 위)에 붙어 있고, 글이 길면 위로 늘어난다 */
+.h-bub{position:absolute;left:calc(40*var(--u));--s:min(var(--e)*.05,7px);bottom:calc(1054*var(--u) + var(--g) + var(--s));width:calc(730*var(--u));background:#FFFDF2;border-radius:calc(36*var(--u));padding:calc(38*var(--u)) calc(40*var(--u));box-shadow:0 6px 18px rgba(60,50,40,.16);animation:fadeUp .45s .15s both}
+@keyframes fadeUp{from{opacity:0;margin-bottom:-10px}to{opacity:1;margin-bottom:0}}
+.h-bub:after{content:"";position:absolute;left:27%;top:calc(100% - 1px);width:calc(64*var(--u));height:calc(38*var(--u));margin-left:calc(-32*var(--u));background:#FFFDF2;clip-path:polygon(0 0,100% 0,82% 92%,74% 100%,66% 93%)}
+.h-bub p{font-size:calc(47*var(--u));line-height:1.42;font-weight:500;color:var(--ink);letter-spacing:-.02em}
+.h-bub p b{color:#17386E;font-weight:800;font-size:1.18em;line-height:1}.h-bub p b.long{font-size:.94em;letter-spacing:-.05em}
+.h-bub .past{font-size:calc(36*var(--u));color:#1D6278;margin-bottom:calc(14*var(--u));padding-bottom:calc(14*var(--u));border-bottom:1.5px dashed #E1DDD2}
+/* 채팅하기: 달수 말풍선 밑에 오는 두 번째 말풍선(내가 대답하는 쪽이라 오른쪽, 뾰족한 귀퉁이도 오른쪽 위) */
+.h-bub button{position:absolute;right:calc(-315*var(--u));top:calc(100% + 16*var(--u) + var(--s));display:flex;align-items:center;gap:calc(24*var(--u));font-weight:800;font-size:calc(70*var(--u));line-height:1;letter-spacing:-.02em;white-space:nowrap;color:#4A2E05;background:#F8C552;border-radius:calc(56*var(--u)) calc(14*var(--u)) calc(56*var(--u)) calc(56*var(--u));padding:calc(30*var(--u)) calc(66*var(--u)) calc(30*var(--u)) calc(60*var(--u));box-shadow:0 5px 14px rgba(110,75,10,.3);z-index:1}
+.h-bub button:before{content:"";position:absolute;inset:-5px -4px}
+.h-bub button:after{content:"";width:calc(25*var(--u));height:calc(25*var(--u));border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg)}
+.h-bub button:active{transform:scale(.97)}
+.h-bub .dots{display:inline-flex;gap:5px;padding:6px 0}
+.h-bub .dots i{width:8px;height:8px;border-radius:50%;background:#C9C6BE;animation:b 1s infinite}
+.h-bub .dots i:nth-child(2){animation-delay:.15s}.h-bub .dots i:nth-child(3){animation-delay:.3s}
+/* 간판 밑: 날씨 간판 */
+/* 날씨: 큰 간판 밑에 매단 옛날 간판. 그림은 /img/home_wx.webp, 글씨는 진짜 글씨 */
+/* --w 간판 크기, --p 갈고리 길이 */
+.h-top{--w:var(--u);--p:calc(44*var(--u));position:absolute;left:50%;top:calc(340*var(--u) + var(--d));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:calc(13*var(--w));white-space:nowrap;
+ width:calc(400*var(--w));height:calc(91*var(--w) + var(--p));box-sizing:border-box;padding:var(--p) 0 calc(6*var(--w));background:url(/img/home_wx.webp) center bottom/100% auto no-repeat;filter:drop-shadow(0 4px 3px rgba(60,50,40,.28))}
+.h-top .wi{width:calc(58*var(--w));height:calc(58*var(--w))}
+.h-top b{font:400 calc(57*var(--w))/1.15 "Do Hyeon",var(--sb);color:#A63A34}
+.h-top span{font-size:calc(38*var(--w));font-weight:700;color:#3F372E}
+/* 화면이 짧으면 지난 날씨 말은 빼서 말풍선이 날씨 칸에 닿지 않게 한다 */
+@container (max-height:187cqw){.h-bub .past{display:none}.h-bub{padding-top:calc(24*var(--u));padding-bottom:calc(24*var(--u))}.h-top{--w:calc(.88*var(--u));--p:calc(36*var(--u))}}
+/* 머리줄이 간판으로 */
+/* 간판 폭도 가게 그림(--u)과 같은 기준: 창 너비와 높이 중 작은 쪽. 75px 은 하단 메뉴 높이 */
+.bar.shop{--sw:100%;position:absolute;left:0;right:0;top:28px;width:var(--sw);margin:0 auto;padding:0;aspect-ratio:1125/318;background:url(/img/home_sign.webp) center/100% 100% no-repeat;filter:drop-shadow(0 5px 4px rgba(60,50,40,.22))}
+.bar.shop .logo,.bar.shop .sub{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* 날씨 효과 */
+.fx{position:absolute;left:0;right:0;top:calc(-400*var(--u));bottom:0;overflow:hidden;pointer-events:none}
+.fx i{position:absolute;top:-24px;display:block;animation:fall linear infinite}
+.fx-snow i{width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(90,110,140,.18)}
+.fx-rain i{width:2px;height:18px;border-radius:2px;background:#6F8FA8;opacity:.4;animation-name:rain}
+.fx-petal i{width:12px;height:9px;border-radius:70% 0 70% 0;background:#F2A9B9;animation-name:sway}
+.fx-leaf i{width:14px;height:10px;border-radius:80% 0 80% 0;background:#D9822B;animation-name:sway}
+.fx-leaf i:nth-child(3n){background:#C9A227}
+/* 지난 날씨: 물웅덩이 · 쌓인 눈 */
+.h-shop .pd{position:absolute;border-radius:50%;background:radial-gradient(ellipse at 40% 40%,rgba(255,255,255,.55),rgba(160,185,200,.7) 40%,rgba(120,150,170,.7) 80%)}
+.h-shop .pd:after{content:"";position:absolute;inset:22% 18%;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);animation:ripple 3.2s ease-out infinite;opacity:0}
+.h-shop .p1{left:2%;top:93%;width:22%;height:2.800%}.h-shop .p2{left:62%;top:88.500%;width:13%;height:1.600%}
+.h-shop .sp{position:absolute;background:#fff;border-radius:50% 50% 0 0;box-shadow:inset 0 -3px 0 rgba(160,180,200,.35)}
+.h-shop .s1{left:70%;top:83.500%;width:34%;height:2.500%}.h-shop .s2{left:-3%;top:84%;width:10%;height:2%}
+/* 대화 중: 간판 대신 작은 머리줄과 천막. 가게는 뒤에 흐리게 남긴다 */
+#v-home:not(.chat) .h-awnwrap{display:none}
+#v-home.chat .h-bub,#v-home.chat .h-top,#v-home.chat .h-menu,#v-home.chat .fx{display:none}
+/* 대화 중에는 가게 배경만 은은하게 남긴다 */
+#v-home.chat .h-otter,#v-home.chat .h-shadow{display:none}
+#v-home.chat .h-chat{background:rgba(250,246,236,.86)}
+/* 하단 메뉴 */
+nav.tabs{background:#FDF7E8;border-radius:0;box-shadow:0 -1px 0 #EDE3CF;padding:8px 6px 10px}
+nav.tabs button{color:#7A6E60}
+nav.tabs button.on{color:#1D6278}
+nav.tabs button.on svg{background:#DCE9EA}
+nav.tabs .t-home{justify-content:center}
+nav.tabs .t-home svg,nav.tabs .t-home.on svg,nav.tabs .t-home:not(.on) svg{width:52px;height:52px;padding:12px;margin-top:-4px;background:#1D6278;color:#FDF7E8;box-shadow:none;transform:none}
+nav.tabs .t-home:not(.on) svg{background:#6E98A5}
+@media (max-width:500px){.bar.shop{--sw:min(100%,(100dvh - 75px)*.64);top:calc(14px + clamp(0px,(100dvh - 75px - 163.6vw)*.1,16px))}}
