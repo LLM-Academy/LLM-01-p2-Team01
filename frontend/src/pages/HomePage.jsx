@@ -1,7 +1,7 @@
 // 홈: 노포 가게 앞에 선 달수가 날씨에 맞는 음식을 권한다 (기획서 MVP 날씨 마스코트).
 // 배경(가게)은 /img/home_bg.webp, 메뉴판은 /img/home_board.webp 이고, 날씨·말풍선·메뉴판 글씨는 그 위에 진짜 글씨로 얹는다.
 // 대전 날씨는 하루 4번(7·11·17·21시)만 새로 불러와, 같은 시간대엔 누구나 같은 날씨·문구를 본다.
-// 마스코트 문구는 날씨 AI가 정해지면 바꾼다. 지금은 날씨별로 정해 둔 음식.
+// 문구는 서버의 날씨 AI가 쓴다(/api/weather). 못 받으면 아래 WX 에 날씨별로 정해 둔 음식을 권한다.
 import { useEffect, useMemo, useState } from 'react'
 import { skinImg, useSkin } from '../lib/dex.js'
 import { avatar, store } from '../lib/shared.js'
@@ -37,26 +37,32 @@ function wxSlot(d = new Date()) {
 const WX_URL =
   'https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,weather_code&hourly=precipitation,snowfall&past_hours=6&forecast_hours=1&timezone=Asia%2FSeoul'
 
-async function loadWx() {
-  const slot = wxSlot()
-  const cached = store('wx4')
-  if (cached && cached.slot === slot) return cached.data
+async function getJson(url, ms) {
   const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), 4000)
+  const timer = setTimeout(() => ctl.abort(), ms)
   try {
-    const j = await (await fetch(WX_URL, { signal: ctl.signal })).json()
-    const t = Math.round(j.current.temperature_2m)
-    const c = j.current.weather_code
-    const rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82)
-    const sum = (a) => (a || []).reduce((x, y) => x + (y || 0), 0)
-    const pr = sum(j.hourly?.precipitation)
-    const sn = sum(j.hourly?.snowfall)
-    const data = { t, txt: WTXT(c), kind: wxKind(t, rain), wet: pr >= 1 && sn < 0.5, snowy: sn >= 0.5 }
-    store('wx4', { slot, data })
-    return data
+    const res = await fetch(url, { signal: ctl.signal })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
   } finally {
     clearTimeout(timer)
   }
+}
+
+async function loadWx() {
+  const cached = store('wx5')
+  if (cached && cached.slot === wxSlot()) return cached.data
+  const { slot, wx, line } = await getJson('/api/weather', 7000).catch(() => ({}))
+  const j = wx || (await getJson(WX_URL, 4000))
+  const t = Math.round(j.current.temperature_2m)
+  const c = j.current.weather_code
+  const rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82)
+  const sum = (a) => (a || []).reduce((x, y) => x + (y || 0), 0)
+  const pr = sum(j.hourly?.precipitation)
+  const sn = sum(j.hourly?.snowfall)
+  const data = { t, txt: WTXT(c), kind: wxKind(t, rain), wet: pr >= 1 && sn < 0.5, snowy: sn >= 0.5, line }
+  if (line) store('wx5', { slot, data }) // AI 문구를 못 받았으면 다음에 열 때 다시 묻는다
+  return data
 }
 
 // 달수 인사말. 위에 있을수록 먼저: 오랜만에 온 사람 → 식사 시간 → 평소. 날씨는 큰 간판 아래 날씨 포스터에 있어서 여기서는 말하지 않는다
@@ -204,12 +210,14 @@ export default function HomePage({ active, chatting, onChat, children }) {
   const kind = ok ? wx.kind : monthKind()
   const t = ok ? wx.t : null
   const txt = ok ? wx.txt : ''
-  const w = WX[kind]
+  const line = ok ? wx.line : null
+  const w = line || WX[kind]
+  const [before, after] = line ? line.text.split(line.menu) : []
   const fx = fxOf(kind, txt)
   const parts = useMemo(() => makeFx(fx), [fx])
   const wet = ok && wx.wet && fx !== 'rain'
   const snowy = ok && wx.snowy
-  const tail = /상|공기/.test(w.food) ? '어떠유?' : '한 그릇 어떠유?'
+  const tail = /상|공기/.test(WX[kind].food) ? '어떠유?' : '한 그릇 어떠유?'
 
   return (
     <section className={`view${active ? ' on' : ''}${chatting ? ' chat' : ''}`} id="v-home">
@@ -265,9 +273,19 @@ export default function HomePage({ active, chatting, onChat, children }) {
               <p>
                 {greeting()}
                 <br />
-                {t != null ? '이런 날은' : '오늘 같은 날은'} <b>{w.food}</b>
-                <br />
-                {tail}
+                {line ? (
+                  <>
+                    {before}
+                    <b>{line.menu}</b>
+                    {after}
+                  </>
+                ) : (
+                  <>
+                    {t != null ? '이런 날은' : '오늘 같은 날은'} <b>{w.food}</b>
+                    <br />
+                    {tail}
+                  </>
+                )}
               </p>
             </>
           )}

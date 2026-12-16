@@ -200,7 +200,11 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
 - 로그인 쿠키: `nopo_uid` (서명, httponly). 소셜 로그인 콜백도 이 쿠키를 만들면 된다
 - 로컬 테스트 로그인: `GET /api/auth/config` → `{ "dev_login": true }`, `POST /api/me/dev-login` `{ "nickname" }`. **`DEV_LOGIN=1`일 때만** 열림, 배포에는 넣지 않는다
 
+## 홈 날씨
+- `GET /api/weather` → `{ "slot": "2026-12-17-11", "wx": Open-Meteo 응답 | null, "line": { "menu": "동태찌개", "text": "손 시린 날엔 동태찌개 앞에 앉아야쥬." } | null }`
+  하루 4번(7·11·17·21시) 새로 만들고 그 시간대엔 모두 같은 문구다. 문구는 날씨 AI가 쓴다. `line`이 null이면 화면이 정해 둔 문구를, `wx`가 null이면 화면이 날씨를 직접 불러온다.
+
 ## 미정
-- 코스, 인기 코스, 날씨 문구, 코스 저장 API (테스트 뒤)
+- 코스, 인기 코스, 코스 저장 API (테스트 뒤)
 - 동네 랜드마크 좌표 (김채연)
 - 지도 필터 항목
