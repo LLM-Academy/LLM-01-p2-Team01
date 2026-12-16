@@ -1479,6 +1479,8 @@ def _decide_message(req, state, rows, message, p):
     wanted = re.sub(r"(?<=[가-힣])\d동", "동", wanted)  # 갈마1동 → 갈마동
     flat = wanted.replace(" ", "")
     said = _said_areas(wanted, rows, state["pending"] == "area")
+    if len(said) == 1 and p["dongs"] and p["dongs"][0][0][:-1] not in wanted:
+        p["dongs"] = []  # AI ① 은 노포가 있는 동만 고를 수 있어, 없는 동을 비슷한 이름으로 바꿔 적는다 (도안동 → 도룡동)
     exact = len(said) == 1 and len(said[0][1]) == 1  # "유성 봉명동"은 봉명동만 찾는다
     if len(said) == 1 and (near or p["place"] or p["dongs"]):
         said = []  # 한 곳은 이미 알아들었다
