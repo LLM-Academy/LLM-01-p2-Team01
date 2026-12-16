@@ -16,6 +16,7 @@ class ChatRequest(BaseModel):
     mode: Literal["chat", "choice"] = "chat"
     message: str = ""
     option_id: str | None = None
+    course_start: bool = False  # 코스를 본 뒤 출발지를 말함: 추천하지 않고 그곳 좌표만 돌려준다
     state: dict | None = None
 
 

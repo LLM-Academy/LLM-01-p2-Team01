@@ -5,12 +5,12 @@ import CardRow from '../components/CardRow.jsx'
 import Ico from '../components/Ico.jsx'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseSwipe } from '../components/Course.jsx'
-import { LMK, avatar, buildCourses, fmtDist } from '../lib/shared.js'
+import { LMK, avatar, buildCourses, distFrom, fmtDist } from '../lib/shared.js'
 import { api, conditionLine, useMe } from '../lib/me.js'
 import { parseGame } from '../lib/time.js'
 
 const SAY = {
-  first: '오늘 어떤 상황이셔유?\n어디서 출발하는지도 말해 주면 좋아유.',
+  first: '오늘은 어떤 노포를 찾아유?\n가고 싶은 동네, 먹고 싶은 거, 누구랑 가는지 아는 것만 말해 줘유.',
   afterChat: '멀거나 별로면 편하게 말해 줘유. 코스도 원하면 "코스"라고 해 줘유.',
   error: '잠깐 문제가 생겼어유. 조금 있다 다시 해 봐유.',
 }
@@ -20,12 +20,12 @@ const FIRST_EXAMPLES = [
   '대전역에서 출발, 해장할 국밥',
   '성심당 들렀다가 걸어갈 수 있는 국숫집',
   '6시 반 경기 전에 볼파크 근처 노포',
-  '엄마랑 조용한 데서 저녁',
+  '둔산동에서 엄마랑 조용한 저녁',
 ]
 // 입력창 예시 문장: 여러 개를 돌아가며 보여 준다
 const PH = {
   first: ['대전역 도착인데 뜨끈한 거', '성심당 빵 사고 걸어갈 만한 데', '야구 보기 전에 배 채울 곳', '엄마랑 조용히 밥 먹을 데', '비 오는데 칼국수 땡겨', '혼자 소주 한잔할 노포'],
-  area: ['대전역 근처', '성심당 쪽', '볼파크 근처', '유성온천 쪽', '중앙시장 근처'],
+  area: ['둔산이나 갈마', '유성 쪽', '대전역 근처', '은행동', '아무 데나 괜찮아'],
   food: ['뜨끈한 국밥', '칼국수', '두루치기', '냉면', '고기 구워 먹을 데', '아무거나 괜찮아'],
   walk: ['15분 정도', '많이 걷기 싫어', '30분까진 괜찮아', '가까울수록 좋아'],
   with: ['엄마랑', '혼자', '친구들이랑', '회사 사람들이랑', '애인이랑'],
@@ -39,6 +39,11 @@ const PH = {
 const PRIO_LABEL = {
   distance: '거리가', price: '가격이', hygiene: '위생이', menu: '메뉴가', years: '업력이', mood: '분위기가',
 }
+// "menu+mood" → "메뉴·분위기가"
+const prioLabel = (p) => p.split('+').map((k, i, a) => (i < a.length - 1 ? PRIO_LABEL[k].slice(0, -1) : PRIO_LABEL[k])).join('·')
+// 코스를 본 뒤 "시청역에서 출발"은 노포를 다시 찾는 말이 아니라 코스의 출발지다
+const DEPARTS = /출발|(에서|부터)\s*(시작|걸어갈|갈\s*(거|게|래))/
+const WANTS_NOPO = /추천|다른|말고|먹|맛집|노포/
 
 function newSessionId() {
   return crypto.randomUUID ? crypto.randomUUID() : String(Date.now())
@@ -167,7 +172,7 @@ function itemDistance(item) {
 // 홈 화면 배경 위에 겹쳐서 그려진다 (HomePage). onHome: 대화를 접고 날씨 수달 화면으로 돌아가기
 // 추천 결과 아래 버튼: 같은 조건으로 다음 세 곳 / 지난 대화는 두고 처음부터 새로
 const MORE = '다른 데 보여 줘' // 서버가 이미 아는 말: 본 집은 빼고 다음 후보를 준다
-const NEXT = [{ label: '더 추천받기', send: MORE }]
+const NEXT = [{ label: '더 추천받기', send: MORE }, { label: '다른 동네에서 찾기', send: '다른 동네에서 찾기' }]
 const say = (l) => ({ label: l, send: l })
 const FIRST_CHIPS = { ex: true, list: FIRST_EXAMPLES.map(say) }
 
@@ -187,6 +192,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [lastItems, setLastItems] = useState([])
+  const [courseFrom, setCourseFrom] = useState(null) // 코스를 보고 말한 출발지 { name, lat, lng }
   const [tick, setTick] = useState(0)
   const [whenPick, setWhenPick] = useState(null) // 머리 카드에서 고른 날짜·시간 (다음 요청에 실어 보냄)
   const [whenOpen, setWhenOpen] = useState(false)
@@ -293,6 +299,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setInput('')
     setState(null)
     setLastItems([])
+    setCourseFrom(null)
     lastChips.current = null
     setMode(null)
     setPhase('mode')
@@ -337,7 +344,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     push(...out)
   }
 
-  async function ask(text, optionId = null) {
+  // start: 코스를 본 뒤 말한 출발지면 { nopo }. nopo 가 없으면 어느 집으로 짤지 이어서 묻는다
+  async function ask(text, optionId = null, start = null) {
     // 말하기 전에 방식을 안 골랐으면 "보기에서 고르기"로 시작 (프로토타입과 같음)
     let curMode = mode
     if (!curMode) {
@@ -358,7 +366,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          session_id: sessionId.current, mode: curMode, message: text, option_id: optionId,
+          session_id: sessionId.current, mode: curMode, message: text, option_id: optionId, course_start: !!start,
           // 머리 카드에서 고른 날짜는 대화 상태에 넣어 보낸다. 그러면 서버가 "언제 가셔유?"를 다시 묻지 않는다
           state: whenPick ? { ...(state || {}), when: whenPick, when_said: false } : state,
         }),
@@ -375,6 +383,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     setBusy(false)
     if (!data) return push(E('bot', { text: SAY.error }))
     setState(data.state)
+    if (data.type === 'start') return restartCourse(LMK[data.start.key] || data.start, start.nopo)
+    if (data.state?.from?.name !== state?.from?.name) setCourseFrom(null) // 새 출발지로 다시 추천받으면 그쪽을 따른다
     setWhenPick(null) // 서버 state 에 들어갔으니 이제 state.when 을 따른다
     showResponse(data, curMode)
     // 로그인했으면 마이페이지 '추천받은 기록'에 남긴다. 실패해도 대화는 계속한다
@@ -389,14 +399,26 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     push(E('chips', { list: items.map((it) => ({ label: it.nopo.name, course: it.nopo })) }))
   }
 
+  function restartCourse(from, nopo) {
+    setCourseFrom(from)
+    if (!nopo) return askCourse()
+    const d = distFrom(nopo, from)
+    if (nopo.name.includes(from.name)) return push(E('bot', { text: `지금 코스가 ${nopo.name}에서 출발하는 코스여유.` }))
+    const name = `${from.name}에서 ${nopo.name}까지`
+    if (d.min > 30) return push(E('bot', { text: `${name} 걸어서 ${d.min}분쯤이라 걷는 코스에는 못 넣었어유. 버스나 지하철로 오셔서 코스를 시작하면 좋아유.` }))
+    push(E('bot', { text: `${from.name}에서 출발하는 코스로 다시 짰어유. ${name} 걸어서 ${d.min}분쯤이에유.` }))
+    showCourse(nopo, from)
+  }
+
   function startOf() {
+    if (courseFrom) return courseFrom
     const f = state?.from
     if (!f?.said) return null
     return LMK[f.key] || (f.lat ? f : null) // 대전역·성심당·볼파크가 아니면 서버가 준 좌표를 쓴다
   }
 
-  function showCourse(nopo) {
-    const courses = buildCourses(nopo, startOf())
+  function showCourse(nopo, from = startOf()) {
+    const courses = buildCourses(nopo, from)
     if (!courses[0].spots) return push(E('bot', { text: '이 근처엔 걸어서 갈 카페·놀거리가 없네유.' }))
     const card = E('course', { courses })
     scrollTo.current = card.id
@@ -440,6 +462,10 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     if (!t || busy || !mode) return
     setInput('')
     lockChips(null)
+    if (DEPARTS.test(t) && !WANTS_NOPO.test(t) && lastItems.length) {
+      const shown = entries.findLast((e) => e.k === 'course' || e.k === 'cards' || (e.k === 'chips' && e.list[0]?.course))
+      if (shown?.k !== 'cards' || /코스/.test(t)) return ask(t, null, { nopo: shown?.courses?.[0].nopo })
+    }
     if (/코스/.test(t) && lastItems.length) {
       push(E('me', { text: t }))
       return think(askCourse)
@@ -574,7 +600,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                       nopo={it.nopo}
                       heart
                       criterion={it.criterion?.key}
-                      label={it.criterion?.label || (e.prio ? `${PRIO_LABEL[e.prio]} 제일 중요하면` : '이 집도 괜찮아유')}
+                      label={it.criterion?.label || (e.prio ? `${prioLabel(e.prio)} 제일 중요하면` : '이 집도 괜찮아유')}
                       why={it.reason + (it.widened ? ` (${it.widened} 조건을 넓혀 찾음)` : '')}
                       distance={itemDistance(it)}
                       onSave={needLogin}
