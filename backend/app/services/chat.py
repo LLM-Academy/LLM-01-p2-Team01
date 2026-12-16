@@ -153,6 +153,9 @@ PREF_WORDS = [
     (r"오래된|전통|역사|노포다운", "years"),
 ]
 UNKNOWN_DATA = r"주차|예약|웨이팅|대기|콜키지|반려|애견|와이파이|화장실|카드\s*되"
+CRISIS = r"자살|죽고\s*싶|살기\s*싫|극단적\s*선택|목숨\S*\s*끊"
+SAD = r"우울|슬퍼|슬프|힘들어|외로|헤어졌|헤어져|속상"
+GREETING = r"^\W*(hi|hello|hey|하이(?![가-힣])|헬로|안녕|반가|ㅎㅇ|달수)\S*(\s+\S+)?\W*$"  # 인사만 한 짧은 말
 OFFTOPIC = r"(글|홍보|소개|리뷰|후기|시|편지|문구|광고)\S*\s*(하나\s*)?(써|작성|만들어)|주식|코인|코딩|프로그래밍|번역|숙제|과제|뉴스|노래|영화|게임|정치|선거|연애 상담|날씨 알려"
 ORDINALS = [(r"첫\s*(번|째)|1\s*번|하나", 0), (r"두\s*(번|째)|2\s*번", 1), (r"세\s*(번|째)|3\s*번|마지막", 2)]
 
@@ -1252,7 +1255,8 @@ def recommend(state, rows, message, after_another=False):
     if len(exact) == 1:
         items[0]["reason"] = items[0]["reason"].replace("남은 ", "").replace("후보 중 가장 가까운 집", "조건에 딱 맞는 집").replace("후보 중 가장 오래된 집", "조건에 딱 맞는 집")  # 견줄 집이 없다
     if not items:
-        return _reply(state, "이 근처 노포는 여기까지 다 보여 드렸어유. 조건을 바꿔 말하거나 지도에서 찾아 봐유", [])
+        done = "이 근처 노포는 여기까지 다 보여 드렸어유." if after_another or state["shown_ids"] else "말씀하신 조건에 맞는 노포는 못 찾았어유."
+        return _reply(state, f"{done} 조건을 바꿔 말하거나 지도에서 찾아 봐유", [])
 
     used_labels = [lb for lb in labels if any(it["widened"] == lb for it in items)]
     note = None
@@ -1667,6 +1671,8 @@ def _decide(req, state, rows):
     message = (req.get("message") or "").strip()
     if req.get("course_start"):
         return _course_start(state, message), ""
+    if message and _has(CRISIS, message):
+        return _reply(state, "많이 힘드시쥬. 혼자 견디지 마시고 지금 자살예방 상담전화 109에 전화해 봐유. 24시간 받아 줘유. 얘기 나누고 나서 따뜻한 밥 한 끼는 제가 찾아 드릴게유.", []), ""
     if message and not option_id and _has(RESTART, message):
         return _reply(new_state(), "처음부터 다시 찾아 볼게유. 가고 싶은 동네, 먹고 싶은 거, 누구랑 가는지 아는 것만 말해 줘유.", FIRST_EXAMPLES), ""
     if message and not option_id and _wants_other_area(state, message):
@@ -1753,6 +1759,8 @@ def _fix_ai(p, plain, state, message):
             p["walk_min"] = plain["walk_min"]
         if plain["menus"] and p["menus"] and not dishes and not set(plain["menus"]) & set(p["menus"] + p["ex_menus"]):
             p["menus"] = list(plain["menus"])  # "삼겹살"이라고 했는데 돈가스로 적는다
+        if plain["categories"] and not plain["menus"] and p["menus"] and not any(w in message for m in p["menus"] for w in m.split("·")):
+            p["menus"], p["categories"] = [], list(plain["categories"])  # 해장국 추천 뒤 "술 한잔 할 데도"에 AI 가 앞 메뉴를 다시 적는다
         if plain["menus"]:
             p["ex_tags"] = [t for t in p["ex_tags"] if t in plain["ex_tags"]]  # "칼국수, 사골육수 말고"에 국물을 통째로 빼면 칼국수가 하나도 안 남는다
         if p["with"] == "아이" and not plain["with"] and not _has(r"애|아이(?!고|구)|아기|손주|손자|손녀|\d\s*살|조카|kid|child|son|daughter", message):
@@ -1886,7 +1894,11 @@ def _decide_after_place(req, state, rows, message, p):
 
     if p["outside"] and not (p["place"] or p["districts"] or p["dongs"] or ("대전" in message and not by_ai)):
         return _reply(state, "지금은 대전만 알려 드려유. 대전 어디로 가실지 말해 봐유.", [])
-    if p["offtopic"] and not understood:
+    if _has(GREETING, message.lower()) and not _understood({**p, "when": None}):
+        return _reply(state, "안녕하세유, 달수예유. 오늘 어떤 상황이셔유? '대전역 근처 국밥'처럼 말해 주면 노포 3곳 골라 드릴게유.", FIRST_EXAMPLES)
+    if _has(SAD, message) and not _understood({**p, "when": None}):
+        return _reply(state, "에구, 속상하셨겄네유. 그럴 땐 뜨끈한 거 한 그릇이 좀 낫쥬. 어디 근처로 찾아 볼까유?", FIRST_EXAMPLES)
+    if (p["offtopic"] or _has(OFFTOPIC, message)) and not _understood({**p, "when": None}):  # "오늘 주식 뭐 사?"의 '오늘'만으로 찾기로 넘어가지 않게
         return {"type": "refuse", "message": REFUSE, "state": state, "examples": []}
     if p["unknown_data"] and not understood and not (p["far"] or p["another"]):
         return _reply(state, "그건 지도 몰라유. 가기 전에 전화 한번 해 봐유.")

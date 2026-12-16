@@ -53,7 +53,7 @@ def named_shop(message, rows):
         return None
     shop = max(hits, key=lambda r: len(r["name"]))
     rest = flat.split(shop["name"].replace(" ", ""), 1)[1]
-    if re.match(r"(근처|옆|앞|주변|쪽|에서|부터|까지|들)", rest):
+    if re.match(r"(근처|옆|앞|주변|쪽|에서|부터|까지|들)", rest) or re.match(r"(이?랑|하고|과|와).*(중에|어디)", rest):
         return None
     return shop if re.fullmatch(r"[은는이가요!?.~]*", rest) or re.search(r"알아\S?\?|알아$|어때|어떤|얼마|가격|메뉴|몇시|영업|왜|별점|주차|있어|있나|\?", rest) else None
 
@@ -146,7 +146,7 @@ def answer(message, shops, picked, total, pop):
     if route:
         return "카드에 있는 '길찾기'를 누르면 가는 길이 바로 나와유."
     if hours and not any(r["open_hours"] for r in shops):
-        return "영업시간은 카드의 '자세히'에서 카카오맵으로 가면 볼 수 있어유. 말한 시간에 닫는 걸로 아는 집은 빼고 골랐어유."
+        return "영업시간은 카드의 '자세히'에서 카카오맵으로 가면 볼 수 있어유."
     if hours:
         return f"{each(lambda r: r['open_hours'] or '영업시간 정보가 없어유')}. 바뀔 수 있으니 가기 전에 한번 확인해 봐유."
     if old:

@@ -374,6 +374,16 @@ assert _ai("국밥. 사골육수 말고", menus=["국밥"], ex_tags=["뜨끈한�
 assert _ai("아이고 야야 뭐 먹노", **{"with": "아이"})["with"] is None and _ai("손주랑", **{"with": "아이"})["with"] == "아이"
 assert _ai("사장님 4분 모시고", walk_min=4)["walk_min"] is None and "소고기" in _ai("I don't eat beef", offtopic=True)["ex_menus"]
 assert "큰집부터" in _ask("배고파 빨리")
+# 실제 AI 30회 테스트에서 찾은 이상한 답
+assert "달수예유" in _say("hi", chat.new_state())["message"] and "달수예유" in _say("안녕하세요 달수야", chat.new_state())["message"]
+assert _say("오늘 주식 뭐 사야돼?", chat.new_state())["type"] == "refuse"
+assert "못 찾았어유" in chat.recommend(chat.new_state() | {"min_years": 200}, _city, "")["message"]
+assert "109" in _say("자살하고 싶어", chat.new_state())["message"] and not chat._has(chat.CRISIS, "배고파 죽겠어")
+assert "속상" in _say("헤어져서 우울해 ㅠㅠ", chat.new_state())["message"]
+assert ans.named_shop("성심당이랑 대전역 중에 어디가 국밥 많아?", [{"name": "성심당"}]) is None and ans.named_shop("성심당 어때?", [{"name": "성심당"}])
+_p = _ai("내일 저녁엔 술 한잔 할 데도", menus=["해장국"])
+assert _p["menus"] == [] and _p["categories"] == ["주점"], _p
+assert "말한 시간" not in ans.answer("몇 시에 문 열어?", [dict(_city[0], open_hours=None)], None, 1, {})
 chat.understand = _und
 chat._ME.set(_pr)
 chat._closed_at, chat._walk, chat.to_public = _saved
