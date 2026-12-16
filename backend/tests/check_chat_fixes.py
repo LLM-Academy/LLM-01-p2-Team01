@@ -60,3 +60,43 @@ assert _keys(10) == _keys(None) == _keys(20, ["distance"]) == ["distance", "pric
 assert _keys(20, tiers=[(None, _pool[:1]), ("거리", _pool[1:])])[0] == "distance"  # 딱 맞는 집이 넓힌 집보다 먼저
 chat._walk, chat.to_public = _saved
 print("거리 카드 순서 ok")
+
+# "뭐가 제일 중요해유?"에 둘 이상 말하기: 말한 순서대로 다 듣고, 둘 다 맞는 집이 먼저
+assert chat._said_priorities("메뉴랑 분위기라고") == ["menu", "mood"]
+assert chat._said_priorities("위생이랑 거리랑 가격") == ["hygiene", "distance", "price"]
+assert chat._said_priorities("거리는 상관없고 가격") == ["price"] == chat._said_priorities("거리 말고 가격")
+_saved = chat._walk, chat.candidates
+chat._walk = lambda s, r: (r["walk"], "대전역", "said")
+_pool = [_shop(1, 3), _shop(2, 5, menu_keyword="국밥"), _shop(3, 9, menu_keyword="국밥", tag_names=["골목안"]), _shop(4, 1, tag_names=["시장통"])]
+chat.candidates = lambda s, rows, relax=(): _pool
+_rank = lambda key: [r["id"] for r in chat.ranked(chat.new_state(), _pool, key)]
+assert _rank("menu+mood")[0] == 3 and set(_rank("menu+mood")) == {2, 3, 4}, _rank("menu+mood")
+assert _rank("distance") == [4, 1, 2, 3] and _rank("years") == [1, 2, 3, 4] and _rank("menu") == [2, 3] and _rank("mood") == [3, 4]
+assert _rank("distance+years")[0] == 1, _rank("distance+years")
+chat._walk, chat.candidates = _saved
+
+# 코스를 본 뒤 말한 출발지: 이름만 뽑아 찾고, 모르면 되묻는다
+_saved = chat._geocode
+chat._geocode = lambda n: {"name": n, "lat": 36.3, "lng": 127.4, "dong": None, "daejeon": n != "서울역"} if n in ("시청역", "서울역", "둔산동 이마트") else None
+_go = lambda m: chat._course_start(chat.new_state(), m)
+for said, name in (("난 시청역에서 출발하는 거야.", "시청역"), ("시청역 출발", "시청역"), ("출발은 시청역이야", "시청역"), ("아니 나는 둔산동 이마트에서 갈 거야", "둔산동 이마트")):
+    assert _go(said).get("start", {}).get("name") == name, (said, _go(said))
+assert _go("대전역에서 출발")["start"]["key"] == "daejeon_station"
+assert all(_go(m)["type"] == "reply" for m in ("서울역에서 출발", "집에서 출발", "지금 출발해", "없는곳에서 출발"))
+chat._geocode = _saved
+print("기준 두 개·코스 출발지 ok")
+
+# 둔산동에서 추천받은 뒤 "대전역에서 출발": 걸어갈 수 없는 둔산동은 잊고, 걸어갈 수 있는 동네는 남긴다
+_rows = [_shop(1, 5, dong="중동", district="동구"), _shop(2, 70, dong="둔산동", district="서구")]
+_col = chat.LANDMARKS["daejeon_station"]["column"]
+for r in _rows:
+    r[_col] = r["walk"]
+_saved = chat.recommend
+chat.recommend = lambda state, rows, message, after_another=False: state
+def _after(dong):
+    s = chat.new_state()
+    s["phase"], s["area"] = "result", {"district": None, "dong": dong}
+    return chat._decide_after_place({}, s, _rows, "대전역에서 출발", chat.parse("대전역에서 출발", _rows))["area"]["dong"]
+assert _after("둔산동") is None and _after("중동") == "중동"
+chat.recommend = _saved
+print("출발지 바꾸기 ok")

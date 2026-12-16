@@ -140,7 +140,7 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
   return (
     <div className="rcpt">
       <div className="course">
-        <b className="hd">{title || `${course.nopo.name}에서 시작하는 코스`}</b>
+        <b className="hd">{title || (pts[0].t === 'start' ? `${pts[0].n}에서 출발하는 코스` : `${course.nopo.name}에서 시작하는 코스`)}</b>
         <CourseMap stops={pts} walks={walks} />
         <div className="th">
           <span>들르는 곳</span>
