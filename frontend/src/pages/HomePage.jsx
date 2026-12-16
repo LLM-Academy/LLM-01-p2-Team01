@@ -3,7 +3,7 @@
 // 대전 날씨는 하루 4번(7·11·17·21시)만 새로 불러와, 같은 시간대엔 누구나 같은 날씨·문구를 본다.
 // 마스코트 문구는 날씨 AI가 정해지면 바꾼다. 지금은 날씨별로 정해 둔 음식.
 import { useEffect, useMemo, useState } from 'react'
-import { useSkin } from '../lib/dex.js'
+import { skinImg, useSkin } from '../lib/dex.js'
 import { avatar, store } from '../lib/shared.js'
 
 const WX = {
@@ -59,7 +59,7 @@ async function loadWx() {
   }
 }
 
-// 달수 인사말. 위에 있을수록 먼저: 오랜만에 온 사람 → 식사 시간 → 평소. 날씨는 큰 간판 아래 날씨 간판에 있어서 여기서는 말하지 않는다
+// 달수 인사말. 위에 있을수록 먼저: 오랜만에 온 사람 → 식사 시간 → 평소. 날씨는 큰 간판 아래 날씨 포스터에 있어서 여기서는 말하지 않는다
 const LONG_DAYS = 7 // 마지막으로 온 지 이만큼 지나면 "오랜만"
 const LUNCH = [11, 14] // 11:00 ~ 13:59
 const DINNER = [17, 20] // 17:00 ~ 19:59
@@ -97,45 +97,57 @@ function makeFx(fx) {
   })
 }
 
-// 누런 간판 위에서 잘 보이는 색
+// 날씨 포스터 그림. 옛날 인쇄물처럼 남색 선에 색 두세 가지만 쓴다
+const INK = '#2E4260'
+const PAPER = '#F4E7C6'
+const line = { stroke: INK, strokeWidth: 1.7, strokeLinejoin: 'round', strokeLinecap: 'round' }
+const CLOUD = 'M9 19h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z'
 const ICONS = {
-  cloud: <path d="M9 24h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#8E9CA7" />,
+  cloud: <path d="M9 24h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill={PAPER} {...line} />,
   rain: (
     <>
-      <path d="M9 19h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#8391A0" />
-      <path d="M11 23l-2 4M17 23l-2 4M23 23l-2 4" stroke="#3F7DB5" strokeWidth="2" strokeLinecap="round" />
+      <path d={CLOUD} fill={PAPER} {...line} />
+      <path d="M11 23l-2 4M17 23l-2 4M23 23l-2 4" {...line} strokeWidth="2.4" />
     </>
   ),
   snow: (
     <>
-      <path d="M9 19h15a5 5 0 0 0 0-10 7 7 0 0 0-13-2 5 5 0 0 0-2 12z" fill="#8E9CA7" />
-      <circle cx="11" cy="25" r="2" fill="#8FB4D2" />
-      <circle cx="17" cy="27" r="2" fill="#8FB4D2" />
-      <circle cx="23" cy="25" r="2" fill="#8FB4D2" />
+      <path d={CLOUD} fill={PAPER} {...line} />
+      <g fill={PAPER} {...line} strokeWidth="1.4">
+        <circle cx="10" cy="25" r="1.9" />
+        <circle cx="16.5" cy="28" r="1.9" />
+        <circle cx="23" cy="25" r="1.9" />
+      </g>
+    </>
+  ),
+  fog: <path d="M7 8h18M4 14h20M8 20h20M6 26h15" {...line} strokeWidth="2.8" />,
+  bolt: (
+    <>
+      <path d={CLOUD} fill={PAPER} {...line} />
+      <path d="M18.5 14.5l-7 8.5h4.2l-2 7.5 8-10h-4.4l3-6z" fill="#E9A32B" {...line} strokeWidth="1.4" />
     </>
   ),
   sun: (
     <>
-      <circle cx="16" cy="16" r="7" fill="#EDA920" />
-      <path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3" stroke="#E0951A" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="16" cy="16" r="7" fill="#E58A35" {...line} />
+      <path d="M16 3v3M16 26v3M3 16h3M26 16h3M7 7l2 2M23 23l2 2M7 25l2-2M23 9l2-2" {...line} strokeWidth="2.2" />
     </>
   ),
   petal: (
     <>
-      <circle cx="16" cy="16" r="6" fill="#EDA920" />
-      <g fill="#F2A9B9">
-        <circle cx="16" cy="7" r="5" />
-        <circle cx="25" cy="16" r="5" />
-        <circle cx="16" cy="25" r="5" />
-        <circle cx="7" cy="16" r="5" />
+      <g fill="#E7A096" {...line} strokeWidth="1.4">
+        <circle cx="16" cy="8" r="4.6" />
+        <circle cx="24" cy="16" r="4.6" />
+        <circle cx="16" cy="24" r="4.6" />
+        <circle cx="8" cy="16" r="4.6" />
       </g>
-      <circle cx="16" cy="16" r="4" fill="#EDA920" />
+      <circle cx="16" cy="16" r="4.4" fill="#E9A32B" {...line} strokeWidth="1.4" />
     </>
   ),
   leaf: (
     <>
-      <path d="M6 26C6 12 14 6 27 5c0 13-7 21-21 21z" fill="#F0A04B" />
-      <path d="M6 26L20 12" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <path d="M6 26C6 12 14 6 27 5c0 13-7 21-21 21z" fill="#E58A35" {...line} />
+      <path d="M6 26L20 12" {...line} />
     </>
   ),
 }
@@ -153,6 +165,9 @@ function fxOf(kind, txt) {
   if (kind === 'hot' || txt === '맑음') return 'sun'
   return 'cloud'
 }
+
+// 날씨 포스터의 그림. 포스터에 "비"·"구름" 글씨가 없으니 그림이 실제 날씨와 꼭 같아야 한다
+const WX_ICON = { 맑음: 'sun', 구름: 'cloud', 안개: 'fog', 비: 'rain', 눈: 'snow', 천둥: 'bolt' }
 
 // active: 홈 탭이 보이는 중인지. chatting: "채팅하기"를 눌러 대화 중인지. children: 홈 배경 위에 올릴 챗봇 화면
 export default function HomePage({ active, chatting, onChat, children }) {
@@ -220,8 +235,8 @@ export default function HomePage({ active, chatting, onChat, children }) {
         </div>
         <div className="h-shadow" />
         <img
-          className={`h-otter${hop ? ' hop' : ''}`}
-          src={skin ? `/img/${skin}.png` : avatar(false)}
+          className={`h-otter${hop ? ' hop' : ''}${skin ? ` wear-${skin}` : ''}`}
+          src={skin ? skinImg(skin) : avatar(false)}
           alt="노포 앞에서 인사하는 달수"
           onClick={() => {
             setHop(false)
@@ -250,7 +265,7 @@ export default function HomePage({ active, chatting, onChat, children }) {
               <p>
                 {greeting()}
                 <br />
-                {t != null ? '이런 날은' : '오늘 같은 날은'} <b className={t == null && w.food.length > 9 ? 'long' : ''}>{w.food}</b>
+                {t != null ? '이런 날은' : '오늘 같은 날은'} <b>{w.food}</b>
                 <br />
                 {tail}
               </p>
@@ -263,18 +278,12 @@ export default function HomePage({ active, chatting, onChat, children }) {
         </div>
       </div>
 
-      <div className="h-top" aria-label="대전 지금 날씨">
+      <div className="h-top" role="img" aria-label={t != null ? `대전 날씨 ${txt}, ${t}도` : '대전 날씨'}>
         <svg className="wi" viewBox="0 0 32 32">
-          {ICONS[fx]}
+          {ICONS[WX_ICON[txt] || fx]}
         </svg>
-        {t != null ? (
-          <>
-            <b>{t}°</b>
-            <span>대전 · {txt}</span>
-          </>
-        ) : (
-          <span>대전 날씨</span>
-        )}
+        <b className={t == null ? 'no' : ''}>{t != null ? `${t}°` : loading ? '' : '준비 중'}</b>
+        <span>대전날씨</span>
       </div>
       {/* 대화 중에만 보이는 천막 (위 간판이 작은 머리줄로 바뀐다) */}
       <div className="h-awnwrap">

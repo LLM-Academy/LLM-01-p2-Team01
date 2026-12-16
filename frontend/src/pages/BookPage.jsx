@@ -12,7 +12,7 @@ import Ico from '../components/Ico.jsx'
 import DexCard, { DexCardBack } from '../components/DexCard.jsx'
 import mock from '../mocks/book.json'
 import { api, useMe } from '../lib/me.js'
-import { skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, uploadCard, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
+import { skinImg, skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, uploadCard, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
 import { avatar, store, useNopo } from '../lib/shared.js'
 
 // 업력 등급 (기획서 4-3 노포 도감). 한정판(모은 노포가 문을 닫았을 때)은 아직 해당 노포가 없어 모은 현황에서 뺐다
@@ -390,8 +390,8 @@ export default function BookPage({ needLogin, openDetail, toast }) {
     v.keys.map((key) => ({ id: `${k}:${key}`, kind: k, key, ids: list.filter((n) => v.has(n, key)).map((n) => n.id) })),
   )
   const haveIn = (b, g = got) => b.ids.filter((id) => g[id]).length
-  // 스페셜 달수: 책마다 무작위 한 집 { 책 id: 노포 id }. 어느 집인지는 카드를 받아 봐야 안다
-  const specials = specialsFor(books)
+  // 스페셜 달수: 책마다 무작위 한 집 { 책 id: 노포 id }, 계정마다 고정. 어느 집인지는 카드를 받아 봐야 안다
+  const specials = specialsFor(books, me?.id)
   const specialIds = new Set(Object.values(specials))
   const bookNow = openSet ? books.find((b) => b.id === `${setKindKey}:${openSet}`) : null
   const bookDone = (key) => {
@@ -462,7 +462,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
             return (
               <div className="unl">
                 <span className={`sk s${Math.round((st / steps.length) * 3)}`}>
-                  <img src={`/img/${skinOf(bookNow.id)}_s.png`} alt="" />
+                  <img className={skinOf(bookNow.id)} src={skinImg(skinOf(bookNow.id), true)} alt="" />
                 </span>
                 <div>
                   <b>{bookName(openSet)} 달수 옷</b>
@@ -668,7 +668,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
               }}
             >
               <span className={`sk s${Math.round((stageOf(have, b.ids.length) / steps.length) * 3)}`}>
-                <img src={`/img/${img}_s.png`} alt="" />
+                <img className={img} src={skinImg(img, true)} alt="" />
               </span>
               <b>{bookName(b.key)}</b>
               <small>{open ? (skin === img ? '입는 중' : '눌러서 입히기') : `${have} / ${steps[steps.length - 1]}곳`}</small>
