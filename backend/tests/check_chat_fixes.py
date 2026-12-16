@@ -389,6 +389,12 @@ assert "속상" in _say("헤어져서 우울해 ㅠㅠ", chat.new_state())["mess
 assert ans.named_shop("성심당이랑 대전역 중에 어디가 국밥 많아?", [{"name": "성심당"}]) is None and ans.named_shop("성심당 어때?", [{"name": "성심당"}])
 _p = _ai("내일 저녁엔 술 한잔 할 데도", menus=["해장국"])
 assert _p["menus"] == [] and _p["categories"] == ["주점"], _p
+_st = chat.new_state() | {"categories": ["주점"]}
+chat.apply_parsed(_st, chat.parse("조용한 데", []))
+assert "주점" in _st["categories"] and "주점" not in _st["exclude_categories"], _st
+assert "백년가게" not in _ai("50년 넘은 집 가보고 싶어", moods=["백년가게"])["moods"] and "백년가게" in _ai("백년가게 가고 싶어", moods=["백년가게"])["moods"]
+_bake = [dict(_city[0], id=99, category="제과", menu_keyword="튀김소보로")]
+assert not chat.candidates(chat.new_state() | {"categories": ["주점"]}, _bake, relax=("food",))
 assert "말한 시간" not in ans.answer("몇 시에 문 열어?", [dict(_city[0], open_hours=None)], None, 1, {})
 chat.understand = _und
 chat._ME.set(_pr)

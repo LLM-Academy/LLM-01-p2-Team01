@@ -462,8 +462,9 @@ def apply_parsed(state, p):
         changed = True
     if p["quiet"]:
         # 조용한지는 데이터에 없다. 시끄럽기 쉬운 업종(주점·고깃집)을 빼는 방식으로 고른다 (기획서 5-2 ③)
-        _add(state["exclude_categories"], ["주점", "고기"])
-        _remove(state["categories"], ["주점", "고기"])
+        loud = ["고기"] if "주점" in state["categories"] else ["주점", "고기"]  # 술집을 찾다가 "조용한 데"면 조용한 술집이다
+        _add(state["exclude_categories"], loud)
+        _remove(state["categories"], loud)
         changed = True
     if p.get("when"):
         w = dict(p["when"])
@@ -578,6 +579,8 @@ def candidates(state, rows, relax=()):
             continue
         if "food" not in relax and not _food_ok(state, r):
             continue
+        if "food" in relax and r["category"] == "제과" and not _food_ok(state, r):
+            continue  # 술집·고깃집을 찾았는데 대신 빵집을 내밀지 않는다
         if "mood" not in relax and state["moods"] and not any(t in r["tag_names"] for t in state["moods"]):
             continue
         if state["min_years"] and date.today().year - r["license_date"].year < state["min_years"]:
@@ -1471,7 +1474,7 @@ def _unknown_place(state, p, message, rows):
                     if not re.fullmatch(r"(지금|당장|오늘|내일|모레|이번|다음|주말|아침|점심|저녁|밤|낮|오전|오후|\S*요일|\d+시\S*|\d+일|\d+월\S*)(에|은|는)?", w))
     if (not name and not _understood({**p, "when": None}) and 1 < len(rest) <= 15 and _has(r"[가-힣A-Za-z0-9]{2}", rest)
             and state["phase"] == "asking" and state["pending"] in (None, "first", "area")
-            and not _has(r"아무|상관|몰라|글쎄|추천|노포|^(네|응|어|아니)", rest)):
+            and not _has(r"아무|상관|몰라|글쎄|추천|노포|뭐|먹(?:지|을|고|자|으)|배고|어디|^(네|응|어|아니)", rest)):
         name = re.sub(r"\s*(에서|근처|쪽|으로|로|요|유|이요)$", "", rest)
         guessed = True
     if not name:
@@ -1763,6 +1766,10 @@ def _fix_ai(p, plain, state, message):
             p["walk_min"] = plain["walk_min"]
         if plain["menus"] and p["menus"] and not dishes and not set(plain["menus"]) & set(p["menus"] + p["ex_menus"]):
             p["menus"] = list(plain["menus"])  # "삼겹살"이라고 했는데 돈가스로 적는다
+        if plain["quiet"] and "주점" in state["categories"] and "주점" not in plain["ex_categories"]:
+            p["ex_categories"] = [c for c in p["ex_categories"] if c != "주점"]
+        if "백년가게" in p["moods"] and not _has(r"백년|100\s*년", message):
+            p["moods"] = [m for m in p["moods"] if m != "백년가게"]  # "50년 넘은 집"을 백년가게로 적는다
         if plain["categories"] and not plain["menus"] and p["menus"] and not any(w in message for m in p["menus"] for w in m.split("·")):
             p["menus"], p["categories"] = [], list(plain["categories"])  # 해장국 추천 뒤 "술 한잔 할 데도"에 AI 가 앞 메뉴를 다시 적는다
         if plain["menus"]:
