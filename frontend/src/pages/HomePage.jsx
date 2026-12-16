@@ -4,7 +4,7 @@
 // 문구는 서버의 날씨 AI가 쓴다(/api/weather). 못 받으면 아래 WX 에 날씨별로 정해 둔 음식을 권한다.
 import { useEffect, useMemo, useState } from 'react'
 import { skinImg, useSkin } from '../lib/dex.js'
-import { avatar, store } from '../lib/shared.js'
+import { avatar, getJson, store } from '../lib/shared.js'
 
 const WX = {
   freezing: { food: '뜨끈한 국밥', menu: '국밥' },
@@ -36,18 +36,6 @@ function wxSlot(d = new Date()) {
 
 const WX_URL =
   'https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,weather_code&hourly=precipitation,snowfall&past_hours=6&forecast_hours=1&timezone=Asia%2FSeoul'
-
-async function getJson(url, ms) {
-  const ctl = new AbortController()
-  const timer = setTimeout(() => ctl.abort(), ms)
-  try {
-    const res = await fetch(url, { signal: ctl.signal })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return await res.json()
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 async function loadWx() {
   const cached = store('wx5')

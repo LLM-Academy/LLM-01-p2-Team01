@@ -14,6 +14,40 @@ export function store(key, value) {
   localStorage.setItem('nopo_' + key, JSON.stringify(value))
 }
 
+export async function getJson(url, ms) {
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), ms)
+  try {
+    const res = await fetch(url, { signal: ctl.signal })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// 챗봇에 함께 보내는 대전 16일 예보 { 날짜: { code, hi, lo, pop } }. 앱을 열고 한 번만 받는다. 못 받으면 null (서버가 계절로 짐작)
+let forecast
+export function getForecast() {
+  forecast ??= getJson(
+    'https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16&timezone=Asia%2FSeoul',
+    3000,
+  )
+    .then(({ daily: d }) =>
+      Object.fromEntries(
+        d.time
+          .map((t, i) => [t, d.weather_code[i], d.temperature_2m_max[i], d.temperature_2m_min[i], d.precipitation_probability_max[i]])
+          .filter(([, code, hi, lo]) => code != null && hi != null && lo != null) // 먼 날짜는 빈칸일 때가 있다
+          .map(([t, code, hi, lo, pop]) => [t, { code, hi: Math.round(hi), lo: Math.round(lo), pop: pop ?? 0 }]),
+      ),
+    )
+    .catch(() => {
+      forecast = undefined // 다음 말에 다시 받아 본다
+      return null
+    })
+  return forecast
+}
+
 // 지도 바탕: Leaflet + OpenStreetMap (키 없이 쓸 수 있고 한글 지명이 나온다).
 // 색이 많아 어수선해서 index.css 에서 바탕 지도만 흐린 회색으로 눌러 노포 점이 잘 보이게 한다.
 // 카카오맵 키가 생기면 카카오맵으로 바꾼다 (CLAUDE.md 기술 스택)

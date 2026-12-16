@@ -231,6 +231,10 @@ chat.apply_parsed(_s, _p)
 chat.weather_for, _w = (lambda w: {"kind": None, "text": ""}), chat.weather_for
 assert chat._when_note(_s)[0].startswith("오늘 점심은 벌써 지나서 12/17(목) 점심 기준으로"), chat._when_note(_s)
 chat.weather_for = _w
+chat._FORECAST.set({"2026-12-17": {"code": 61, "hi": 6, "lo": 1, "pop": 70}})  # 예보는 화면이 보낸 것을 쓴다
+assert chat.weather_for({"date": "2026-12-17"}) == {"kind": "warm", "text": "그날 대전은 비 예보(강수확률 70%), 1~6°래유. 우산 챙겨유."}
+assert "겨울 날씨로" in chat.weather_for({"date": "2026-12-30"})["text"]
+chat._FORECAST.set({})
 _clock(12, 30)
 assert _heard_when("점심") == ("12-16", 750)
 chat.datetime = _real

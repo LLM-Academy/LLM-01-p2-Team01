@@ -883,37 +883,18 @@ def _options_when(state, cands):
     return opts
 
 
-_FORECAST = {"day": None, "data": {}}
-
-
-def _forecast():
-    """대전 16일 예보 (Open-Meteo, 키 없음). 하루 한 번만 불러온다. 실패하면 빈 값(계절로 대신)."""
-    today = _today().isoformat()
-    if _FORECAST["day"] != today:
-        try:
-            url = ("https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38"
-                   "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-                   "&forecast_days=16&timezone=Asia%2FSeoul")
-            with urllib.request.urlopen(url, timeout=3) as res:
-                d = json.load(res)["daily"]
-            _FORECAST["data"] = {t: {"code": d["weather_code"][i], "hi": round(d["temperature_2m_max"][i]),
-                                     "lo": round(d["temperature_2m_min"][i]),
-                                     "pop": d["precipitation_probability_max"][i] or 0}
-                                 for i, t in enumerate(d["time"])}
-            _FORECAST["day"] = today
-        except Exception:
-            _FORECAST["data"] = {}  # 다음 요청 때 다시 시도
-    return _FORECAST["data"]
+# 대전 16일 예보 {날짜: {"code", "hi", "lo", "pop"}}. 화면이 받아서 보낸다: 배포 서버에서 Open-Meteo 를 부르면 자주 거절당한다
+_FORECAST = ContextVar("forecast", default={})
 
 
 def weather_for(when):
     """{"kind": "warm"(뜨끈한 게 좋은 날) | "cool"(시원한 게 좋은 날) | None, "text": 손님에게 할 말}."""
     d = date.fromisoformat(when["date"])
-    f = _forecast().get(when["date"])
+    f = _FORECAST.get().get(when["date"])
     if not f:
         season = "겨울" if d.month in (12, 1, 2) else "봄" if d.month <= 5 else "여름" if d.month <= 8 else "가을"
         kind = "warm" if season == "겨울" else "cool" if season == "여름" else None
-        return {"kind": kind, "text": f"그날 예보는 아직 안 나와서 {season} 날씨로 쳤어유."}
+        return {"kind": kind, "text": f"그날 예보가 없어서 {season} 날씨로 쳤어유."}
     snow = 71 <= f["code"] <= 86
     wet = f["pop"] >= 60 or 51 <= f["code"] <= 67 or 80 <= f["code"] <= 82
     avg = (f["hi"] + f["lo"]) / 2
@@ -1604,6 +1585,7 @@ def handle(req, user_id=None):
     me = for_chat(user_id)
     _ME.set(me)
     _WX.set(None)
+    _FORECAST.set(req.get("forecast") or {})
     # 내가 별점 2점 이하 준 집은 다시 추천하지 않는다
     rows = [r for r in all_confirmed() if r["id"] not in me["disliked"]]
     state = _load_state(req.get("state"))

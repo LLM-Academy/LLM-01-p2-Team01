@@ -3,12 +3,19 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.routers.me import optional_user
 from app.services import chat as chat_service
 
 router = APIRouter()
+
+
+class DayForecast(BaseModel):
+    code: int = Field(ge=0, le=99)
+    hi: int = Field(ge=-40, le=50)
+    lo: int = Field(ge=-40, le=50)
+    pop: int = Field(ge=0, le=100)
 
 
 class ChatRequest(BaseModel):
@@ -18,6 +25,7 @@ class ChatRequest(BaseModel):
     option_id: str | None = None
     course_start: bool = False  # 코스를 본 뒤 출발지를 말함: 추천하지 않고 그곳 좌표만 돌려준다
     state: dict | None = None
+    forecast: dict[str, DayForecast] | None = Field(None, max_length=16)  # 화면이 받은 날짜별 예보. 없으면 계절로 짐작한다
 
 
 @router.post("/chat")
