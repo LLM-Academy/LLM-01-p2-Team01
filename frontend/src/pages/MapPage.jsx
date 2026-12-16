@@ -127,17 +127,23 @@ export default function MapPage({ needLogin, openDetail }) {
     dots.current.forEach((paint, id) => paint(id === pickedId.current, r))
   }
 
-  function pick(n) {
+  function pick(n, to = infoRef) {
     pickedId.current = n.id
     paintDots()
     setPicked(n)
     setCourse(null)
-    requestAnimationFrame(() => infoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    requestAnimationFrame(() => to.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
-  function goTo(n) {
+  function goTo(n, to) {
     mapRef.current?.focus(n.lat, n.lng)
-    pick(n)
+    pick(n, to)
+  }
+  // 검색에서 고른 집: 지도와 카드가 함께 보이게 지도 자리로 간다
+  function goFound(n) {
+    setDrop(false)
+    document.activeElement?.blur() // 휴대폰 자판을 내린다
+    goTo(n, mapEl)
   }
 
   // 검색은 대전 전체에서 찾도록 다른 필터를 푼다
@@ -152,12 +158,20 @@ export default function MapPage({ needLogin, openDetail }) {
     setFound(null)
     setDrop(false)
   }
-  function showAll(e) {
+  // 엔터: 가게 이름이 맞는 집이 하나뿐이면 그 집으로, 아니면 모두 보기
+  function submitSearch(e) {
     e.preventDefault()
+    const named = hits.filter((h) => h.rank === 0)
+    const one = hits.length === 1 ? hits[0] : named.length === 1 ? named[0] : null
+    if (one) goFound(one.n)
+    else showAll()
+  }
+  function showAll() {
     if (!hits.length) return
     setDrop(false)
-    document.activeElement?.blur() // 휴대폰 자판을 내린다
-    if (hits.length === 1) return goTo(hits[0].n)
+    document.activeElement?.blur()
+    setPicked(null) // 앞서 고른 집 카드를 치운다
+    pickedId.current = null
     setFound({ q: q.trim(), ids: new Set(hits.map((h) => h.n.id)) })
   }
 
@@ -291,7 +305,7 @@ export default function MapPage({ needLogin, openDetail }) {
   return (
     <>
       {q !== null ? (
-        <form className="mfind" role="search" onSubmit={showAll} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDrop(false)}>
+        <form className="mfind" role="search" onSubmit={submitSearch} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDrop(false)}>
           <Ico name="search" />
           <input
             autoFocus
@@ -313,15 +327,13 @@ export default function MapPage({ needLogin, openDetail }) {
             <Ico name="close" />
           </button>
           {drop && q.trim() && list && (
-            <div className="drop">
+            // 누르는 순간 입력창이 포커스를 잃으면(iPhone·Safari) 목록이 먼저 닫혀 눌리지 않는다
+            <div className="drop" onMouseDown={(e) => e.preventDefault()}>
               {hits.slice(0, 6).map(({ n, dish }) => (
                 <button
                   key={n.id}
                   type="button"
-                  onClick={() => {
-                    setDrop(false)
-                    goTo(n)
-                  }}
+                  onClick={() => goFound(n)}
                 >
                   <b>{n.name}</b>
                   <small>
@@ -330,7 +342,7 @@ export default function MapPage({ needLogin, openDetail }) {
                 </button>
               ))}
               {hits.length > 1 && (
-                <button type="submit" className="all">
+                <button type="button" className="all" onClick={showAll}>
                   {hits.length}곳 모두 지도에서 보기
                 </button>
               )}
