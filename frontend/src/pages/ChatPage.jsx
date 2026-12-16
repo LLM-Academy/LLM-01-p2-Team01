@@ -172,7 +172,7 @@ function itemDistance(item) {
 // 홈 화면 배경 위에 겹쳐서 그려진다 (HomePage). onHome: 대화를 접고 날씨 수달 화면으로 돌아가기
 // 추천 결과 아래 버튼: 같은 조건으로 다음 세 곳 / 지난 대화는 두고 처음부터 새로
 const MORE = '다른 데 보여 줘' // 서버가 이미 아는 말: 본 집은 빼고 다음 후보를 준다
-const NEXT = [{ label: '더 추천받기', send: MORE }]
+const NEXT = [{ label: '더 추천받기', send: MORE }, { label: '다른 동네에서 찾기', send: '다른 동네에서 찾기' }]
 const say = (l) => ({ label: l, send: l })
 const FIRST_CHIPS = { ex: true, list: FIRST_EXAMPLES.map(say) }
 
