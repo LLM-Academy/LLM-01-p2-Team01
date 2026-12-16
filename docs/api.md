@@ -71,6 +71,7 @@
 | `message` | 입력한 말. 버튼을 눌렀으면 버튼 글자 |
 | `option_id` | 보기·우선순위 버튼의 `id`. 말로 했으면 `null` |
 | `state` | 직전 응답의 `state`. 첫 요청은 `null` |
+| `course_start` | 코스를 본 뒤 출발지를 말했으면 `true`. 추천을 다시 하지 않고 `start`로 답한다 (없으면 `false`) |
 
 ### state (화면은 읽지 않고 그대로 돌려준다)
 ```json
@@ -91,6 +92,7 @@
 | `result` | 노포 3곳 추천 | `items`, `widened_note` |
 | `priority` | "뭐가 제일 중요해유?" | `options` |
 | `reply` | 출발지 묻기, 데이터에 없는 것, 대전 밖, 목록 끝 | 없음 |
+| `start` | 코스 출발지를 찾음 | `start` (`name`, `lat`, `lng`. 대전역·성심당·볼파크는 좌표 대신 `key`) |
 | `refuse` | 범위 밖 | 없음 (`message`는 "그건 제가 잘 모르겠어유. 대전 노포 찾는 건 자신 있으니께 그거 물어봐 줘유.") |
 
 ```json
@@ -123,6 +125,7 @@
 | `distance_from.kind` | `said`(말한 출발지) `landmark`(동네 랜드마크) |
 | `widened` | 넓힌 조건 이름 (`"음식"` 등). 안 넓혔으면 `null` |
 | priority `options[].id` | `by:distance` `by:price` `by:hygiene` `by:menu` `by:years` `by:mood` |
+| `state.priority` | 고른 기준. 말로 둘 이상 말하면 `menu+mood`처럼 잇는다 |
 
 ### 내 취향 반영 (12/14 김채연)
 로그인 쿠키가 있으면 서버가 마이페이지 정보를 추천 점수에 넣는다. 화면이 따로 보내는 것은 없다.

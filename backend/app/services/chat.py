@@ -1063,6 +1063,7 @@ def recommend(state, rows, message, after_another=False):
 def priority_question(state):
     state["phase"] = "priority"
     state["pending"] = None
+    state["priority"] = None  # 다시 묻는 것이라 앞에서 고른 기준은 잊는다
     return {"type": "priority",
             "message": "뭐가 제일 중요해유? 거리, 가격, 위생, 메뉴, 업력, 분위기 중에 골라 줘유.",
             "options": [{"id": i, "label": lb} for i, lb in PRIORITY_OPTIONS],
@@ -1070,7 +1071,7 @@ def priority_question(state):
 
 
 def ranked(state, rows, key):
-    """고른 기준 하나로 줄 세운 목록 (기획서 5-1 추천 후). 싫다고 한 곳도 다시 줄에 넣지 않는다."""
+    """고른 기준으로 줄 세운 목록 (기획서 5-1 추천 후). 기준이 둘 이상이면 key 는 "menu+mood". 싫다고 한 곳도 다시 줄에 넣지 않는다."""
     rejected = set(state["rejected_ids"])
     pool = []
     # 조건 안에서 줄 세울 곳이 없으면 분위기 → 거리(30분) → 음식 순으로 넓힌다. 대전 전체로는 넓히지 않는다
@@ -1083,22 +1084,44 @@ def ranked(state, rows, key):
         m = _walk(state, r)[0]
         return (m if m is not None else 9999, r["id"])
 
-    if key == "price":
-        pool = [r for r in pool if r["is_good_price"]]
-    elif key == "hygiene":
-        pool = [r for r in pool if r["is_model_restaurant"] or r["is_food_safe"]]
-    elif key == "menu":
+    keys = key.split("+")
+    filters = [k for k in keys if k not in ("distance", "years")]
+    if filters:
+        pool = [r for r in pool if _meets(state, r, filters)]
+    # 순서를 정하는 기준이 둘 이상이면 기준마다 매긴 순위를 더한다 ("거리랑 업력" → 둘 다 앞쪽인 집부터)
+    orders = {
+        "distance": near,
+        "years": lambda r: (r["license_date"], r["id"]),
+        "mood": lambda r: (-len(_mood_tags(r)), r["license_date"], r["id"]),
+    }
+    score = {r["id"]: 0 for r in pool}
+    for by in [orders[k] for k in keys if k in orders] or [near]:
+        for i, r in enumerate(sorted(pool, key=by)):
+            score[r["id"]] += i
+    # 고른 기준에 다 맞는 집이 먼저, 하나만 맞는 집은 뒤
+    return sorted(pool, key=lambda r: (-len(_meets(state, r, filters)), score[r["id"]], near(r)))
+
+
+def _meets(state, row, keys):
+    """고른 기준 중 이 집이 맞는 것. 거리·업력은 어느 집에나 있어 순서에만 쓴다."""
+    ok = {
+        "price": row["is_good_price"],
+        "hygiene": row["is_model_restaurant"] or row["is_food_safe"],
         # 말한 메뉴가 있으면 그 메뉴 집만, 없으면 대표 메뉴가 알려진 집만
-        if state["menus"]:
-            pool = [r for r in pool if r["menu_keyword"] in state["menus"]]
-        else:
-            pool = [r for r in pool if r["menu_keyword"]]
-    if key == "years":
-        return sorted(pool, key=lambda r: (r["license_date"], r["id"]))
-    if key == "mood":
-        pool = [r for r in pool if _mood_tags(r)]
-        return sorted(pool, key=lambda r: (-len(_mood_tags(r)), r["license_date"], r["id"]))
-    return sorted(pool, key=near)
+        "menu": row["menu_keyword"] in state["menus"] if state["menus"] else row["menu_keyword"],
+        "mood": _mood_tags(row),
+    }
+    return [k for k in keys if ok[k]]
+
+
+def _said_priorities(message):
+    """"메뉴랑 분위기요" → ["menu", "mood"]. 말한 순서대로, 빼 달라거나 상관없다고 한 것은 뺀다."""
+    found = []
+    for pattern, key in PRIORITY_WORDS:
+        m = re.search(pattern, message)
+        if m and not _negated(message, m.start(), m.end()) and not _has(r"^\S{0,3}\s*(상관|안\s*중요)", message[m.end():]):
+            found.append((m.start(), key))
+    return [k for _, k in sorted(found)]
 
 
 def _mood_tags(row):
@@ -1114,10 +1137,17 @@ def priority_page(state, rows, message):
         state["phase"] = "result"
         return _reply(state, "이 근처 노포는 여기까지 다 보여 드렸어유. 조건을 바꿔 말하거나 지도에서 찾아 봐유", [])
     items = []
+    keys = key.split("+")
+    names = {i[3:]: lb for i, lb in PRIORITY_OPTIONS}
+    filters = [k for k in keys if k not in ("distance", "years")]
+    title = RANK_LABELS[key] if len(keys) == 1 else "·".join(names[k] for k in keys) + " 순"
     for i, row in enumerate(page):
         rank = start + i + 1
-        reason = f"{RANK_LABELS[key]} {rank}위 ({len(order)}곳 중)"
-        if key == "mood":
+        reason = f"{title} {rank}위 ({len(order)}곳 중)"
+        missing = [names[k] for k in filters if k not in _meets(state, row, filters)]
+        if missing:
+            reason += f" · {'·'.join(missing)} 기준에는 안 맞아유"
+        if "mood" in keys and _mood_tags(row):
             reason += " · " + " ".join("#" + t for t in _mood_tags(row))
         items.append(_item(state, row, None, reason))
     state["priority_offset"] = start + len(page)
@@ -1169,6 +1199,29 @@ def _spot_name(message):
     """규칙으로 장소 이름 뽑기 (AI 를 못 쓸 때): 'KT인재개발원에서', '갤러리아 근처'."""
     m = re.search(r"([가-힣A-Za-z0-9]{2,}?)\s*(?:에서|" + NEAR + ")", message)
     return m.group(1) if m else None
+
+
+def _course_start(state, message):
+    """코스를 보던 손님이 말한 출발지 → 좌표. 추천 조건(state)은 건드리지 않는다: 코스만 다시 짠다."""
+    m = re.search(r"^(.*?)\s*(?:에서|부터|출발)", message)
+    name = m.group(1) if m else ""
+    if not name:  # "출발은 시청역이야"
+        m = re.search(r"출발\S*\s+(.+?)(?:이야|이에요|예요|이에유|이유|이요|요|야|로|으로)?[.!~]*$", message)
+        name = m.group(1) if m else ""
+    name = re.sub(r"^(?:(?:난|나는|나|저는|저|전|우린|우리는|우리|저희는|아니|근데|그럼|그러면|지금|이제|오늘|내일|그냥|바로)\s+)+", "", name.strip() + " ").strip()[:40]
+    if not name or re.fullmatch(r"(우리|내|저희)?\s*(집|회사|학교|숙소|호텔|여기|거기|저기|지금|바로)", name):
+        return _reply(state, "어디서 출발하셔유? 역이나 건물 이름으로 말해 주면 거기서부터 코스를 다시 짜 볼게유.", [])
+    for pattern, key in PLACE_WORDS:
+        if re.fullmatch(rf"(?:한화생명\s*)?(?:{pattern})(?:\s*본점)?", name):
+            return {"type": "start", "message": "", "state": state, "examples": [],
+                    "start": {"key": key, "name": LANDMARKS[key]["name"]}}
+    g = _geocode(name)
+    if not g:
+        return _reply(state, f"'{name}'이 어딘지 지도에서 못 찾았어유. 근처 역이나 큰 건물 이름으로 말해 줘유.", [])
+    if not g["daejeon"]:
+        return _reply(state, f"{g['name']}은 대전 밖이라 코스에 못 넣어유. 대전에서 출발할 곳을 말해 줘유.", [])
+    return {"type": "start", "message": "", "state": state, "examples": [],
+            "start": {"name": name, "lat": g["lat"], "lng": g["lng"]}}
 
 
 def _unknown_place(state, p, message, rows):
@@ -1314,6 +1367,8 @@ def _decide(req, state, rows):
     """(응답, 손님 상황). 손님 상황은 AI ① 이 알아들은 것으로, 달수가 말할 때만 쓴다."""
     option_id = req.get("option_id")
     message = (req.get("message") or "").strip()
+    if req.get("course_start"):
+        return _course_start(state, message), ""
     if option_id:  # 버튼을 누르면 AI ① 을 건너뛴다 (기획서 4-1 토큰 아끼기)
         return _decide_option(req, state, rows, option_id), ""
     p = (understand(message, state, rows, req.get("session_id")) if message else None) or parse(message, rows)
@@ -1395,17 +1450,25 @@ def _decide_after_place(req, state, rows, message, p):
             return priority_page(state, rows, "다음 집들이에유.")
         if state["phase"] == "priority" and not p["another"]:
             # "뭐가 제일 중요해유?"에 말로 답함: "가격이요", "분위기 좋은 데"
-            key = p["priority"] if by_ai else next((k for pattern, k in PRIORITY_WORDS if _has(pattern, message)), None)
-            if key:
-                state["priority"] = key
+            # AI ① 은 하나만 고르므로 둘 이상은 낱말로 읽는다. "가까운 국밥집"처럼 음식을 새로 말하면 아래에서 다시 추천한다
+            said = _said_priorities(message)
+            if p["menus"] or p["categories"]:
+                said = []
+            elif by_ai and len(said) < 2:
+                said = [p["priority"]] if p["priority"] else ([] if understood else said)
+            if said:
+                state["priority"] = "+".join(said)
                 state["priority_offset"] = 0
-                return priority_page(state, rows, f"{dict((i[3:], lb) for i, lb in PRIORITY_OPTIONS)[key]} 기준으로 줄 세워 봤어유.")
+                names = dict((i[3:], lb) for i, lb in PRIORITY_OPTIONS)
+                return priority_page(state, rows, f"{'·'.join(names[k] for k in said)} 기준으로 줄 세워 봤어유.")
         if p["menus"] or p["categories"]:
             # 추천 뒤 "칼국수로 바꿔 줘": 새 메뉴는 앞 메뉴에 더하지 않고 바꾼다
             state["menus"], state["categories"] = [], []
         if (p["districts"] or p["dongs"] or p.get("near") or p.get("alias") or p.get("spot_area")) and not p["place"]:
             state["from"] = None  # 동네를 바꾸면 앞에서 말한 출발지(대전역 등)에서 재지 않는다
         changed = apply_parsed(state, p)
+        if p["place"] and not (p["districts"] or p["dongs"]) and not any(_area_ok(state, r) for r in rows):
+            state["area"] = new_state()["area"]  # 새 출발지에서 걸어갈 수 없는 동네가 앞말에서 남아 있으면 잊는다 (둔산동 → 대전역 출발)
         if p["far"] and not state["from"] and not state["area"].get("spot"):
             # 어디서 먼지 모르면 '더 가까운 데'를 고를 수 없다. 출발지를 먼저 묻는다
             return _reply(state, "어디서 출발하셔유? 대전역, 성심당처럼 말해 주면 거기서 가까운 데로 다시 골라 볼게유.", [])
@@ -1417,6 +1480,11 @@ def _decide_after_place(req, state, rows, message, p):
         if changed:
             state["phase"] = "result"
             return recommend(state, rows, "말씀대로 다시 골랐어유.")
+        if state["phase"] == "priority" and not state["priority"]:
+            # 기준을 물었는데 못 알아들었으면 딴소리하지 않고 무엇을 말하면 되는지 다시 알려 준다
+            again = priority_question(state)
+            again["message"] = "제가 못 알아들었어유. 거리, 가격, 위생, 메뉴, 업력, 분위기 중에 하나나 둘을 말해 줘유."
+            return again
         return _reply(state, "어떤 게 맘에 안 드셔유? '좀 멀다', '국물 말고', '다른 데 보여 줘'처럼 말해 봐유.")
 
     # 묻는 중
