@@ -56,8 +56,8 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .h-top .wi{width:30px;height:30px}
 .h-top .temp{font:26px/1 var(--disp);color:var(--red)}
 .h-top span{font:12.5px var(--mono);color:var(--ink2)}
-.h-stage{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px 18px 0;position:relative;z-index:2;min-height:0}
-.h-bub{align-self:flex-start;background:#fff;border-radius:8px 24px 24px 24px;padding:15px 18px 16px;max-width:80%;box-shadow:var(--sh2);animation:pop .45s .25s both}
+.h-stage{width:100%;max-width:480px;margin:0 auto;flex:1;display:flex;flex-direction:column;align-items:center;padding:40px 18px 0;position:relative;z-index:2;min-height:0}
+.h-bub{align-self:flex-end;background:#fff;border-radius:8px 24px 24px 24px;padding:15px 18px 16px;max-width:80%;box-shadow:var(--sh2);animation:pop .45s .25s both}
 .h-bub p{font-size:15px;line-height:1.5;color:var(--ink2)}
 .h-bub .food{display:block;font:24px/1.2 var(--disp);color:var(--blue);margin:3px 0 1px}
 .h-bub .dots{display:inline-flex;gap:5px;padding:6px 0}
@@ -69,7 +69,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .h-reply button:active{transform:scale(.97)}
 .h-reply small{font:11.5px var(--mono);color:var(--sub)}
 .h-reply.wait{visibility:hidden}
-.h-otter{flex:1 1 0;min-height:0;width:112%;max-width:460px;object-fit:contain;object-position:center bottom;margin:-74px 0 0;transform-origin:50% 100%;cursor:pointer;animation:bob 3.2s ease-in-out infinite}
+.h-otter{flex:1 1 0;min-height:0;width:112%;max-width:460px;object-fit:contain;object-position:center bottom;margin:-60px 0 0;position:relative;left:-13%;scale:.9;transform-origin:50% 100%;cursor:pointer;animation:bob 3.2s ease-in-out infinite}
 .h-otter.hop{animation:hop .7s ease-out}
 .h-shadow{position:absolute;left:50%;bottom:1.5%;width:230px;height:28px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(20,20,20,.18),rgba(20,20,20,0))}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
@@ -265,23 +265,21 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 /* 홈 바닥: 보도블록과 입간판 */
 .h-ground{position:absolute;left:0;right:0;bottom:0;height:15%;border-top:7px solid #CFC8BA;box-shadow:0 -1px 0 #B8B0A0;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28'%3E%3Crect width='56' height='28' fill='%23DCD4C5'/%3E%3Crect x='28' y='14' width='28' height='14' fill='%23D2C8B6'/%3E%3Crect x='0' y='0' width='28' height='14' fill='%23D2C8B6'/%3E%3Cpath d='M0 .5H56M0 14.5H56M.5 0V14M28.5 0V14M14.5 14V28M42.5 14V28' stroke='%23BDB2A0' stroke-width='1.5'/%3E%3C/svg%3E") 0 0/56px 28px}
-.h-board{position:absolute;left:16px;bottom:7%;width:92px;z-index:1;pointer-events:none;animation:pop .45s 1.2s both}
+.h-board{position:absolute;right:16px;bottom:7%;width:92px;z-index:1;pointer-events:none;animation:pop .45s 1.2s both}
 .h-board .bd{background:#24443A;border:5px solid #8B5E3C;border-radius:6px;padding:7px 6px 8px;text-align:center;color:#F3EFE4;box-shadow:0 6px 12px rgba(0,0,0,.2)}
 .h-board small{display:block;font:10px var(--mono);opacity:.8;letter-spacing:.1em}
 .h-board b{display:block;font:26px/1 var(--hand);color:#FFE08A;margin-top:3px;white-space:nowrap}
-.h-board i{display:block;font:16px/1 var(--hand);font-style:normal;color:#fff;margin-top:2px}
 .h-board .legs{display:flex;justify-content:space-between;padding:0 10px}
 .h-board .legs:before,.h-board .legs:after{content:"";width:5px;height:22px;background:#6E4A2E;border-radius:0 0 2px 2px}
 .h-shadow{bottom:4%!important}
 
 /* 입간판 분필 글씨 */
-.h-board small,.h-board b,.h-board i{font-family:"Gaegu",var(--hand)!important;font-weight:700}
+.h-board small,.h-board b{font-family:"Gaegu",var(--hand)!important;font-weight:700}
 .h-board small{font-size:13px;letter-spacing:0;opacity:.85}
 .h-board b{font-size:27px;line-height:1.05}
 .h-board b.long{font-size:19px;line-height:1.4}
-.h-board i{font-size:15px}
 /* 수달 발밑 그림자 */
-.h-shadow{left:50%!important;bottom:1.2%!important;width:200px!important;height:24px!important;background:radial-gradient(closest-side,rgba(20,20,20,.32),rgba(20,20,20,0))!important;z-index:1}
+.h-shadow{left:calc(50% - min(12%,58px))!important;bottom:1.2%!important;width:180px!important;height:24px!important;background:radial-gradient(closest-side,rgba(20,20,20,.32),rgba(20,20,20,0))!important;z-index:1}
 .h-otter{filter:drop-shadow(0 6px 4px rgba(20,20,20,.18))}
 /* 지난 날씨: 물웅덩이 · 쌓인 눈 */
 .h-ground{overflow:visible}
@@ -309,8 +307,9 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .mlist .row b{font-size:16.5px}.saved .row b{font-size:17px}
 .bar .sub{font-size:11px}
 /* 말풍선: 수달 쪽으로 꼬리 */
-.h-bub{border-radius:24px!important;margin-left:4px}
-.h-bub:after{content:"";position:absolute;right:26px;bottom:-18px;width:34px;height:24px;background:#fff;clip-path:polygon(0 0,100% 0,85% 100%);transform:skewX(-18deg);filter:none}
+.h-bub{border-radius:24px!important;min-width:204px;margin-right:26px}
+/* 말풍선은 오른쪽(채팅하기 버튼 위), 달수는 왼쪽. 꼬리는 왼쪽 아래 달수 머리 쪽으로 휜다 */
+.h-bub:after{content:"";position:absolute;left:24px;bottom:-28px;width:32px;height:36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 36'%3E%3Cpath d='M4 0H32C30 14 20 29 7 34.500C2.500 36.500 0 33 2.500 29.500C7 22 8 12 4 0Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .h-stage{gap:0}
 .h-reply{margin-top:22px}
 
@@ -359,7 +358,6 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .card .no{position:absolute;right:18px;top:22px;font:34px/1 var(--hand);color:#C9C3B5}
 .card .sign{padding-right:16px}
 .card:has(.no) .stamp{margin-top:18px}
-.h-bub .h-who{display:inline-block;font:800 12px var(--text);color:#fff;background:var(--blue);border-radius:999px;padding:3px 10px;margin-bottom:6px}
 
 /* 가게 이름: 덜 뚱뚱한 Do Hyeon */
 .card .nm{font-family:"Do Hyeon",var(--sb)!important;font-size:29px;letter-spacing:0}

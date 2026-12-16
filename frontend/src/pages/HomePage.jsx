@@ -58,6 +58,32 @@ async function loadWx() {
   }
 }
 
+// 달수 인사말. 위에 있을수록 먼저: 오랜만에 온 사람 → 식사 시간 → 평소
+const LONG_DAYS = 7 // 마지막으로 온 지 이만큼 지나면 "오랜만"
+const LUNCH = [11, 14] // 11:00 ~ 13:59
+const DINNER = [17, 20] // 17:00 ~ 19:59
+
+// 마지막으로 온 때는 이 기기의 브라우저에만 저장한다. 앱을 열 때 한 번만 읽고 새로 적는다
+function checkLongTime() {
+  const last = store('last_visit')
+  try {
+    store('last_visit', Date.now())
+  } catch {
+    /* 저장이 막힌 브라우저면 평소 인사만 한다 */
+  }
+  return last != null && Date.now() - last >= LONG_DAYS * 24 * 60 * 60 * 1000
+}
+const longTime = checkLongTime()
+
+function greeting() {
+  const h = new Date().getHours()
+  const during = ([from, to]) => h >= from && h < to
+  if (longTime) return '오랜만에 오셨네요!'
+  if (during(LUNCH)) return '함께 점심 메뉴를 골라봐요!'
+  if (during(DINNER)) return '함께 저녁 메뉴를 골라봐요!'
+  return '오늘 메뉴는 달수와 골라봐요!'
+}
+
 const CLOUD = 'M22 52h76a18 18 0 0 0 2-36 24 24 0 0 0-44-6 18 18 0 0 0-30 10 16 16 0 0 0-4 32z'
 const rnd = (a, b) => a + Math.random() * (b - a)
 
@@ -239,7 +265,6 @@ export default function HomePage({ active, chatting, onChat, children }) {
         <div className="bd">
           <small>오늘의 메뉴</small>
           <b className={w.menu.length > 3 ? 'long' : ''}>{w.menu}</b>
-          <i>{t != null ? `${t}도엔 딱` : '오늘 딱'}</i>
         </div>
         <div className="legs" />
       </div>
@@ -269,7 +294,6 @@ export default function HomePage({ active, chatting, onChat, children }) {
 
       <div className="h-stage">
         <div className="h-bub">
-          <b className="h-who">달수</b>
           {loading ? (
             <span className="dots">
               <i />
@@ -278,15 +302,11 @@ export default function HomePage({ active, chatting, onChat, children }) {
             </span>
           ) : (
             <>
-              {t != null ? (
-                <p>
-                  오늘 대전은 {t}도에 {txt}.
-                  <br />
-                  이런 날은
-                </p>
-              ) : (
-                <p>오늘 같은 날은 딱</p>
-              )}
+              <p>
+                {greeting()}
+                <br />
+                {t != null ? '이런 날은' : '오늘 같은 날은 딱'}
+              </p>
               <b className="food">{w.food}</b>
               <p>{tail}</p>
               {wet && <p className="past">아까 비가 많이 와서 길이 젖었슈. 발밑 물웅덩이 조심혀유.</p>}
