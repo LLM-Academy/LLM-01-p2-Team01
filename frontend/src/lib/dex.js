@@ -60,13 +60,13 @@ export async function saveDexPhoto(id, kind, file) {
 // ── 도감 책(모음) · 스페셜 달수 · 해금 ── (모두 규칙으로만 판정한다. AI 안 씀)
 // 책 id 는 "menu:칼국수", "gu:중구" 처럼 "종류:이름"
 
-// 책마다 주는 달수 옷(스킨). 그림은 나중에 새로 그릴 예정이라 지금은 있는 달수 그림을 임시로 쓴다
+// 책마다 주는 달수 옷(스킨). 새 그림은 하나씩 들어오는 중이고(NEW_SKINS), 나머지는 예전 달수 그림을 임시로 쓴다
 const BOOK_SKIN = {
-  'menu:칼국수': 'chef1',
-  'menu:찌개백반': 'chef3',
-  'menu:짜장짬뽕': 'hot',
-  'menu:백숙삼계탕': 'autumn',
-  'menu:삼겹살': 'chef2',
+  'menu:칼국수': 'noodle',
+  'menu:찌개백반': 'baekban',
+  'menu:짜장짬뽕': 'jungguk',
+  'menu:백숙삼계탕': 'baeksuk',
+  'menu:삼겹살': 'samgyeop',
   'gu:동구': 'spring',
   'gu:중구': 'cold',
   'gu:서구': 'freezing',
@@ -80,6 +80,9 @@ const BOOK_SKIN = {
 }
 // 목록에 없는 책은 기본 달수 그림을 쓴다
 export const skinOf = (bookId) => BOOK_SKIN[bookId] || 'chef2'
+// 옷 그림 주소. 새로 받은 그림은 webp, 예전 임시 그림은 png
+const NEW_SKINS = ['noodle', 'baekban', 'jungguk', 'baeksuk', 'samgyeop']
+export const skinImg = (name, small) => `/img/${name}${small ? '_s' : ''}.${NEW_SKINS.includes(name) ? 'webp' : 'png'}`
 
 // 해금 단계: 그 책에서 1곳·3곳·5곳을 모을 때마다 한 단계씩. 책이 작으면 전체 곳 수에 맞춘다
 export function stagesOf(total) {
@@ -89,32 +92,36 @@ export function stagesOf(total) {
 export const stageOf = (have, total) => stagesOf(total).filter((n) => have >= n).length
 export const skinUnlocked = (have, total) => total > 0 && stageOf(have, total) === stagesOf(total).length
 
-// 스페셜 달수: 책마다 한 집. 아무 조건 없이 무작위로 한 번 뽑아 이 기기에 적어 둔다 { 책 id: 노포 id }
-// 한 집이 여러 책의 스페셜로 몰리지 않게, 다른 책이 이미 뽑은 집은 빼고 뽑는다.
+// 스페셜 달수: 책마다 한 집 { 책 id: 노포 id }. 다른 책이 이미 뽑은 집은 빼고 뽑아서 한 집이 여러 책에 몰리지 않는다.
 // (책의 노포가 전부 다른 책에 뽑혀 있을 때만 어쩔 수 없이 겹친다)
-// 로그인·DB 가 붙으면 서버에서 뽑아 저장하는 것으로 바꾼다
-export function specialsFor(books) {
-  const saved = store('dex_special') || {}
+// 로그인한 사람은 계정 번호(userId)로 뽑는다. 저장하지 않아도 같은 계정이면 휴대폰·컴퓨터 어디서나 같은 집이 나오고, 사람마다는 다르다.
+// 로그인 전 미리 보기는 이 기기에서 만든 번호로 뽑는다.
+export function specialsFor(books, userId) {
+  let who = userId
+  if (who == null) {
+    who = store('dex_guest') || `guest-${Math.random()}`
+    store('dex_guest', who)
+  }
   const result = {}
   const used = new Set()
-  let changed = Object.keys(saved).some((id) => !books.some((b) => b.id === id)) // 없어진 책의 기록은 지운다
   for (const b of books) {
-    const cur = saved[b.id]
-    // 전에 뽑은 집을 그대로 쓴다. 다만 그 집이 책에서 빠졌거나 앞의 책과 겹치면 다시 뽑는다
-    if (cur != null && b.ids.includes(cur) && !used.has(cur)) {
-      result[b.id] = cur
-      used.add(cur)
-      continue
-    }
     const free = b.ids.filter((id) => !used.has(id))
     const pool = free.length ? free : b.ids
     if (!pool.length) continue
-    result[b.id] = pool[Math.floor(Math.random() * pool.length)]
+    // 집마다 점수를 매겨 가장 낮은 집을 고른다. 목록 순서가 바뀌거나 노포가 조금 늘고 줄어도 결과가 거의 그대로다
+    const score = new Map(pool.map((id) => [id, hash(`${who}|${b.id}|${id}`)]))
+    result[b.id] = pool.reduce((a, id) => (score.get(id) < score.get(a) || (score.get(id) === score.get(a) && id < a) ? id : a))
     used.add(result[b.id])
-    changed = true
   }
-  if (changed) store('dex_special', result)
   return result
+}
+// 글자를 고르게 흩어진 숫자로 바꾼다. 같은 글자면 언제나 같은 숫자가 나온다. 이 식을 바꾸면 모두의 스페셜 집이 바뀐다
+function hash(text) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 16), 2246822507)
+  h = Math.imul(h ^ (h >>> 13), 3266489909)
+  return (h ^ (h >>> 16)) >>> 0
 }
 
 // 입고 있는 달수 옷 (홈 화면 달수가 이 옷을 입는다). null 이면 날씨에 맞춘 기본 옷
