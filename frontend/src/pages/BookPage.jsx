@@ -5,14 +5,14 @@
 //   ※ 지금은 확인 단계가 모양만 있다. 사진을 AI 로 확인하는 것은 로그인·서버 저장이 붙은 뒤에 backend/app/agent 에서 한다.
 // 카드 앞면은 달수, 뒷면은 메뉴 사진. 크게 보기에서 카드를 누르면 뒤집힌다.
 // 책(메뉴·지역구 도감)마다 스페셜 달수가 무작위로 한 집에 숨어 있고, 책을 채워 갈수록 달수 옷이 열린다 (lib/dex.js).
-// 등록한 카드와 사진은 지금은 이 기기의 브라우저에만 저장된다. 로그인이 붙으면 DB(/api/cards)에 저장하도록 바꾼다.
+// 로그인한 사람의 카드와 사진은 서버(/api/cards)에, 로그인 없이 미리 볼 때는 이 기기의 브라우저에만 저장된다.
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
 import Ico from '../components/Ico.jsx'
 import DexCard, { DexCardBack } from '../components/DexCard.jsx'
 import mock from '../mocks/book.json'
 import { api, useMe } from '../lib/me.js'
-import { skinImg, skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
+import { skinImg, skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, uploadCard, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
 import { avatar, store, useNopo } from '../lib/shared.js'
 
 // 업력 등급 (기획서 4-3 노포 도감). 한정판(모은 노포가 문을 닫았을 때)은 아직 해당 노포가 없어 모은 현황에서 뺐다
@@ -106,7 +106,7 @@ const KINDS = [
 
 // 카드 발급 화면: 가게 고르기 → 가게 사진·메뉴 사진 올리기 → 달수가 확인 → 카드 발급
 // onDone(nopo, files) 는 발급 결과 { special, skins } 를 주거나, 저장에 실패하면 null
-function Register({ list, favorites, got, first, onDone, onClose }) {
+function Register({ me, list, favorites, got, first, onDone, onClose }) {
   const [nopo, setNopo] = useState(first || null)
   const [q, setQ] = useState('')
   const [files, setFiles] = useState({}) // { out: File, menu: File }
@@ -277,6 +277,11 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pickFile} />
         <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickFile} />
 
+        {me && (
+          <p className="pubnote">
+            <b>올린 사진은 노포지도에서 다른 사람에게도 보여유.</b> 내 이름은 안 나와유. 다른 사람 얼굴이 나오지 않은, 직접 찍은 사진만 올려 주셔유.
+          </p>
+        )}
         <div className="dxact two">
           <button
             type="button"
@@ -325,7 +330,9 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   const [myGot, setMyGot] = useState(null)
   const got = me ? myGot : demoGot
   const setGot = me ? setMyGot : setDemoGot
-  const photos = useDexPhotos() // 등록한 사진 { 노포 id: { out, menu } } (lib/dex.js)
+  const [myPhotos, setMyPhotos] = useState(null) // 서버에 저장된 내 사진 { 노포 id: { out, menu } }. 답이 오기 전까지 null
+  const devicePhotos = useDexPhotos(!me) // 이 기기에만 있는 사진 (미리 보기, 서버 저장이 생기기 전에 올린 것)
+  const photosOf = (id) => myPhotos?.[id] || devicePhotos[id]
   const [open, setOpen] = useState(null) // 크게 보는 카드의 노포 id
   const [flipped, setFlipped] = useState(false) // 크게 보는 카드가 뒷면인지
   const skin = useSkin() // 입고 있는 달수 옷 (홈 화면 달수에 적용)
@@ -342,6 +349,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
     if (!me) return
     api('/favorites').then((r) => setFavList(r.map((n) => n.id))).catch(() => setFavList([]))
     api('/cards').then((r) => setMyGot(Object.fromEntries(r.map((n) => [n.id, n.saved_at])))).catch(() => setMyGot({}))
+    api('/cards/photos').then(setMyPhotos).catch(() => {})
   }, [me])
 
   if (!preview && !me) {
@@ -406,20 +414,16 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   // 카드 발급: 사진을 저장하고 카드를 만든다. 성공하면 { special, skins }, 실패하면 null
   async function register(nopo, files) {
     try {
-      for (const [k] of KINDS) if (files[k]) await saveDexPhoto(nopo.id, k, files[k])
-    } catch {
-      toast?.('사진을 저장하지 못했어유. 저장 공간이 꽉 찼을 수 있어유.')
+      if (me) {
+        const saved = await uploadCard(nopo.id, files)
+        setMyPhotos((p) => ({ ...p, [nopo.id]: saved }))
+        nopo.photos = saved // 노포지도에도 새로 고침 없이 바로 보이게
+      } else for (const [k] of KINDS) await saveDexPhoto(nopo.id, k, files[k])
+    } catch (e) {
+      toast?.(me ? e.message : '사진을 저장하지 못했어유. 저장 공간이 꽉 찼을 수 있어유.')
       return null
     }
-    if (me) {
-      try {
-        await api(`/cards/${nopo.id}`, { method: 'POST' })
-      } catch (e) {
-        toast?.(e.message)
-        return null
-      }
-    }
-    const next = { ...got, [nopo.id]: new Date().toISOString() }
+    const next = { ...got, [nopo.id]: got[nopo.id] || new Date().toISOString() }
     if (!me) store('dex_got', next)
     setGot(next)
     // 이번 카드로 새로 열린 달수 옷 (책 id 목록)
@@ -560,9 +564,29 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           + 등록하기
         </button>
       </div>
-      <p className="muted" style={{ marginTop: 6 }}>
-        카드를 누르면 크게 보이고, 한 번 더 누르면 뒤집혀서 메뉴 사진이 나와유.
-      </p>
+      {cards.length > 0 ? (
+        <p className="muted" style={{ marginTop: 6 }}>
+          카드를 누르면 크게 보이고, 한 번 더 누르면 뒤집혀서 메뉴 사진이 나와유.
+        </p>
+      ) : (
+        <div className="dex-empty">
+          <img src={avatar()} alt="" />
+          <div>
+            <h3>아직 모은 카드가 없어유</h3>
+            <ol>
+              <li>
+                <b>+ 등록하기</b>를 눌러유
+              </li>
+              <li>
+                다녀온 노포의 <b>가게·메뉴 사진</b>을 올려유
+              </li>
+              <li>
+                카드가 생겨유. 누르면 커지고, <b>또 누르면 뒤집혀유</b>
+              </li>
+            </ol>
+          </div>
+        </div>
+      )}
       {tierOn && (
         <p className="tier-note">
           <b>{tierOn}</b> 등급만 보는 중이에유.
@@ -571,7 +595,6 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           </button>
         </p>
       )}
-      {cards.length === 0 && <p className="muted">"+ 등록하기"로 다녀온 노포의 사진을 넣으면 카드가 생겨유.</p>}
       {tierOn && cards.length > 0 && shown.length === 0 && <p className="muted">아직 {tierOn} 등급 카드가 없어유.</p>}
       <div className="dex">
         {shown.map((n) => (
@@ -668,11 +691,17 @@ export default function BookPage({ needLogin, openDetail, toast }) {
             <button type="button" className="flipbox" aria-label="카드 뒤집기" onClick={() => setFlipped(!flipped)}>
               <div className={`flip${flipped ? ' on' : ''}`}>
                 <DexCard nopo={opened} date={got[opened.id]} special={specialIds.has(opened.id)} big />
-                <DexCardBack nopo={opened} photos={photos[opened.id]} date={got[opened.id]} big />
+                <DexCardBack nopo={opened} photos={photosOf(opened.id)} date={got[opened.id]} big />
               </div>
             </button>
             <p className="fliphint">↻ 카드를 누르면 {flipped ? '앞면(달수)' : '뒷면(메뉴 사진)'}으로 뒤집혀유</p>
             <div className="dxact two">
+              {/* 서버에 사진이 없는 카드(전에 이 기기에만 저장한 것 등)는 사진을 다시 넣을 수 있다 */}
+              {me && myPhotos && !myPhotos[opened.id] && (
+                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={() => { setOpen(null); setReg({ first: opened }) }}>
+                  사진 다시 넣기
+                </button>
+              )}
               <button type="button" onClick={() => openDetail?.(opened)}>
                 가게 정보
               </button>
@@ -683,7 +712,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           </div>
         </div>
       )}
-      {reg && <Register list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onClose={() => setReg(null)} />}
+      {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onClose={() => setReg(null)} />}
     </div>
   )
 }

@@ -268,10 +268,47 @@ def remove_visited(nopo_id: int, user_id: int = Depends(current_user)):
     return _toggle(user_id, "card", nopo_id, False)
 
 
+@router.get("/cards/photos")
+def card_photos(user_id: int = Depends(current_user)):
+    return svc.card_photos(user_id)
+
+
+@router.put("/cards/{nopo_id}/photos")
+def save_card(nopo_id: int, out: UploadFile = File(...), menu: UploadFile = File(...), user_id: int = Depends(current_user)):
+    photos = {}
+    for kind, file in (("out", out), ("menu", menu)):
+        if file.content_type not in MIMES:
+            raise HTTPException(status_code=415, detail="JPG·PNG·WEBP 사진만 올릴 수 있어유")
+        image = file.file.read(svc.MAX_PHOTO + 1)
+        if len(image) > svc.MAX_PHOTO:
+            raise HTTPException(status_code=413, detail="사진이 너무 커유 (500KB까지)")
+        photos[kind] = (image, file.content_type)
+    saved = svc.save_card(user_id, nopo_id, photos)
+    if saved is None:
+        raise HTTPException(status_code=404, detail="노포를 찾을 수 없습니다")
+    return saved
+
+
+@router.get("/cards/{nopo_id}/photos/{kind}")
+def card_photo(nopo_id: int, kind: Literal["out", "menu"], user_id: int = Depends(current_user)):
+    """내가 올린 사진만 준다."""
+    found = svc.card_photo(user_id, nopo_id, kind)
+    if not found:
+        raise HTTPException(status_code=404)
+    image, mime = found
+    return Response(image, media_type=mime, headers={"Cache-Control": "private, no-cache"})
+
+
 @router.get("/likes")
 def likes(ids: list[int] = Query(default=[], max_length=50), user_id: int | None = Depends(optional_user)):
     """하트 옆 숫자. 로그인 없이도 볼 수 있다."""
     return svc.likes(ids, user_id)
+
+
+@router.get("/scores")
+def scores():
+    """노포지도 정렬에 쓰는 찜 수·평균 별점. 로그인 없이도 볼 수 있다."""
+    return svc.scores()
 
 
 # ---------- 저장한 코스 ----------

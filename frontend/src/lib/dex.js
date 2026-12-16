@@ -1,10 +1,9 @@
 // 도감 사진: 카드를 발급받을 때 가게(외부) 사진과 메뉴 사진 두 장을 올린다.
-// 로그인과 사진 저장 API 가 생기기 전까지는 이 기기의 브라우저에만 저장한다 (다른 기기·다른 사람에게는 안 보인다).
+// 로그인했으면 서버에 저장하고(uploadCard), 로그인 없이 미리 볼 때만 이 기기의 브라우저에 저장한다(saveDexPhoto).
 // 브라우저 저장 공간이 작아서 사진은 긴 쪽 720px 의 JPEG 로 줄여서 넣는다.
-// 나중에 서버에 저장하게 되면 이 파일의 saveDexPhoto 와 처음 불러오는 부분만 API 호출로 바꾸면 된다.
 import { useSyncExternalStore } from 'react'
 import mock from '../mocks/book.json'
-import rep from '../mocks/rep_photos.json'
+import { api } from './me.js'
 import { store } from './shared.js'
 
 export const KIND_LABEL = { out: '외부 사진', menu: '메뉴 사진' }
@@ -24,16 +23,15 @@ const subscribe = (fn) => {
   return () => listeners.delete(fn)
 }
 
-// 저장된 도감 사진 전체. 사진이 바뀌면 이걸 쓰는 화면이 모두 다시 그려진다
-export function useDexPhotos() {
-  return useSyncExternalStore(subscribe, () => photos)
+// 이 기기에 저장된 도감 사진. 사진이 바뀌면 이걸 쓰는 화면이 모두 다시 그려진다. 예시 사진은 미리 보기(demo)에서만 섞는다
+export function useDexPhotos(demo) {
+  return useSyncExternalStore(subscribe, () => (demo ? photos : mine))
 }
 
 // ── 대표 사진: 모든 사용자에게 보이는 사진 ──
-// 이용자들이 도감에 올린 사진 중에서 팀이 좋은 사진을 골라 대표 사진으로 정한다.
-// 서버가 노포 객체의 photos 칸({ out, menu })으로 내려 줄 예정이고(API 미정), 그 전까지는 예시(mocks/rep_photos.json)를 쓴다.
-// 내가 도감에 올린 사진(useDexPhotos)은 내 도감에서만 보이고, 노포지도·상세 카드에는 대표 사진만 나온다.
-export const repPhotos = (nopo) => nopo.photos || rep.photos[nopo.id] || {}
+// 로그인한 이용자들이 도감에 올린 사진 중 가장 최근 것. 서버가 노포 객체의 photos 칸({ out, menu })으로 준다.
+// 노포지도 목록·노포 카드·상세 카드에 나온다.
+export const repPhotos = (nopo) => nopo.photos || {}
 // 목록에 작게 보여 줄 대표 사진: 외부 사진이 먼저, 없으면 메뉴 사진
 export const repThumb = (nopo) => repPhotos(nopo).out || repPhotos(nopo).menu || null
 
@@ -44,12 +42,24 @@ async function shrink(file, max = 720) {
   cv.width = Math.round(bmp.width * k)
   cv.height = Math.round(bmp.height * k)
   cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height)
-  return cv.toDataURL('image/jpeg', 0.8)
+  return cv
+}
+
+// 로그인한 사람의 카드 발급: 카드와 사진 두 장을 서버에 한 번에 저장한다. 돌려주는 값은 사진 주소 { out, menu }
+export async function uploadCard(id, files) {
+  const form = new FormData()
+  for (const kind of ['out', 'menu']) {
+    const cv = await shrink(files[kind]).catch(() => null)
+    const blob = cv && (await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8)))
+    if (!blob) throw new Error('사진 파일을 열 수 없어유')
+    form.append(kind, blob, `${kind}.jpg`)
+  }
+  return api(`/cards/${id}/photos`, { method: 'PUT', form })
 }
 
 // 사진 한 장 저장. 저장 공간이 꽉 찼거나 사진을 못 읽으면 오류를 던진다
 export async function saveDexPhoto(id, kind, file) {
-  const url = await shrink(file)
+  const url = (await shrink(file)).toDataURL('image/jpeg', 0.8)
   const next = { ...mine, [id]: { ...mine[id], [kind]: url } }
   store('dex_photos', next)
   mine = next

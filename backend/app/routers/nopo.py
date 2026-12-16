@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.services import nopo as nopo_service
 
@@ -27,3 +27,13 @@ def get_nopo(nopo_id: int):
     if found is None:
         raise HTTPException(status_code=404, detail="노포를 찾을 수 없습니다")
     return found
+
+
+@router.get("/nopo/{nopo_id}/photos/{kind}")
+def get_photo(nopo_id: int, kind: Literal["out", "menu"]):
+    """이용자가 도감에 올린 사진. 로그인 없이도 보인다."""
+    found = nopo_service.get_photo(nopo_id, kind)
+    if found is None:
+        raise HTTPException(status_code=404)
+    image, mime = found
+    return Response(image, media_type=mime, headers={"Cache-Control": "public, max-age=3600"})

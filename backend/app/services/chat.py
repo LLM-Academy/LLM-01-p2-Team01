@@ -1,6 +1,6 @@
 """추천 챗봇의 규칙 부분 (docs/api.md "추천 챗봇", 통합 기획서 4-1 · 5-1 · 5-2 ④ · 5-4).
 
-규칙이 하는 일: 후보 검색, 보기 만들기, 기준별 3곳 고르기, 거리 계산.
+규칙이 하는 일: 후보 검색, 보기 만들기, 기준별 3곳까지 고르기, 거리 계산.
 AI가 하는 일(AI ① 알아듣기, AI ② 말하기)은 backend/app/agent/ 에 있다.
 AI를 쓸 수 없을 때(키 없음, 한도 초과, 오류)는 규칙이 대신한다.
   - AI ① 대신: 아래 parse() 가 낱말을 보고 조건을 찾는다 (정해 둔 낱말만 알아듣는다).
@@ -1086,24 +1086,24 @@ def _none_note(state, rows, items):
     else:
         why = f"{where}엔 말씀하신 조건에 딱 맞는 노포가 없어유."
     dongs = "·".join(dict.fromkeys(it["nopo"]["dong"] for it in items if it["nopo"]["dong"]))
-    how = "다른 음식까지 넓혀" if any("음식" in (it["widened"] or "") for it in items) else "찾아서"
-    return f"{why} 대신 {dongs}에서 {how} 골라 봤어유. {OTHER_AREA}"
+    how = "다른 음식까지 넓혀 " if any("음식" in (it["widened"] or "") for it in items) else ""
+    return f"{why} 대신 {dongs}에서 {how}골라 봤어유. {OTHER_AREA}"
 
 
 def recommend(state, rows, message, after_another=False):
-    """기준별 3곳 추천. 딱 맞는 곳이 모자라면 분위기 → 거리 → 음식 순으로 넓혀 채운다 (기획서 5-4).
+    """기준별로 3곳까지 추천. 딱 맞는 곳이 1~2곳이면 그만큼만, 하나도 없을 때만 분위기 → 거리 → 음식 순으로 넓혀 찾는다 (기획서 5-4).
     after_another: "다른 데 보여 줘"로 불렸는가. 딱 맞는 곳을 다 넘겼으면 넓히지 않고 기준을 묻는다."""
     # 싫다고 한 집(rejected)은 다시 안 보여 준다. "다른 데"로 넘긴 집(shown)은 이번 추천에서만 뺀다
     rejected = set(state["rejected_ids"]) | (set(state["shown_ids"]) if after_another else set())
     exact = [r for r in candidates(state, rows) if r["id"] not in rejected]
     steps = WIDEN_STEPS
-    if after_another:
+    if after_another and len(state["shown_ids"]) >= 3:  # 1~2곳만 보여 줬으면 음식·지역까지 넓혀서라도 더 찾아 준다
         # "다른 데"를 누르면 다른 음식이나 대전 전체로는 넓히지 않는다. 다 넘겼으면 기준을 묻는다
         steps = [s for s in WIDEN_STEPS if s[0] not in ("food", "region")]
         wide = candidates(state, rows, relax=tuple(s for s, _ in steps))
         if not any(r["id"] not in rejected for r in wide):
             return priority_question(state)
-    elif not exact and candidates(state, rows):
+    elif not after_another and not exact and candidates(state, rows):
         # 추천한 집을 다 넘김 → "뭐가 제일 중요해유?" (무작위로 끝없이 돌리지 않는다)
         return priority_question(state)
 
@@ -1116,15 +1116,17 @@ def recommend(state, rows, message, after_another=False):
         state["when_said"] = True
     tiers = [(None, exact)]
     relax, labels = [], []
-    if len(exact) < 3:
+    if not exact:
         for step, label in steps:
             relax.append(step)
             labels.append(label)
             more = [r for r in candidates(state, rows, relax=tuple(relax)) if r["id"] not in rejected]
             tiers.append((label, more))
-            if len({r["id"] for _, pool in tiers for r in pool}) >= 3:
-                break
+            if more:
+                break  # 조금만 넓혀도 나오면 거기서 멈춘다. 수를 채우려고 다른 음식까지 섞지 않는다
     items = pick_three(state, tiers)
+    if len(exact) == 1:
+        items[0]["reason"] = items[0]["reason"].replace("남은 ", "").replace("후보 중 가장 가까운 집", "조건에 딱 맞는 집")  # 견줄 집이 없다
     if not items:
         return _reply(state, "이 근처 노포는 여기까지 다 보여 드렸어유. 조건을 바꿔 말하거나 지도에서 찾아 봐유", [])
 
@@ -1132,10 +1134,8 @@ def recommend(state, rows, message, after_another=False):
     note = None
     if used_labels:
         joined = "·".join(used_labels)
-        if exact:
-            note = f"딱 맞는 곳이 {len(exact)}곳뿐이라 {joined} 조건을 넓혀 채웠어유."
-        else:
-            note = f"딱 맞는 곳이 없어서 {joined} 조건을 넓혀 찾았어유."
+        seen_all = after_another and candidates(state, rows)
+        note = f"딱 맞는 곳은 {'다 보여 드려서' if seen_all else '없어서'} {joined} 조건을 넓혀 찾았어유."
     ids = [it["nopo"]["id"] for it in items]
     _add(state["shown_ids"], ids)
     state["last_ids"] = ids
@@ -1145,6 +1145,8 @@ def recommend(state, rows, message, after_another=False):
            "state": state, "examples": AFTER_EXAMPLES}
     if not any(r["id"] not in state["rejected_ids"] for r in candidates(state, rows)):
         res["_none"] = _none_note(state, rows, items)
+    if exact and len(items) < 3:
+        res["_few"] = f"조건에 딱 맞는 데는 {'이제 ' if after_another else ''}{len(items)}곳이에유. 더 보고 싶으면 '더 추천받기'를 눌러 봐유."
     return res
 
 
@@ -1462,6 +1464,7 @@ def handle(req, user_id=None):
     resp, context = _decide(req, state, rows)
     options = resp.pop("_options", None)  # 다음 질문일 때만 있다
     none = resp.pop("_none", None)  # 딱 맞는 집이 없다는 말. AI ② 가 "조금 넓혔어유"로 흐리지 못하게 이 말로 바꾼다
+    few = resp.pop("_few", None)  # 3곳이 안 되는 까닭. 넓힌 것이 아니라서 AI ② 에게는 알리지 않고, 말한 뒤에 같은 자리에 보여 준다
     note = resp.pop("_note", None)  # 왜 그 동네에서 찾는지. AI ② 가 빼먹거나 바꾸지 못하게 말한 뒤에 앞에 붙인다
     # 다음 질문과 기준별 추천만 AI ② 가 말한다. 거절·안내·줄 세운 목록은 정해 둔 문장 그대로 쓴다
     # 동네를 묻는 말은 AI 가 보기 두 개만 골라 물어서("대전역이랑 성심당 중에") 정해 둔 문장을 쓴다
@@ -1469,6 +1472,8 @@ def handle(req, user_id=None):
         speak(resp, options, context, again, rows, req.get("session_id"))
     if none:
         resp["message"], resp["widened_note"] = none, None
+    if few:
+        resp["widened_note"] = few
     if note:
         resp["message"] = f"{note} {resp['message']}"
     return resp
