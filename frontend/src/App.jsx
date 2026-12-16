@@ -8,6 +8,7 @@ import NopoDetail from './components/NopoDetail.jsx'
 import CoursePage from './pages/CoursePage.jsx'
 import BookPage from './pages/BookPage.jsx'
 import MyPage from './pages/MyPage.jsx'
+import MyGuest from './pages/MyGuest.jsx'
 import { MeContext, api, setLike } from './lib/me.js'
 
 const TABS = [
@@ -32,8 +33,8 @@ const TABS = [
       </>
     ),
   },
-  // 홈은 가운데에 두고 둥글게 튀어나온 버튼으로 그린다 (index.css 의 .t-home)
-  { key: 'home', label: '홈', icon: <path d="M3.5 10.5 12 3.5l8.5 7V20H14.5v-5.5h-5V20H3.5z" /> },
+  // 홈은 가운데에 두고 둥근 버튼으로 그린다. 그림은 채팅 말풍선 (index.css 의 .t-home)
+  { key: 'home', label: '홈', icon: <path d="M12 4c-5 0-8.8 3.1-8.8 7.1 0 2.3 1.2 4.2 3.1 5.5L5.6 20.4l4.3-2.4c.7.1 1.4.2 2.1.2 5 0 8.8-3.1 8.8-7.1S17 4 12 4zM8.2 11.1h.01M12 11.1h.01M15.8 11.1h.01" /> },
   {
     key: 'book',
     label: '도감',
@@ -49,8 +50,8 @@ const TABS = [
     label: '마이페이지',
     icon: (
       <>
-        <circle cx="12" cy="8.2" r="3.7" />
-        <path d="M4.5 20c.6-4 3.6-6.2 7.5-6.2s6.9 2.2 7.5 6.2" />
+        <circle cx="12" cy="12" r="8.6" />
+        <path d="M9 10v.6M15 10v.6M8.6 14.2c1.8 2 5 2 6.800 0" />
       </>
     ),
   },
@@ -131,17 +132,21 @@ export default function App() {
   return (
     <MeContext.Provider value={meCtx}>
     <div className="phone">
-      <header className="bar">
-        <span className="logo">오늘의 노포</span>
+      {/* 홈에서는 머리줄이 큰 가게 간판이 된다 (index.css 의 .bar.shop). 대화 중과 다른 탭에서는 작은 머리줄 */}
+      <header className={`bar${tab === 'home' && !homeChat ? ' shop' : ''}`}>
+        <span className="logo"><img src="/img/logo.webp" alt="오늘의 노포" /></span>
         <span className="sub">
           대전 30년 넘은
           <br />
           노포만 추천
         </span>
-        {/* 로그인 전에는 "로그인"(누르면 로그인 창), 로그인한 뒤에는 프로필 사진, 사진이 없으면 닉네임(누르면 마이페이지 탭) */}
-        <button type="button" className={`who${me && tab === 'me' ? ' on' : ''}`} onClick={() => (me ? setTab('me') : needLogin())}>
-          {me?.avatar_url ? <img src={me.avatar_url} alt="마이페이지" /> : me ? me.nickname || '마이' : '로그인'}
-        </button>
+        {/* 로그인 전에는 "로그인"(누르면 로그인 창), 로그인한 뒤에는 프로필 사진, 사진이 없으면 닉네임(누르면 마이페이지 탭).
+            홈 간판에는 두지 않는다. 로그인은 마이페이지 탭에서 할 수 있다 */}
+        {(tab !== 'home' || homeChat) && (
+          <button type="button" className={`who${me && tab === 'me' ? ' on' : ''}`} onClick={() => (me ? setTab('me') : needLogin())}>
+            {me?.avatar_url ? <img src={me.avatar_url} alt="마이페이지" /> : me ? me.nickname || '마이' : '로그인'}
+          </button>
+        )}
       </header>
 
       {/* 홈은 날씨에 따라 바탕색이 바뀌어서 HomePage가 section을 직접 그린다.
@@ -166,7 +171,7 @@ export default function App() {
         </section>
       )}
 
-      {/* 마이페이지 탭: 로그인했으면 내 마이페이지, 아니면 로그인 안내 */}
+      {/* 마이페이지 탭: 로그인했으면 내 마이페이지, 아니면 로그인 안내와 미리 보기 */}
       {tab === 'me' &&
         (me ? (
           <section className="view on" id="v-me">
@@ -174,12 +179,7 @@ export default function App() {
           </section>
         ) : (
           <section className="view on" id="v-me">
-            <div className="me-login">
-              <p>로그인하면 찜, 도감, 추천 기록을 볼 수 있어유.</p>
-              <button type="button" onClick={needLogin}>
-                로그인하기
-              </button>
-            </div>
+            <MyGuest needLogin={needLogin} toast={toast} />
           </section>
         ))}
 

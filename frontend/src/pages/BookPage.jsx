@@ -4,7 +4,7 @@
 // 카드는 "+ 등록하기"에서 가게를 고르고 가게 사진·메뉴 사진 두 장을 올리면, 그 가게가 맞는지 확인한 뒤 발급된다.
 //   ※ 지금은 확인 단계가 모양만 있다. 사진을 AI 로 확인하는 것은 로그인·서버 저장이 붙은 뒤에 backend/app/agent 에서 한다.
 // 카드 앞면은 달수, 뒷면은 메뉴 사진. 크게 보기에서 카드를 누르면 뒤집힌다.
-// 책(메뉴별·구별 도감)마다 스페셜 달수가 무작위로 한 집에 숨어 있고, 책을 채워 갈수록 달수 옷이 열린다 (lib/dex.js).
+// 책(메뉴·지역구 도감)마다 스페셜 달수가 무작위로 한 집에 숨어 있고, 책을 채워 갈수록 달수 옷이 열린다 (lib/dex.js).
 // 등록한 카드와 사진은 지금은 이 기기의 브라우저에만 저장된다. 로그인이 붙으면 DB(/api/cards)에 저장하도록 바꾼다.
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
@@ -21,10 +21,10 @@ const TIERS = [
   ['희귀', '40~49년'],
   ['전설', '50년 넘음'],
 ]
-// 메뉴별 도감: 메뉴 태그 중 가게 수가 많은 순으로 5개 (12/14 DB 기준 칼국수 31 · 찌개백반 26 · 짜장짬뽕 23 · 백숙삼계탕 22 · 삼겹살 22)
+// 메뉴 도감: 메뉴 태그 중 가게 수가 많은 순으로 5개 (12/14 DB 기준 칼국수 31 · 찌개백반 26 · 짜장짬뽕 23 · 백숙삼계탕 22 · 삼겹살 22)
 // 아래는 DB 태그 이름이다. 화면에 보이는 이름은 BOOK_NAME 에서 바꾼다
 const MENU_SETS = ['칼국수', '찌개백반', '짜장짬뽕', '백숙삼계탕', '삼겹살']
-// 타이틀별 도감: 인증·지정·특징으로 묶는다. 이름 → 그 책에 드는 노포인지
+// 타이틀 도감: 인증·지정·특징으로 묶는다. 이름 → 그 책에 드는 노포인지
 const TITLE_SETS = {
   백년가게: (n) => n.is_baekyeon || n.tags.includes('백년가게'),
   대전명물: (n) => n.tags.includes('대전명물'),
@@ -37,16 +37,16 @@ const TITLE_SETS = {
 const BOOK_NAME = { 찌개백반: '백반', 짜장짬뽕: '중국집', 백숙삼계탕: '백숙' }
 const bookName = (key) => BOOK_NAME[key] || key
 const spineName = (key) => bookName(key).replace('·', '')
-// 구별 도감: 대전 5개 구
+// 지역구 도감: 대전 5개 구
 const GU_SETS = ['동구', '중구', '서구', '유성구', '대덕구']
 // 책 표지 색 (책장에 꽂힌 순서대로 돌려 쓴다)
 const BOOK_COLORS = ['#EBDDB2', '#C7D5DE', '#CBD8BF', '#E8C9A9', '#DDC8D6'] // 한지 물들인 색: 치자(노랑)·쪽(푸른빛)·쑥(풀빛)·감물(주황)·오미자(연보라)
-// 메뉴별 책 표지에 붙일 음식 그림 (CatIcon 의 업종 그림을 빌려 쓴다)
+// 메뉴 책 표지에 붙일 음식 그림 (CatIcon 의 업종 그림을 빌려 쓴다)
 const MENU_ICON = { 칼국수: '면', 찌개백반: '밥·국', 짜장짬뽕: '중식', 백숙삼계탕: '밥·국', 삼겹살: '고기' }
 
 // 책 한 권 그림 (직접 그린 SVG): 한지를 실로 엮은 옛 책. 오른쪽을 다섯 구멍으로 꿰매고(오침 제본),
 // 왼쪽 위에 세로 제목 띠를 붙였다. 표지 색은 --bc
-// emblem: 그림 붙이는 동그란 한지를 그릴지 (구별 책은 붙일 그림이 없어 그리지 않는다)
+// emblem: 그림 붙이는 동그란 한지를 그릴지 (지역구 책은 붙일 그림이 없어 그리지 않는다)
 function BookArt({ emblem = true }) {
   const holes = [20, 50, 80, 110, 140]
   return (
@@ -87,16 +87,16 @@ function BookArt({ emblem = true }) {
     </svg>
   )
 }
-// 표지 딱지에 들어갈 음식 그림. 메뉴별 책에만 있다 (구별 책은 제목과 같은 글자를 또 넣게 돼서 뺐다)
+// 표지 딱지에 들어갈 음식 그림. 메뉴 책에만 있다 (지역구 책은 제목과 같은 글자를 또 넣게 돼서 뺐다)
 function BookEmblem({ kindKey, name }) {
   return kindKey === 'menu' ? <CatIcon cat={MENU_ICON[name]} className="em" /> : null
 }
 
-// 모음별 도감의 종류: 이름과, 어떤 노포가 그 모음에 들어가는지
+// 도감 모음의 종류: 이름과, 어떤 노포가 그 모음에 들어가는지
 const SET_KINDS = {
-  menu: { label: '메뉴별 도감', keys: MENU_SETS, has: (n, key) => n.tags.includes(key) },
-  gu: { label: '구별 도감', keys: GU_SETS, has: (n, key) => n.district === key },
-  title: { label: '타이틀별 도감', keys: Object.keys(TITLE_SETS), has: (n, key) => TITLE_SETS[key](n) },
+  menu: { label: '메뉴 도감', keys: MENU_SETS, has: (n, key) => n.tags.includes(key) },
+  gu: { label: '지역구 도감', keys: GU_SETS, has: (n, key) => n.district === key },
+  title: { label: '타이틀 도감', keys: Object.keys(TITLE_SETS), has: (n, key) => TITLE_SETS[key](n) },
 }
 // 카드를 발급받으려면 두 장 다 올려야 한다
 const KINDS = [
@@ -113,7 +113,11 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
   const [views, setViews] = useState({}) // 고른 사진 미리 보기 주소
   const [step, setStep] = useState('form') // 'form' 사진 넣기 | 'check' 달수가 확인 중 | 'done' 발급 완료
   const [result, setResult] = useState(null) // 발급 결과 { special, skins }
-  const inputs = { out: useRef(null), menu: useRef(null) }
+  // 사진 넣기: 휴대폰에서는 카메라·갤러리를 먼저 고른다. 컴퓨터는 바로 파일 창을 연다
+  const [ask, setAsk] = useState(null) // 카메라·갤러리를 고르는 중인 사진 칸 ('out' | 'menu'). null 이면 닫힘
+  const cameraRef = useRef(null)
+  const galleryRef = useRef(null)
+  const kindRef = useRef('out') // 지금 고르는 사진이 들어갈 칸
 
   // 화면을 닫을 때 미리 보기 주소를 정리한다
   const viewsRef = useRef(views)
@@ -133,7 +137,14 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
         .sort((x, y) => !!got[x.id] - !!got[y.id] || favIds.has(y.id) - favIds.has(x.id) || x.name.localeCompare(y.name, 'ko'))
     : []
 
-  function pickFile(kind, e) {
+  function startPick(kind) {
+    kindRef.current = kind
+    if (window.matchMedia('(pointer: coarse)').matches) setAsk(kind)
+    else galleryRef.current?.click()
+  }
+
+  function pickFile(e) {
+    const kind = kindRef.current
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
@@ -256,13 +267,15 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
         <b className="lb">2. 사진 두 장 올리기</b>
         <div className="slots">
           {KINDS.map(([k, label]) => (
-            <button key={k} type="button" className={views[k] ? 'has' : ''} onClick={() => inputs[k].current?.click()}>
+            <button key={k} type="button" className={views[k] ? 'has' : ''} onClick={() => startPick(k)}>
               {views[k] ? <img src={views[k]} alt={label} /> : <span>＋</span>}
               <small>{views[k] ? `${label} 바꾸기` : label}</small>
-              <input ref={inputs[k]} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pickFile(k, e)} />
             </button>
           ))}
         </div>
+        {/* capture 가 있으면 카메라가 바로 열리고, 없으면 갤러리(사진첩)에서 고른다 */}
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pickFile} />
+        <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickFile} />
 
         <div className="dxact two">
           <button
@@ -278,6 +291,25 @@ function Register({ list, favorites, got, first, onDone, onClose }) {
           </button>
         </div>
       </div>
+
+      {ask && (
+        <div className="pickway" onClick={() => setAsk(null)}>
+          <div role="dialog" aria-modal="true" aria-label={`${KINDS.find(([k]) => k === ask)[1]} 넣기`} onClick={(e) => e.stopPropagation()}>
+            <b>{KINDS.find(([k]) => k === ask)[1]}</b>
+            <div>
+              <button type="button" onClick={() => { cameraRef.current?.click(); setAsk(null) }}>
+                <Ico name="camera" /> 카메라로 찍기
+              </button>
+              <button type="button" onClick={() => { galleryRef.current?.click(); setAsk(null) }}>
+                <Ico name="photo" /> 갤러리에서 고르기
+              </button>
+            </div>
+            <button type="button" className="no" onClick={() => setAsk(null)}>
+              취소
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -287,14 +319,18 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   const { me } = useMe()
   const [favList, setFavList] = useState(null) // 로그인했으면 서버의 찜 (노포 id 목록)
   const { list, error } = useNopo()
-  // 카드로 등록한 노포 { id: 등록한 날짜 }
-  const [got, setGot] = useState(() => store('dex_got') || Object.fromEntries(mock.cards.map((c) => [c.nopo_id, c.acquired_at])))
+  // 카드로 등록한 노포 { id: 등록한 날짜 }. 미리 보기용 예시 카드와 로그인한 사람의 카드는 따로 둔다
+  // (한곳에 두면 로그인했을 때 예시 카드가 잠깐 떴다가 사라진다). 내 카드는 서버 답이 오기 전까지 null
+  const [demoGot, setDemoGot] = useState(() => store('dex_got') || Object.fromEntries(mock.cards.map((c) => [c.nopo_id, c.acquired_at])))
+  const [myGot, setMyGot] = useState(null)
+  const got = me ? myGot : demoGot
+  const setGot = me ? setMyGot : setDemoGot
   const photos = useDexPhotos() // 등록한 사진 { 노포 id: { out, menu } } (lib/dex.js)
   const [open, setOpen] = useState(null) // 크게 보는 카드의 노포 id
   const [flipped, setFlipped] = useState(false) // 크게 보는 카드가 뒷면인지
   const skin = useSkin() // 입고 있는 달수 옷 (홈 화면 달수에 적용)
   const [reg, setReg] = useState(null) // 등록 화면: null 닫힘 | { first: 미리 고른 노포 }
-  const [setKindKey, setSetKindKey] = useState('menu') // 모음별 도감: 'menu' 메뉴별 | 'gu' 구별
+  const [setKindKey, setSetKindKey] = useState('menu') // 도감 모음: 'menu' 메뉴 | 'gu' 지역구
   const [openSet, setOpenSet] = useState(null) // 펼쳐서 들어간 책 (예: '칼국수', '중구'). null 이면 책장
   const padRef = useRef(null)
   const [more, setMore] = useState(12) // 책 안에서 "아직 못 모은 집"을 몇 장까지 보여 줄지
@@ -305,29 +341,24 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   useEffect(() => {
     if (!me) return
     api('/favorites').then((r) => setFavList(r.map((n) => n.id))).catch(() => setFavList([]))
-    api('/cards').then((r) => setGot(Object.fromEntries(r.map((n) => [n.id, n.saved_at])))).catch(() => setGot({}))
+    api('/cards').then((r) => setMyGot(Object.fromEntries(r.map((n) => [n.id, n.saved_at])))).catch(() => setMyGot({}))
   }, [me])
 
   if (!preview && !me) {
     return (
-      <div className="gate">
-        <img src={avatar(false)} alt="" />
-        <p className="sec" style={{ justifyContent: 'center', padding: 0 }}>
-          달수의 노포 도감
-        </p>
+      <div className="me-login">
         <p>로그인하면 저장한 노포와 다녀온 노포를 모아 볼 수 있어유.</p>
-        <button type="button" className="ghost" onClick={needLogin}>
+        <button type="button" className="login" onClick={needLogin}>
           로그인하기
         </button>
-        <br />
-        <button type="button" className="ghost preview" onClick={() => setPreview(true)}>
+        <button type="button" className="login preview" onClick={() => setPreview(true)}>
           로그인 없이 미리 보기
         </button>
       </div>
     )
   }
 
-  if (!list) return <p className="muted pad">{error ? '도감을 못 불러왔어유.' : '불러오는 중…'}</p>
+  if (!list || !got) return <p className="muted pad">{error ? '도감을 못 불러왔어유.' : '불러오는 중…'}</p>
 
   const byId = new Map(list.map((n) => [n.id, n]))
   const favorites = (me ? favList || [] : mock.favorites).map((id) => byId.get(id)).filter(Boolean)
@@ -340,7 +371,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
   const mine = (tier) => cards.filter((n) => n.tier === tier).length
   const shown = tierOn ? cards.filter((n) => n.tier === tierOn) : cards // 도감 카드 칸에 보여 줄 카드
 
-  // 모음별 도감: 지금 고른 종류(메뉴별·구별)와, 들어가 있는 책의 카드
+  // 도감 모음: 지금 고른 종류(메뉴·지역구)와, 들어가 있는 책의 카드
   const setNow = SET_KINDS[setKindKey]
   const inBook = openSet ? cards.filter((n) => setNow.has(n, openSet)) : []
   // 그 책에서 아직 못 모은 집 (오래된 집부터)
@@ -549,9 +580,9 @@ export default function BookPage({ needLogin, openDetail, toast }) {
       </div>
 
       <p className="sec" style={{ padding: '22px 0 0' }}>
-        모음별 도감 <small>책을 누르면 펼쳐져유</small>
+        도감 모음 <small>책을 누르면 펼쳐져유</small>
       </p>
-      {/* 같은 카드를 메뉴별·구별 책으로 묶는다. 책을 누르면 그 책 안으로 들어간다 */}
+      {/* 같은 카드를 메뉴·지역구 책으로 묶는다. 책을 누르면 그 책 안으로 들어간다 */}
       <div className="seg three" style={{ marginTop: 10 }}>
         {Object.entries(SET_KINDS).map(([k, v]) => (
           <button key={k} type="button" className={setKindKey === k ? 'on' : ''} onClick={() => setSetKindKey(k)}>
@@ -591,11 +622,11 @@ export default function BookPage({ needLogin, openDetail, toast }) {
       </p>
       <div className="closet">
         <button type="button" className={!skin ? 'on' : ''} onClick={() => wearSkin(null)}>
-          <span className="sk s3">
+          <span className="sk s3 base">
             <img src={avatar()} alt="" />
           </span>
           <b>기본 옷</b>
-          <small>날씨 옷</small>
+          <small>앞치마</small>
         </button>
         {books.map((b) => {
           const have = haveIn(b)

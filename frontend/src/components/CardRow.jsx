@@ -12,10 +12,10 @@ export default function CardRow({ children, what = '집' }) {
     const c = cards()[i]
     ref.current.scrollTo({ left: c.offsetLeft - (ref.current.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' })
   }
-  // 카드가 늘면 새로 붙은 카드로 넘어간다
+  // 카드가 늘면 새로 붙은 카드로 넘어간다 (0장에서 처음 채워질 때는 첫 카드에 그대로 둔다)
   const had = useRef(n)
   useEffect(() => {
-    if (n > had.current) go(n - 1)
+    if (had.current && n > had.current) go(n - 1)
     had.current = n
   }, [n])
   return (

@@ -3,7 +3,15 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { LMK } from './shared.js'
 
+// 마이페이지 "로그인 없이 미리 보기" 동안만 켜지는 예시 답 (pages/MyGuest.jsx). undefined 를 주면 서버에 묻는다
+let demoApi = null
+export const setDemoApi = (f) => {
+  demoApi = f
+}
+
 export async function api(path, { method = 'GET', body, form } = {}) {
+  const demo = demoApi?.(path, method)
+  if (demo !== undefined) return demo
   const res = await fetch(`/api${path}`, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
