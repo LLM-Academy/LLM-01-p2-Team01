@@ -197,6 +197,7 @@ def toggle(user_id, table, nopo_id, on):
 
 
 # ---------- 저장한 코스 ----------
+# 인기 코스는 들를 곳 대신 "인기코스:ss-1"처럼 코스 이름표 하나만 담는다 (화면이 courses.json 에서 찾는다)
 # 노포·들를 곳 이름·출발지만 담는다. 좌표와 걷는 길은 화면이 이름으로 다시 찾는다 (010_saved_course.sql)
 
 def list_courses(user_id):
@@ -398,6 +399,24 @@ def delete_review(user_id, nopo_id):
 
 # ---------- 챗봇 추천에 쓸 것 ----------
 
+def popularity(conn):
+    """노포별 찜 수·평균 별점·후기 수. 찜도 후기도 없는 노포는 빠진다."""
+    out = {}
+    for r in conn.execute("select nopo_id, count(*) as n from favorite group by nopo_id").fetchall():
+        out[r["nopo_id"]] = {"likes": r["n"], "avg": None, "reviews": 0}
+    for r in conn.execute(
+        "select nopo_id, avg(stars)::float as avg, count(*) as n from review where not hidden group by nopo_id"
+    ).fetchall():
+        out.setdefault(r["nopo_id"], {"likes": 0}).update(avg=r["avg"], reviews=r["n"])
+    return out
+
+
+def scores():
+    """노포지도 정렬(좋아요 많은 순·별점 높은 순)에 쓰는 값."""
+    with connect() as conn:
+        return popularity(conn)
+
+
 def for_chat(user_id=None):
     """챗봇 추천 점수에 쓰는 값 (docs/api.md "추천 챗봇 · 내 취향 반영").
     pop: 노포별 찜 수·평균 별점(누구나). 로그인했으면 취향 태그 점수, 우선순위, 자주 가는 동네,
@@ -405,13 +424,7 @@ def for_chat(user_id=None):
     out = {"pop": {}, "tags": {}, "priority": list(PRIORITIES), "areas": [], "disliked": set()}
     try:
         with connect() as conn:
-            for r in conn.execute("select nopo_id, count(*) as n from favorite group by nopo_id").fetchall():
-                out["pop"][r["nopo_id"]] = {"likes": r["n"], "avg": None, "reviews": 0}
-            for r in conn.execute(
-                "select nopo_id, avg(stars)::float as avg, count(*) as n from review where not hidden group by nopo_id"
-            ).fetchall():
-                out["pop"].setdefault(r["nopo_id"], {"likes": 0})
-                out["pop"][r["nopo_id"]].update(avg=r["avg"], reviews=r["n"])
+            out["pop"] = popularity(conn)
             if user_id:
                 pref = get_pref(conn, user_id)
                 t = taste(conn, user_id, pref, {})

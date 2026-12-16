@@ -560,9 +560,29 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           + 등록하기
         </button>
       </div>
-      <p className="muted" style={{ marginTop: 6 }}>
-        카드를 누르면 크게 보이고, 한 번 더 누르면 뒤집혀서 메뉴 사진이 나와유.
-      </p>
+      {cards.length > 0 ? (
+        <p className="muted" style={{ marginTop: 6 }}>
+          카드를 누르면 크게 보이고, 한 번 더 누르면 뒤집혀서 메뉴 사진이 나와유.
+        </p>
+      ) : (
+        <div className="dex-empty">
+          <img src={avatar()} alt="" />
+          <div>
+            <h3>아직 모은 카드가 없어유</h3>
+            <ol>
+              <li>
+                <b>+ 등록하기</b>를 눌러유
+              </li>
+              <li>
+                다녀온 노포의 <b>가게·메뉴 사진</b>을 올려유
+              </li>
+              <li>
+                카드가 생겨유. 누르면 커지고, <b>또 누르면 뒤집혀유</b>
+              </li>
+            </ol>
+          </div>
+        </div>
+      )}
       {tierOn && (
         <p className="tier-note">
           <b>{tierOn}</b> 등급만 보는 중이에유.
@@ -571,7 +591,6 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           </button>
         </p>
       )}
-      {cards.length === 0 && <p className="muted">"+ 등록하기"로 다녀온 노포의 사진을 넣으면 카드가 생겨유.</p>}
       {tierOn && cards.length > 0 && shown.length === 0 && <p className="muted">아직 {tierOn} 등급 카드가 없어유.</p>}
       <div className="dex">
         {shown.map((n) => (

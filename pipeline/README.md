@@ -45,7 +45,8 @@ python pipeline/make_walks.py <길데이터.json> --db   # DB 의 walk_min_* 도
 - 만드는 것: `frontend/src/mocks/walks.json`·`course_walks.json`(코스 선·시간), `data/대전_노포_태그.csv`의 도보(분) 세 칸. `make_tags.py`를 다시 돌려 이 CSV를 덮었으면 이것도 다시 돌립니다.
 - 기준 장소는 `frontend/src/lib/shared.js`의 `LMS`(38곳, 지하철역 위치는 OpenStreetMap). 바꾸면 이것을 다시 돌립니다.
 - 지하철역·대학교 `○○근처` 태그: `python pipeline/add_near_tags.py --db`. CSV에는 없고 DB에만 있어, `load_nopo.py`로 DB를 다시 채운 뒤에는 다시 돌립니다.
-- 들를 명소는 `frontend/src/mocks/spots.json`(78곳, 좌표는 카카오 장소 검색)에서 고칩니다.
+- 들를 명소 `frontend/src/mocks/spots.json`은 `python pipeline/make_spots.py <tour.json> <osm.json> <시장.csv> <국가유산.csv>`로 만듭니다. 출처는 TourAPI·OpenStreetMap·전통시장표준데이터·국가유산청이고 명소마다 `s`에 적혀 있습니다. 카카오 검색 결과는 저장할 수 없어 쓰지 않습니다.
+- `m`이 붙은 동네 공원·도서관은 근처에 들를 곳이 2곳이 안 되는 노포에만 씁니다. 명소 이름은 저장한 코스가 찾는 열쇠라 바꾸지 않습니다.
 - 길 데이터 © OpenStreetMap contributors (ODbL). 화면의 출처 표시를 지우지 않습니다.
 
 ## 카카오맵 장소 ID (정제 CSV가 바뀌면 다시)

@@ -221,7 +221,10 @@ def main():
                 between[f"{i}-{j}"] = [round(dist["s", j]), g.path(prev, ("s", j))]
     near_out, pairs = {}, set()
     for r in nopo:
-        rows = sorted(near.get(r[0], []), key=lambda x: x[:2])[:NEAR_N]
+        rows = sorted(near.get(r[0], []), key=lambda x: x[:2])
+        main_rows = [x for x in rows if "m" not in spots[x[1]]]
+        # 동네 공원처럼 작은 곳(m)은 들를 곳이 2곳이 안 될 때만 채운다
+        rows = sorted(main_rows + [x for x in rows if "m" in spots[x[1]]][:max(0, 2 - len(main_rows))], key=lambda x: x[:2])[:NEAR_N]
         # 명소 → 노포로 찾은 길이라 [명소 번호, 거리, 명소에서 노포까지 길]
         near_out[r[0]] = [[i, m, g.path(prev, ("n", r[0]))] for m, i, prev in rows]
         ids = [i for _, i, _ in rows]

@@ -274,6 +274,12 @@ def likes(ids: list[int] = Query(default=[], max_length=50), user_id: int | None
     return svc.likes(ids, user_id)
 
 
+@router.get("/scores")
+def scores():
+    """노포지도 정렬에 쓰는 찜 수·평균 별점. 로그인 없이도 볼 수 있다."""
+    return svc.scores()
+
+
 # ---------- 저장한 코스 ----------
 
 class Course(BaseModel):
