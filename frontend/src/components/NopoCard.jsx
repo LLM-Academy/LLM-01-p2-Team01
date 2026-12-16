@@ -71,7 +71,7 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
             {nopo.tags?.includes('백년가게') ? ' · 백년가게' : ''}
           </p>
         </div>
-        {thumb && <img className="th" src={thumb} alt="대표 사진" onClick={() => onDetail?.(nopo)} />}
+        {thumb && <img className="th" src={thumb} alt="손님이 올린 사진" onClick={() => onDetail?.(nopo)} />}
         <div className="stamp">
           <b>{nopo.license_year}</b>
           <small>인허가</small>

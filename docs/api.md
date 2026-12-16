@@ -24,6 +24,7 @@
   "hygiene": "모범음식점",
   "kakao_place_id": "12345678",
   "walk_min": { "daejeon_station": 9, "sungsimdang": 4, "ballpark": 20 },
+  "photos": { "out": "/api/nopo/12/photos/out?v=…", "menu": "…" },
   "open_hours": "11:30~22:00", "closed_days": null, "parking": "불가" }
 ```
 
@@ -40,6 +41,7 @@
 | `hygiene` | `is_model_restaurant`, `is_food_safe` | `"모범음식점"` `"안심식당"` `null` |
 | `kakao_place_id` | `kakao_place_id` | 없으면 `null` |
 | `walk_min` | `walk_min_*` | 분 (실제 걷는 길 ÷ 80m/분, `pipeline/make_walks.py`) |
+| `photos` | `card_photo` 표 | 이용자들이 도감에 올린 사진 중 종류별로 가장 최근 것. 없으면 `{}` (12/16 김채연) |
 | `open_hours`, `closed_days`, `parking` | 같은 이름 | 없으면 `null` |
 
 목 데이터: `frontend/src/mocks/nopo.json` (위 모양으로 맞춘다)
@@ -52,6 +54,8 @@
 
 ### 한 곳
 `GET /api/nopo/{id}` → 노포 객체 + `"similar": [노포 3개]`
+
+`GET /api/nopo/{id}/photos/{out|menu}` → 이용자가 올린 사진. 로그인 없이도 보이고, 누가 올렸는지는 알리지 않는다
 
 ## 추천 챗봇
 규칙: 기획서 **4-1 챗봇**, **5-1 입력 → 처리 → 결과**(추천 전·후, 다 넘겼을 때), **5-2 ④ 기준별 추천**과 예상 거리의 기준, **5-4 예외 상황**.
@@ -89,7 +93,7 @@
 | `type` | 언제 | 더 있는 칸 |
 |---|---|---|
 | `question` | 다음 질문 | `options` (글로 쓰는 중에도 보냄. 화면은 고르기일 때만 보여 줌) |
-| `result` | 노포 3곳 추천 | `items`, `widened_note` |
+| `result` | 노포 1~3곳 추천 (딱 맞는 곳이 2곳이면 2곳만, 까닭은 `widened_note`) | `items`, `widened_note` |
 | `priority` | "뭐가 제일 중요해유?" | `options` |
 | `reply` | 출발지 묻기, 데이터에 없는 것, 대전 밖, 목록 끝 | 없음 |
 | `start` | 코스 출발지를 찾음 | `start` (`name`, `lat`, `lng`. 대전역·성심당·볼파크는 좌표 대신 `key`) |
@@ -156,6 +160,9 @@
 - `POST /api/favorites/{nopo_id}` / `DELETE /api/favorites/{nopo_id}` → `{ "nopo_id": 20, "on": true, "likes": 3 }`
 - `GET /api/cards` → `[마이 노포]` (다녀온 곳 = 도감 카드, 최신 먼저). 찜·카드 목록에는 내 후기가 있는지 `reviewed`도 준다
 - `POST /api/cards/{nopo_id}` → 카드 획득 / `DELETE /api/cards/{nopo_id}` → 취소 (응답은 찜과 같음. 그 집에 쓴 후기가 있으면 `409`)
+- `GET /api/cards/photos` → `{ "20": { "out": "/api/cards/20/photos/out?v=…", "menu": "…" } }` 내가 올린 카드 사진 (12/16 김채연, `card_photo` 표)
+- `PUT /api/cards/{nopo_id}/photos` (multipart `out`·`menu` 두 장, JPG·PNG·WEBP, 한 장 500KB까지. 화면에서 720px JPEG로 줄여 올림) → 그 카드의 사진 주소. 카드가 없으면 함께 만들고, 있으면 사진만 바꾼다
+- `GET /api/cards/{nopo_id}/photos/{out|menu}` → 내가 올린 사진(올린 사람만). 모두에게 보이는 주소는 `/api/nopo/{id}/photos`. 카드를 지우거나 탈퇴하면 사진도 지워진다
 - `GET /api/likes?ids=20&ids=1` → `{ "20": { "likes": 3, "saved": true } }` 하트 옆 숫자(찜한 사람 수). 로그인 없이도 됨, `saved`는 로그인했을 때만 true
 - `GET /api/scores` → `{ "20": { "likes": 3, "avg": 4.5 | null, "reviews": 2 } }` 노포지도 정렬용 찜 수·평균 별점 (12/16 김채연). 찜도 후기도 없는 노포는 빠진다. 로그인 없이도 됨
 - 마이 노포: `{ "id", "name", "category", "district", "dong", "license_year", "years", "tags": [...], "likes", "saved", "visited" }`
@@ -194,6 +201,6 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
 - 로컬 테스트 로그인: `GET /api/auth/config` → `{ "dev_login": true }`, `POST /api/me/dev-login` `{ "nickname" }`. **`DEV_LOGIN=1`일 때만** 열림, 배포에는 넣지 않는다
 
 ## 미정
-- 코스, 인기 코스, 날씨 문구, 코스 저장, 도감 사진 API (테스트 뒤)
+- 코스, 인기 코스, 날씨 문구, 코스 저장 API (테스트 뒤)
 - 동네 랜드마크 좌표 (김채연)
 - 지도 필터 항목

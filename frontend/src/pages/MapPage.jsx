@@ -2,6 +2,7 @@
 // AI 없이 /api/nopo 만 쓴다. 지도는 카카오맵(12/8 회의 결정). 카카오 키·도메인이 안 맞으면 예전 Leaflet + OpenStreetMap(흐린 회색)으로.
 import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
+import Ico from '../components/Ico.jsx'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseSwipe } from '../components/Course.jsx'
 import { repThumb } from '../lib/dex.js'
@@ -36,6 +37,25 @@ const SORTS = {
   stars: ['별점 높은 순', (a, b, s) => (s[b.id]?.avg || 0) - (s[a.id]?.avg || 0) || (s[b.id]?.reviews || 0) - (s[a.id]?.reviews || 0)],
 }
 
+// 노포 찾기: 가게 이름과 메뉴 이름(대표 메뉴·메뉴판)으로만 찾는다. "진로집 두루치기"처럼 띄어 쓴 말은 모두 들어 있어야 한다.
+// 순서: 가게 이름이 맞는 집 → 대표 메뉴가 맞는 집 → 메뉴판에 있는 집. dish 는 맞은 메뉴 이름(결과 줄에 보여 준다)
+const squash = (s) => (s || '').replace(/\s/g, '').toLowerCase()
+function searchNopo(list, q) {
+  const words = q.trim().split(/\s+/).map(squash).filter(Boolean)
+  if (!words.length) return []
+  const whole = squash(q)
+  return list
+    .map((n) => {
+      const dishes = [n.menu, ...n.menus.map((m) => m.name)].filter(Boolean)
+      const text = [n.name, ...dishes].map(squash).join(' ')
+      if (!text.includes(whole) && !words.every((w) => text.includes(w))) return null
+      const dish = dishes.find((d) => squash(d).includes(whole)) || dishes.find((d) => words.some((w) => squash(d).includes(w)))
+      return { n, dish, rank: squash(n.name).includes(whole) ? 0 : dish && dish === n.menu ? 1 : 2 }
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.rank - b.rank || a.n.license_year - b.n.license_year)
+}
+
 let guPromise = null
 const loadGu = () => (guPromise ||= fetch('/data/gu.json').then((r) => r.json()).catch(() => null))
 
@@ -47,7 +67,11 @@ export default function MapPage({ needLogin, openDetail }) {
   const { me, toast } = useMe()
   const [myFavs, setMyFavs] = useState(null) // 로그인한 사람의 찜 (노포 id)
   const favs = me ? myFavs || NO_FAVS : FAV_IDS
-  const onlyIds = favOnly ? favs : null // 지도는 이 값이 바뀔 때만 다시 그린다
+  const [q, setQ] = useState(null) // 검색창에 쓴 말. null 이면 검색창이 접혀 있다
+  const [drop, setDrop] = useState(false) // 검색 결과 목록이 펼쳐져 있는지
+  const [found, setFound] = useState(null) // "모두 보기"로 지도·목록에 남긴 검색 결과 { q, ids }
+  const hits = q ? searchNopo(list || [], q) : []
+  const onlyIds = found ? found.ids : favOnly ? favs : null // 지도는 이 값이 바뀔 때만 다시 그린다
   const [sort, setSort] = useState('old')
   const [scores, setScores] = useState({}) // 노포 id → { likes, avg, reviews }
   const [limit, setLimit] = useState(30) // 목록에 몇 곳까지 보여 줄지
@@ -64,7 +88,7 @@ export default function MapPage({ needLogin, openDetail }) {
   useEffect(() => {
     if (me && favOnly) api('/favorites').then((r) => setMyFavs(new Set(r.map((n) => n.id)))).catch(() => setMyFavs(new Set()))
   }, [me?.id, favOnly])
-  useEffect(() => setLimit(30), [gu, cat, favOnly, sort])
+  useEffect(() => setLimit(30), [gu, cat, favOnly, sort, found])
 
   async function changeSort(next) {
     if (next === 'likes' || next === 'stars') {
@@ -109,6 +133,32 @@ export default function MapPage({ needLogin, openDetail }) {
     setPicked(n)
     setCourse(null)
     requestAnimationFrame(() => infoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  function goTo(n) {
+    mapRef.current?.focus(n.lat, n.lng)
+    pick(n)
+  }
+
+  // 검색은 대전 전체에서 찾도록 다른 필터를 푼다
+  function openSearch() {
+    setGu('전체')
+    setCat('전체')
+    setFavOnly(false)
+    setQ('')
+  }
+  function closeSearch() {
+    setQ(null)
+    setFound(null)
+    setDrop(false)
+  }
+  function showAll(e) {
+    e.preventDefault()
+    if (!hits.length) return
+    setDrop(false)
+    document.activeElement?.blur() // 휴대폰 자판을 내린다
+    if (hits.length === 1) return goTo(hits[0].n)
+    setFound({ q: q.trim(), ids: new Set(hits.map((h) => h.n.id)) })
   }
 
   // 코스를 펴고 그 자리로 내려간다
@@ -240,6 +290,55 @@ export default function MapPage({ needLogin, openDetail }) {
 
   return (
     <>
+      {q !== null ? (
+        <form className="mfind" role="search" onSubmit={showAll} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDrop(false)}>
+          <Ico name="search" />
+          <input
+            autoFocus
+            type="search"
+            enterKeyHint="search"
+            aria-label="노포 찾기"
+            placeholder="가게 이름, 메뉴 이름"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setDrop(true)
+              setFound(null)
+            }}
+            onFocus={() => setDrop(true)}
+            onClick={() => setDrop(true)}
+            onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
+          />
+          <button type="button" aria-label="검색 닫기" onClick={closeSearch}>
+            <Ico name="close" />
+          </button>
+          {drop && q.trim() && list && (
+            <div className="drop">
+              {hits.slice(0, 6).map(({ n, dish }) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => {
+                    setDrop(false)
+                    goTo(n)
+                  }}
+                >
+                  <b>{n.name}</b>
+                  <small>
+                    {n.district} {n.dong} · {dish || n.menu || n.category}
+                  </small>
+                </button>
+              ))}
+              {hits.length > 1 && (
+                <button type="submit" className="all">
+                  {hits.length}곳 모두 지도에서 보기
+                </button>
+              )}
+              {hits.length === 0 && <p>찾는 노포가 없어유. 다른 말로 찾아 봐유.</p>}
+            </div>
+          )}
+        </form>
+      ) : (
       <div className="fil">
         {/* 찜한 곳만 보기: 누르면 구·업종 필터를 풀고 지도 밑 목록에 찜한 곳이 쭉 나온다 */}
         <button
@@ -263,7 +362,11 @@ export default function MapPage({ needLogin, openDetail }) {
             </option>
           ))}
         </select>
+        <button type="button" className="sch" aria-label="노포 찾기" onClick={openSearch}>
+          <Ico name="search" />
+        </button>
       </div>
+      )}
       {/* 업종 그림 메뉴 (배달앱처럼 그림을 눌러 고른다) */}
       <div className="catg">
         {CATS.map((c) => (
@@ -308,7 +411,7 @@ export default function MapPage({ needLogin, openDetail }) {
         {/* 수를 누르면 목록이 화면 맨 위로 오게 내려가고, 오른쪽에서 정렬 순서를 고른다 */}
         <div className="sec">
           <button type="button" onClick={(e) => e.currentTarget.closest('.mlist').scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-            {list ? `${favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} {favOnly && !me && <small>예시</small>}
+            {list ? `${found ? `'${found.q}' ` : favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} {favOnly && !me && <small>예시</small>}
           </button>
           <select aria-label="정렬 순서" value={sort} onChange={(e) => changeSort(e.target.value)}>
             {Object.entries(SORTS).map(([k, [label]]) => (
@@ -322,13 +425,10 @@ export default function MapPage({ needLogin, openDetail }) {
           <div
             key={n.id}
             className="row"
-            onClick={() => {
-              mapRef.current?.focus(n.lat, n.lng)
-              pick(n)
-            }}
+            onClick={() => goTo(n)}
           >
             <b>{n.name}</b>
-            {repThumb(n) && <img className="th" src={repThumb(n)} alt="대표 사진" />}
+            {repThumb(n) && <img className="th" src={repThumb(n)} alt="손님이 올린 사진" />}
             <span className="y">{n.license_year}</span>
             <p>
               {n.district} {n.dong} · {n.menu || n.category} · 인허가 기준 {n.years}년{scoreOf(n)}

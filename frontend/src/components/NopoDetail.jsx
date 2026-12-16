@@ -23,7 +23,7 @@ const WALKS = [
 
 export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const [tab, setTab] = useState('home')
-  const shots = repPhotos(nopo) // 대표 사진: 이용자가 올린 사진 중 팀이 고른 것
+  const shots = repPhotos(nopo) // 이용자가 도감에 올린 사진 중 가장 최근 것
 
   const q = encodeURIComponent(`대전 ${nopo.name}`)
   const naver = `https://map.naver.com/p/search/${q}`
@@ -74,7 +74,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
               shots[k] && (
                 <div key={k} className="shot">
                   <img src={shots[k]} alt={`${nopo.name} ${KIND_LABEL[k]}`} />
-                  <small>대표 사진 · {k === 'out' ? '외부' : '메뉴'}</small>
+                  <small>손님 사진 · {k === 'out' ? '외부' : '메뉴'}</small>
                 </div>
               ),
           )}
