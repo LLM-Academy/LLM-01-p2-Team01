@@ -153,6 +153,7 @@ PREF_WORDS = [
     (r"오래된|전통|역사|노포다운", "years"),
 ]
 UNKNOWN_DATA = r"주차|예약|웨이팅|대기|콜키지|반려|애견|와이파이|화장실|카드\s*되"
+GREETING = r"^\W*(hi|hello|hey|하이(?![가-힣])|헬로|안녕|반가|ㅎㅇ|달수)\S*(\s+\S+)?\W*$"  # 인사만 한 짧은 말
 OFFTOPIC = r"(글|홍보|소개|리뷰|후기|시|편지|문구|광고)\S*\s*(하나\s*)?(써|작성|만들어)|주식|코인|코딩|프로그래밍|번역|숙제|과제|뉴스|노래|영화|게임|정치|선거|연애 상담|날씨 알려"
 ORDINALS = [(r"첫\s*(번|째)|1\s*번|하나", 0), (r"두\s*(번|째)|2\s*번", 1), (r"세\s*(번|째)|3\s*번|마지막", 2)]
 
@@ -1252,7 +1253,8 @@ def recommend(state, rows, message, after_another=False):
     if len(exact) == 1:
         items[0]["reason"] = items[0]["reason"].replace("남은 ", "").replace("후보 중 가장 가까운 집", "조건에 딱 맞는 집").replace("후보 중 가장 오래된 집", "조건에 딱 맞는 집")  # 견줄 집이 없다
     if not items:
-        return _reply(state, "이 근처 노포는 여기까지 다 보여 드렸어유. 조건을 바꿔 말하거나 지도에서 찾아 봐유", [])
+        done = "이 근처 노포는 여기까지 다 보여 드렸어유." if after_another or state["shown_ids"] else "말씀하신 조건에 맞는 노포는 못 찾았어유."
+        return _reply(state, f"{done} 조건을 바꿔 말하거나 지도에서 찾아 봐유", [])
 
     used_labels = [lb for lb in labels if any(it["widened"] == lb for it in items)]
     note = None
@@ -1886,7 +1888,9 @@ def _decide_after_place(req, state, rows, message, p):
 
     if p["outside"] and not (p["place"] or p["districts"] or p["dongs"] or ("대전" in message and not by_ai)):
         return _reply(state, "지금은 대전만 알려 드려유. 대전 어디로 가실지 말해 봐유.", [])
-    if p["offtopic"] and not understood:
+    if _has(GREETING, message.lower()) and not _understood({**p, "when": None}):
+        return _reply(state, "안녕하세유, 달수예유. 오늘 어떤 상황이셔유? '대전역 근처 국밥'처럼 말해 주면 노포 3곳 골라 드릴게유.", FIRST_EXAMPLES)
+    if (p["offtopic"] or _has(OFFTOPIC, message)) and not _understood({**p, "when": None}):  # "오늘 주식 뭐 사?"의 '오늘'만으로 찾기로 넘어가지 않게
         return {"type": "refuse", "message": REFUSE, "state": state, "examples": []}
     if p["unknown_data"] and not understood and not (p["far"] or p["another"]):
         return _reply(state, "그건 지도 몰라유. 가기 전에 전화 한번 해 봐유.")
