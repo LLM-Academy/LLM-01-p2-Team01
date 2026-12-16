@@ -100,3 +100,28 @@ def _after(dong):
 assert _after("둔산동") is None and _after("중동") == "중동"
 chat.recommend = _saved
 print("출발지 바꾸기 ok")
+
+# 동네를 '동' 없이, 여러 곳 이어서 말해도 다 알아듣는다 (전에는 "갈마"라고 하면 같은 질문을 또 했다)
+_rows = [{"dong": d, "district": g} for d, g in (("둔산동", "서구"), ("갈마동", "서구"), ("월평동", "서구"), ("봉명동", "유성구"), ("은행동", "중구"), ("대흥동", "중구"), ("중동", "동구"))]
+_names = lambda m, asked=False: [n for n, _, _ in chat._said_areas(m, _rows, asked)]
+for said in ("둔산/갈마/봉명 중 알려줘", "둔산 갈마 봉명", "둔산, 갈마, 봉명이요", "둔산이나 갈마나 봉명 쪽"):
+    assert _names(said) == ["둔산", "갈마", "봉명"], (said, _names(said))
+assert _names("갈마") == _names("갈마 쪽") == _names("난 갈마요") == ["갈마동"]
+assert _names("갈마동이나 봉명동") == ["갈마동", "봉명동"] and _names("서구나 유성구") == ["서구", "유성구"]
+assert _names("유성 봉명동") == ["봉명동"] and _names("중구 은행동") == ["은행동"]  # 좁혀 말한 것
+assert _names("은행") == [] and _names("은행", asked=True) == ["은행동"]
+for said in ("엄마랑 저녁", "국밥이나 칼국수", "문화 생활하고 먹을 데", "은행 들렀다가 점심", "아무 데나"):
+    assert _names(said) == [], (said, _names(said))
+# 어느 동이든 문장 속에서 '동' 없이 말해도 된다. 노포가 없는 동은 빈 목록으로 알려 준다
+assert _names("난 갈마 갈래") == _names("갈마 국밥") == ["갈마동"] and _names("중동요") == ["중동"]
+assert chat._said_areas("도안", _rows, False) == [("도안동", [], [])] and _names("노은 쪽 칼국수") == ["노은동"]
+for said in ("가장 가까운 데", "혼자 식사 하기 좋은 데", "중동요리", "대화 나누기 좋은 데", "산성 구경하고"):
+    assert _names(said) == [] and _names(said, asked=True) == [], (said, _names(said, asked=True))
+assert _names("성남에서 왔어") == []
+for dong in chat.CITY_DONGS:
+    if dong == "궁동":
+        continue  # 별칭 "궁동"(궁동·어은동)으로 따로 알아듣는다
+    assert _names(dong, asked=True) == [dong], dong
+    if len(dong) > 2:
+        assert _names(dong[:-1], asked=True) == [dong] or dong[:-1] in {n for n, _, _ in chat.ALIASES}, dong
+print("동네 여러 곳 ok")
