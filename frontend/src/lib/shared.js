@@ -20,6 +20,15 @@ export function store(key, value) {
 export const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const ATTR = '&copy; OpenStreetMap contributors'
 
+// 네이버 지도 걷는 길찾기 주소 (출발/도착/경유). 한 곳만 주면 도착지만 채우고 출발지는 비워 둔다
+// shortcut: 네이버가 공식으로 안내하는 주소 형식이 아니다, 링크가 안 열리면 여기만 고친다
+export function naverWalk(stops) {
+  const at = (p) => `${p.lng},${p.lat},${encodeURIComponent(p.n.replace(/[,/:]/g, ' '))},,`
+  const from = stops.length > 1 ? at(stops[0]) : '-'
+  const via = stops.slice(1, -1).map(at).join(':') || '-'
+  return `https://map.naver.com/p/directions/${from}/${at(stops.at(-1))}/${via}/walk`
+}
+
 // 캐릭터: 프로토타입의 기본값(조개국자)
 export const CHAR = 'chef2'
 export const avatar = (small = true) => `/img/${CHAR}${small ? '_s' : ''}.png`

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import CatIcon from './CatIcon.jsx'
 import Ico from './Ico.jsx'
 import { KIND_LABEL, repPhotos } from '../lib/dex.js'
+import { naverWalk } from '../lib/shared.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
 import { ReviewList } from './Review.jsx'
 
@@ -89,7 +90,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           </div>
         </div>
         <div className="pd-btn">
-          <a className="m" href={`https://map.kakao.com/link/to/${ll}`} target="_blank" rel="noopener noreferrer">
+          <a className="m" href={naverWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])} target="_blank" rel="noopener noreferrer">
             길찾기
           </a>
           <a href={`https://map.kakao.com/link/map/${ll}`} target="_blank" rel="noopener noreferrer">

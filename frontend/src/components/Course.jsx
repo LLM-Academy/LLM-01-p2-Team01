@@ -2,7 +2,7 @@
 // 코스 고르기는 lib/shared.js 의 buildCourse·buildCourses.
 import { useEffect, useRef, useState } from 'react'
 import CardRow from './CardRow.jsx'
-import { ATTR, TILE, toMin, walkMin } from '../lib/shared.js'
+import { ATTR, TILE, naverWalk, toMin, walkMin } from '../lib/shared.js'
 import { loadKakao } from '../lib/kakao.js'
 import { api, useMe } from '../lib/me.js'
 
@@ -81,10 +81,6 @@ function CourseMap({ stops, walks }) {
   return <div className="cmap" ref={ref} />
 }
 
-// 카카오맵 걷는 길찾기 주소: 들르는 곳을 순서대로 넣는다 (출발/경유/도착)
-const kakaoWalk = (stops) =>
-  'https://map.kakao.com/link/by/walk/' + stops.map((p) => `${encodeURIComponent(p.n.replace(/[,/]/g, ' '))},${p.lat},${p.lng}`).join('/')
-
 // "코스 저장": 로그인한 사람만. 한 번 더 누르면 저장을 푼다. 다른 코스로 바뀌면 새로 그리도록 부르는 쪽이 key 를 준다
 // id: 저장한 코스 목록에서 이미 저장된 코스의 번호, onRemove: 지운 뒤 목록에서 빼기
 function SaveCourse({ course, id, onRemove }) {
@@ -160,8 +156,8 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
           <span>걷는 시간 합계</span>
           <b>약 {total}분</b>
         </div>
-        <a className="kmap" href={kakaoWalk(pts)} target="_blank" rel="noopener noreferrer">
-          카카오맵에서 이 경로 보기 ›
+        <a className="kmap" href={naverWalk(pts)} target="_blank" rel="noopener noreferrer">
+          네이버 지도에서 이 경로 보기 ›
         </a>
         {course.key && (
           <div className={`act${onOther ? '' : ' one'}`}>
