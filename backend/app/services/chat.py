@@ -138,7 +138,7 @@ WITH_WORDS = [
     (r"혼자|혼밥|혼술", "혼자"),
     (r"친구|동료|회사 사람", "친구"),
     (r"애인|데이트|여자친구|남자친구|여친|남친", "연인"),
-    (r"아이|애들|아기|딸|아들", "아이"),
+    (r"아이(?!고|구)|애들|아기|딸|아들", "아이"),
     (r"여럿|단체|회식|모임|다같이|다 같이|(?<!\d)([5-9]|[1-9]\d)\s*명", "여럿"),
 ]
 # 누구랑 가는지 묻는 보기 (시연 프로토타입과 같은 4가지)
@@ -244,6 +244,9 @@ def _said_areas(message, rows, asked):
 PAST_EVENT = r"(어제|그제|엊그제|지난\s*\S+|아까)[^,.!?]{0,10}(회식|모임|단체)\S*"
 
 
+PEOPLE = r"\d{1,2}\s*분\s*(을|를|이|께서)?\s*(모시|모셔|모실|이서|이랑|오시|오셔)"  # "사장님 4분 모시고"는 걷는 시간이 아니다
+
+
 def _has(pattern, text):
     return re.search(pattern, text) is not None
 
@@ -309,7 +312,7 @@ def parse(text, rows):
     m = re.search(r"(\d{2})\s*년\s*(넘|이상|된|짜리|째)", text)
     found["min_years"] = int(m.group(1)) if m else None
     m = re.search(r"(\d{1,2})\s*분\s*(안|이내|거리|정도|까지|내)?", text)
-    if m and not re.search(r"시\s*\d{1,2}\s*분", text):  # "6시 30분"은 걷는 시간이 아니다
+    if m and not re.search(r"시\s*\d{1,2}\s*분", text) and not _has(PEOPLE, text):  # "6시 30분"은 걷는 시간이 아니다
         found["walk_min"] = int(m.group(1))
     elif _has(r"많이\s*(못|안)\s*걷|멀리\S{0,2}\s*못|멀면\s*(안|못|싫|힘)|걷기\s*싫|조금만\s*걷", text):
         found["walk_min"] = 10
@@ -1165,6 +1168,8 @@ def _none_note(state, rows, items, food_done=False):
         why = f"{when} 문 연 {what} 노포는 다 보여 드렸어유."
     elif not here:
         why = f"{where}엔 노포가 없어유."
+    elif not food and any(_food_ok(state, r) and _area_ok(state, r) for r in rows):
+        why = f"빼 달라고 하신 걸 빼면 {where}엔 맞는 {what} 노포가 없어유."
     elif not food:
         why = f"{where}엔 {what} 노포가 없어유."
     elif all(_closed_at(r, state["when"] or _now_when()) for r in food):
@@ -1714,7 +1719,7 @@ def _decide(req, state, rows):
                 res = recommend(state, rows, "이 집들은 어때유?")
                 if res["type"] == "result":
                     res["_note"] = "아직 골라 드리기 전이라, 들은 조건으로 먼저 찾아 봤어유."
-                    if "info" not in state["cautions"] and not _has(chat_answers.CHOOSE, message):
+                    if "info" not in chat_answers.cautions(message) and not _has(chat_answers.CHOOSE, message):
                         res["_tail"] = tell()
                 return res, ""
             if text:
@@ -1758,7 +1763,18 @@ def _fix_ai(p, plain, state, message):
         p["no_price"], p["prefs"] = plain["no_price"], [k for k in p["prefs"] if k != "price"]
     if plain["walk_min"] and not plain["far"]:
         p["walk_min"], p["far"], p["another"] = plain["walk_min"], False, plain["another"]  # "멀면 안 돼"는 보여 준 집이 싫다는 말이 아니다
+    if _has(r"(no|not|don'?t|can'?t|without)\b.{0,15}\bbeef", message.lower()):
+        p["ex_menus"] = p["ex_menus"] + ["소고기"]
+        p["offtopic"] = p["unknown_data"] = False
     if p.get("by_ai"):
+        if _has(PEOPLE, message):
+            p["walk_min"] = plain["walk_min"]
+        if plain["menus"] and p["menus"] and not dishes and not set(plain["menus"]) & set(p["menus"] + p["ex_menus"]):
+            p["menus"] = list(plain["menus"])  # "삼겹살"이라고 했는데 돈가스로 적는다
+        if plain["menus"]:
+            p["ex_tags"] = [t for t in p["ex_tags"] if t in plain["ex_tags"]]  # "칼국수, 사골육수 말고"에 국물을 통째로 빼면 칼국수가 하나도 안 남는다
+        if p["with"] == "아이" and not plain["with"] and not _has(r"애|아이(?!고|구)|아기|손주|손자|손녀|\d\s*살|조카|kid|child|son|daughter", message):
+            p["with"] = None  # "아이고 야야"
         # 머뭇거리는 말은 딴소리가 아니라 다음 질문으로 넘어가면 되는 말이다
         if p["offtopic"] and (_has(r"모르겠|몰라|글쎄|처음", message) or not _has(r"[가-힣A-Za-z0-9]{2}", message)):
             p["offtopic"] = False

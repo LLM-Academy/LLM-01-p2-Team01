@@ -363,6 +363,12 @@ assert p["walk_min"] == 10 and not p["far"] and not p["another"], p
 assert not chat._food_ok(chat.new_state() | {"menus": ["칼국수"], "tags": ["뜨끈한국물"]}, dict(_city[0], tag_names=["뜨끈한국물"]))
 assert [a[0] for a in chat._said_areas("유천동 국밥이랑 오정동 국밥 중에 어디가 나아", _city, False)] == ["유천동", "오정동"]
 assert len(chat._said_areas("유천동에서 놀다가 오정동", _city, False)) == 1
+assert chat.parse("거래처 사장님 4분 모시고", [])["walk_min"] is None and chat.parse("4분 안에", [])["walk_min"] == 4
+_ai = lambda text, **k: (lambda p: (chat._fix_ai(p, chat.parse(text, _city), chat.new_state(), text), p)[1])(chat.parse("", []) | {"by_ai": True} | k)
+assert _ai("추어탕", menus=["돈가스·경양식"])["menus"] == ["추어탕"] and _ai("추어탕은 어제 먹었어", ex_menus=["추어탕"])["menus"] == []
+assert _ai("국밥. 사골육수 말고", menus=["국밥"], ex_tags=["뜨끈한국물"])["ex_tags"] == [] and _ai("국물 말고", ex_tags=["뜨끈한국물"])["ex_tags"]
+assert _ai("아이고 야야 뭐 먹노", **{"with": "아이"})["with"] is None and _ai("손주랑", **{"with": "아이"})["with"] == "아이"
+assert _ai("사장님 4분 모시고", walk_min=4)["walk_min"] is None and "소고기" in _ai("I don't eat beef", offtopic=True)["ex_menus"]
 assert "큰집부터" in _ask("배고파 빨리")
 chat.understand = _und
 chat._ME.set(_pr)
