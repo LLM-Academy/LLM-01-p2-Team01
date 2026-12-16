@@ -196,6 +196,43 @@ def toggle(user_id, table, nopo_id, on):
     return {"nopo_id": nopo_id, "on": on, "likes": likes}
 
 
+# ---------- 도감 카드 사진 (009_card_photo.sql) ----------
+# 이 주소들은 올린 사람만 본다. 노포지도에는 노포마다 가장 최근 사진이 모두에게 보인다(services/nopo.py). 카드를 지우거나 탈퇴하면 표의 CASCADE 로 같이 지워진다
+
+MAX_PHOTO = 500_000
+
+
+def save_card(user_id, nopo_id, photos):
+    """photos: {"out": (image, mime), "menu": (image, mime)}. 카드와 사진을 한 번에 넣는다(하나라도 실패하면 모두 취소). 있던 카드는 사진만 바꾼다."""
+    with connect() as conn:
+        if not conn.execute("select 1 from nopo where id = %s and status <> 'review'", [nopo_id]).fetchone():
+            return None
+        conn.execute("insert into card (user_id, nopo_id) values (%s, %s) on conflict do nothing", [user_id, nopo_id])
+        for kind, (image, mime) in photos.items():
+            conn.execute(
+                """insert into card_photo (user_id, nopo_id, kind, image, mime) values (%s, %s, %s, %s, %s)
+                   on conflict (user_id, nopo_id, kind) do update set image = excluded.image, mime = excluded.mime, updated_at = now()""",
+                [user_id, nopo_id, kind, image, mime],
+            )
+    return card_photos(user_id)[nopo_id]
+
+
+def card_photos(user_id):
+    """내 카드 사진 주소 {노포 id: {"out": 주소, "menu": 주소}}. v 는 사진을 바꿨을 때 새로 받게 하려고 붙인다."""
+    with connect() as conn:
+        rows = conn.execute("select nopo_id, kind, updated_at from card_photo where user_id = %s", [user_id]).fetchall()
+    found = {}
+    for r in rows:
+        found.setdefault(r["nopo_id"], {})[r["kind"]] = f"/api/cards/{r['nopo_id']}/photos/{r['kind']}?v={int(r['updated_at'].timestamp())}"
+    return found
+
+
+def card_photo(user_id, nopo_id, kind):
+    with connect() as conn:
+        row = conn.execute("select image, mime from card_photo where user_id = %s and nopo_id = %s and kind = %s", [user_id, nopo_id, kind]).fetchone()
+    return (bytes(row["image"]), row["mime"]) if row else None
+
+
 # ---------- 저장한 코스 ----------
 # 인기 코스는 들를 곳 대신 "인기코스:ss-1"처럼 코스 이름표 하나만 담는다 (화면이 courses.json 에서 찾는다)
 # 노포·들를 곳 이름·출발지만 담는다. 좌표와 걷는 길은 화면이 이름으로 다시 찾는다 (010_saved_course.sql)

@@ -47,7 +47,7 @@ print("ok")
 # 걷기 20분 안을 고르면 거리 카드가 맨 뒤, "가까운 데"라고 했으면 맨 앞
 def _shop(i, walk, **kw):
     return {"id": i, "name": f"집{i}", "category": "밥·국", "menu_keyword": None, "tag_names": [], "license_date": chat.date(1980 + i, 1, 1),
-            "is_good_price": False, "is_model_restaurant": False, "is_food_safe": False, "walk": walk, **kw}
+            "is_good_price": False, "is_model_restaurant": False, "is_food_safe": False, "walk": walk, "dong": None, "district": None, **kw}
 _saved = chat._walk, chat.to_public
 chat._walk, chat.to_public = (lambda s, r: (r["walk"], "대전역", "said")), (lambda r: r)
 _pool = [_shop(1, 3), _shop(2, 12, is_good_price=True), _shop(3, 18, is_model_restaurant=True)]
@@ -60,6 +60,36 @@ assert _keys(10) == _keys(None) == _keys(20, ["distance"]) == ["distance", "pric
 assert _keys(20, tiers=[(None, _pool[:1]), ("거리", _pool[1:])])[0] == "distance"  # 딱 맞는 집이 넓힌 집보다 먼저
 chat._walk, chat.to_public = _saved
 print("거리 카드 순서 ok")
+
+# 딱 맞는 집이 2곳이면 2곳만. 하나도 없을 때만 조건을 넓히고, "다른 데"를 누르면 그다음을 보여 준다
+_saved = chat._walk, chat.to_public, chat.candidates
+chat._walk, chat.to_public = (lambda s, r: (r["walk"], "대전역", "said")), (lambda r: r)
+def _rec(exact, wide, another=False, shown=()):
+    chat.candidates = lambda s, rows, relax=(): exact + wide if relax else exact
+    s = chat.new_state()
+    s["shown_ids"] = list(shown)
+    return chat.recommend(s, [], "", another)
+_ids = lambda r: {it["nopo"]["id"] for it in r["items"]}
+r = _rec(_pool[:2], [_pool[2]])
+assert _ids(r) == {1, 2} and not r["widened_note"] and "2곳이에유" in r["_few"], r
+assert _ids(_rec(_pool[:1], _pool[1:])) == {1}
+r = _rec(_pool, [])
+assert _ids(r) == {1, 2, 3} and "_few" not in r
+r = _rec([], _pool)
+assert _ids(r) == {1, 2, 3} and "없어서" in r["widened_note"] and "_few" not in r
+r = _rec(_pool[:2], [_pool[2]], another=True, shown=[1, 2])
+assert _ids(r) == {3} and "다 보여 드려서" in r["widened_note"] and "_few" not in r, r
+# 거리만 넓혀도 나오면 다른 음식으로 채우지 않는다. 1곳만 본 뒤 "다른 데"는 음식까지 넓혀 찾고, 3곳을 봤으면 기준을 묻는다
+_by = {(): [], ("mood",): [], ("mood", "distance"): _pool[:1]}
+chat.candidates = lambda s, rows, relax=(): _by.get(tuple(relax), _pool)
+def _again(shown):
+    s = chat.new_state()
+    s["shown_ids"] = shown
+    return chat.recommend(s, [], "", bool(shown))
+assert _ids(_again([])) == {1} and _ids(_again([1])) == {2, 3}
+assert _again([1, 2, 3])["type"] == "priority"
+chat._walk, chat.to_public, chat.candidates = _saved
+print("맞는 곳만 추천 ok")
 
 # "뭐가 제일 중요해유?"에 둘 이상 말하기: 말한 순서대로 다 듣고, 둘 다 맞는 집이 먼저
 assert chat._said_priorities("메뉴랑 분위기라고") == ["menu", "mood"]

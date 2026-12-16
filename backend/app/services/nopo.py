@@ -28,7 +28,10 @@ select n.*,
           from nopo_menu m where m.nopo_id = n.id) as menus,
        (select max(m.source) from nopo_menu m where m.nopo_id = n.id) as menus_source,
        (select max(m.checked_on) from nopo_menu m where m.nopo_id = n.id) as menus_checked_on,
-       (select h.hours from nopo_hours h where h.nopo_id = n.id) as naver_hours  -- 챗봇 날짜 추천에만 씀, 화면엔 안 보냄
+       (select h.hours from nopo_hours h where h.nopo_id = n.id) as naver_hours,  -- 챗봇 날짜 추천에만 씀, 화면엔 안 보냄
+       -- 이용자들이 도감에 올린 사진 중 종류별로 가장 최근 것. shortcut: card_photo 에 nopo_id 색인이 없다, 사진이 수천 장이 되면 더한다
+       (select json_object_agg(p.kind, p.v) from (select kind, floor(extract(epoch from max(updated_at)))::bigint as v
+          from card_photo where nopo_id = n.id group by kind) p) as photos
   from nopo n
   left join nopo_tag nt on nt.nopo_id = n.id
   left join tag t on t.id = nt.tag_id
@@ -72,6 +75,7 @@ def to_public(row):
         "license_year": license_year,
         "years": years,
         "tier": tier(years, row["status"]),
+        "photos": {kind: f"/api/nopo/{row['id']}/photos/{kind}?v={v}" for kind, v in (row["photos"] or {}).items()},
         "menu": row["menu_keyword"],
         "menus": row["menus"],
         "menus_source": row["menus_source"],
@@ -116,6 +120,15 @@ def list_nopo(district=None, dong=None, category=None, tags=(), near=None, max_w
     )
     with connect() as conn:
         return [to_public(r) for r in conn.execute(query, params).fetchall()]
+
+
+def get_photo(nopo_id, kind):
+    """이용자들이 올린 그 노포 사진 중 가장 최근 것 (image, mime). 누가 올렸는지는 알리지 않는다."""
+    with connect() as conn:
+        row = conn.execute(
+            "select image, mime from card_photo where nopo_id = %s and kind = %s order by updated_at desc limit 1", [nopo_id, kind]
+        ).fetchone()
+    return (bytes(row["image"]), row["mime"]) if row else None
 
 
 def get_nopo(nopo_id):
