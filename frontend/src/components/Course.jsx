@@ -87,6 +87,7 @@ function SaveCourse({ course, id, onRemove }) {
   const { me, needLogin, toast } = useMe()
   const [savedId, setSavedId] = useState(id ?? null)
   const [busy, setBusy] = useState(false)
+  useEffect(() => setSavedId(id ?? null), [id]) // 저장했는지는 화면을 그린 뒤에 알게 될 수 있다 (인기 코스)
   async function click() {
     if (!me) return needLogin()
     setBusy(true)
@@ -172,7 +173,7 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
         <p className="disc">영업시간은 가기 전에 확인해 주세요</p>
         {/* 길 데이터 사용 조건(ODbL)이라 지우면 안 된다 */}
         <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-          길 정보 © OpenStreetMap contributors
+          길·장소 정보 © OpenStreetMap contributors · 한국관광공사
         </a>
       </div>
     </div>

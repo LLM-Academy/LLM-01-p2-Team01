@@ -28,6 +28,14 @@ const CLUSTER = (size, bg) => ({
 const DOT = { color: '#fff', weight: 2, fillColor: '#F2A03D', fillOpacity: 0.95 }
 const DOT_ON = { color: '#fff', weight: 3, fillColor: '#B04A10', fillOpacity: 1 }
 
+// 목록 정렬. 같으면 오래된 집이 먼저. 찜·별점이 없는 집은 뒤로 간다
+const SORTS = {
+  old: ['오래된 순', () => 0],
+  new: ['최신순', (a, b) => b.license_year - a.license_year],
+  likes: ['좋아요 많은 순', (a, b, s) => (s[b.id]?.likes || 0) - (s[a.id]?.likes || 0)],
+  stars: ['별점 높은 순', (a, b, s) => (s[b.id]?.avg || 0) - (s[a.id]?.avg || 0) || (s[b.id]?.reviews || 0) - (s[a.id]?.reviews || 0)],
+}
+
 let guPromise = null
 const loadGu = () => (guPromise ||= fetch('/data/gu.json').then((r) => r.json()).catch(() => null))
 
@@ -36,10 +44,12 @@ export default function MapPage({ needLogin, openDetail }) {
   const [gu, setGu] = useState('전체')
   const [cat, setCat] = useState('전체')
   const [favOnly, setFavOnly] = useState(false) // "♥ 찜한 곳"을 눌렀는지. 켜면 지도와 아래 목록이 찜한 곳만 남는다
-  const { me } = useMe()
+  const { me, toast } = useMe()
   const [myFavs, setMyFavs] = useState(null) // 로그인한 사람의 찜 (노포 id)
   const favs = me ? myFavs || NO_FAVS : FAV_IDS
   const onlyIds = favOnly ? favs : null // 지도는 이 값이 바뀔 때만 다시 그린다
+  const [sort, setSort] = useState('old')
+  const [scores, setScores] = useState({}) // 노포 id → { likes, avg, reviews }
   const [limit, setLimit] = useState(30) // 목록에 몇 곳까지 보여 줄지
   const [picked, setPicked] = useState(null)
   const [course, setCourse] = useState(null)
@@ -54,11 +64,31 @@ export default function MapPage({ needLogin, openDetail }) {
   useEffect(() => {
     if (me && favOnly) api('/favorites').then((r) => setMyFavs(new Set(r.map((n) => n.id)))).catch(() => setMyFavs(new Set()))
   }, [me?.id, favOnly])
-  useEffect(() => setLimit(30), [gu, cat, favOnly])
+  useEffect(() => setLimit(30), [gu, cat, favOnly, sort])
+
+  async function changeSort(next) {
+    if (next === 'likes' || next === 'stars') {
+      try {
+        const s = await api('/scores') // 고를 때마다 새로 받는다 (방금 누른 하트도 반영)
+        setScores(s)
+        if (next === 'stars' && !Object.values(s).some((x) => x.avg)) toast('아직 별점이 없어서 오래된 순으로 보여 드려유')
+      } catch {
+        return toast('순서를 못 바꿨어유. 조금 있다 다시 해 봐유')
+      }
+    }
+    setSort(next)
+  }
 
   const shown = (list || [])
     .filter((n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!onlyIds || onlyIds.has(n.id)))
-    .sort((a, b) => b.years - a.years)
+    .sort((a, b) => SORTS[sort][1](a, b, scores) || a.license_year - b.license_year)
+  // 좋아요·별점 순일 때만 그 숫자를 줄에 붙인다
+  const scoreOf = (n) => {
+    const s = scores[n.id]
+    if (sort === 'likes' && s?.likes) return ` · ♥ ${s.likes}`
+    if (sort === 'stars' && s?.avg) return ` · ★ ${s.avg.toFixed(1)} (${s.reviews})`
+    return ''
+  }
 
   // 걸어서 30분이 넘거나, 기준 장소가 그 집 자신이면(성심당) 거리 줄을 뺀다
   const d = picked && distFrom(picked)
@@ -275,11 +305,19 @@ export default function MapPage({ needLogin, openDetail }) {
         )}
       </div>
       <div className="mlist">
-        {/* 누르면 목록이 화면 맨 위로 오게 내려간다 */}
-        <button type="button" className="sec" onClick={(e) => e.currentTarget.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-          {list ? `${favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} <small>{favOnly && !me ? '예시 · 오래된 순' : '오래된 순'}</small>
-          <i aria-hidden="true">▾</i>
-        </button>
+        {/* 수를 누르면 목록이 화면 맨 위로 오게 내려가고, 오른쪽에서 정렬 순서를 고른다 */}
+        <div className="sec">
+          <button type="button" onClick={(e) => e.currentTarget.closest('.mlist').scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            {list ? `${favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} {favOnly && !me && <small>예시</small>}
+          </button>
+          <select aria-label="정렬 순서" value={sort} onChange={(e) => changeSort(e.target.value)}>
+            {Object.entries(SORTS).map(([k, [label]]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
         {shown.slice(0, limit).map((n) => (
           <div
             key={n.id}
@@ -293,7 +331,7 @@ export default function MapPage({ needLogin, openDetail }) {
             {repThumb(n) && <img className="th" src={repThumb(n)} alt="대표 사진" />}
             <span className="y">{n.license_year}</span>
             <p>
-              {n.district} {n.dong} · {n.menu || n.category} · 인허가 기준 {n.years}년
+              {n.district} {n.dong} · {n.menu || n.category} · 인허가 기준 {n.years}년{scoreOf(n)}
             </p>
           </div>
         ))}

@@ -157,6 +157,7 @@
 - `GET /api/cards` → `[마이 노포]` (다녀온 곳 = 도감 카드, 최신 먼저). 찜·카드 목록에는 내 후기가 있는지 `reviewed`도 준다
 - `POST /api/cards/{nopo_id}` → 카드 획득 / `DELETE /api/cards/{nopo_id}` → 취소 (응답은 찜과 같음. 그 집에 쓴 후기가 있으면 `409`)
 - `GET /api/likes?ids=20&ids=1` → `{ "20": { "likes": 3, "saved": true } }` 하트 옆 숫자(찜한 사람 수). 로그인 없이도 됨, `saved`는 로그인했을 때만 true
+- `GET /api/scores` → `{ "20": { "likes": 3, "avg": 4.5 | null, "reviews": 2 } }` 노포지도 정렬용 찜 수·평균 별점 (12/16 김채연). 찜도 후기도 없는 노포는 빠진다. 로그인 없이도 됨
 - 마이 노포: `{ "id", "name", "category", "district", "dong", "license_year", "years", "tags": [...], "likes", "saved", "visited" }`
   (12/14 김채연: 마이페이지 목록용으로 노포 객체보다 가볍게 바꿈. 상세는 `GET /api/nopo/{id}`)
 
@@ -183,7 +184,7 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
 - `GET /api/me/history` → `[{ "id", "asked": "대전역 · 국밥 · 20분 안", "created_at", "nopo": [마이 노포] }]` (최근 30개)
 - `POST /api/me/history` `{ "asked": "조건 한 줄, 300자까지", "nopo_ids": [1, 2, 3] }` 로그인한 사람이 추천 카드를 받으면 화면이 남김. 손님이 쓴 문장은 보내지 않고 알아들은 조건만. 최근 30개만 보관
 - `DELETE /api/me/history?id=3` (id 없으면 전부)
-- `GET /api/me/courses` → `[{ "id", "nopo_id", "spots": ["으능정이 문화의거리"], "start": "" }]` 저장한 코스, 최근 것부터. `spots`는 들르는 순서이고 `frontend/src/mocks/spots.json`의 이름, `start`는 `sungsimdang`·`daejeon_station`·`ballpark` 또는 빈칸
+- `GET /api/me/courses` → `[{ "id", "nopo_id", "spots": ["으능정이 문화의거리"], "start": "" }]` 저장한 코스, 최근 것부터. `spots`는 들르는 순서이고 `frontend/src/mocks/spots.json`의 이름, `start`는 `sungsimdang`·`daejeon_station`·`ballpark` 또는 빈칸. 인기 코스를 저장하면 `spots`가 `["인기코스:ss-1"]`처럼 코스 이름표 하나다 (`frontend/src/mocks/courses.json`의 id)
 - `POST /api/me/courses` `{ "nopo_id", "spots": [1~5개], "start" }` → `{ "id" }` (같은 코스면 있던 id, 100개까지)
 - `DELETE /api/me/courses/{id}`
 - 후기(별점) (`db/init/007_review.sql`, 한 사람이 한 노포에 하나. 다시 쓰면 고침)
