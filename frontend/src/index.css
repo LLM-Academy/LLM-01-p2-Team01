@@ -191,7 +191,7 @@ button.h-top{position:relative;z-index:2;display:flex;align-items:center;gap:10p
 .course .sum b{font-size:20px;color:var(--red)}
 .pin{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12.5px/22px var(--text);text-align:center;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.3)}
 .p-nopo{background:var(--red)}.p-cafe{background:var(--cafe)}.p-play{background:var(--blue)}.p-start{background:var(--ink)}
-.course .kmap{display:block;margin-top:8px;padding:8px 0;text-align:center;font:700 13px var(--text);border-radius:6px;background:#FEE500;color:var(--ink);text-decoration:none}
+.course .kmap{display:block;margin-top:8px;padding:8px 0;text-align:center;font:700 13px var(--text);border-radius:6px;background:#03C75A;color:#fff;text-decoration:none}
 .course .act{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:6px}
 .course .act.one{grid-template-columns:1fr}
 .course .act button{padding:10px 0;font:700 13px var(--text);border-radius:6px;background:var(--bg)}

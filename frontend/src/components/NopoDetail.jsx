@@ -26,7 +26,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const shots = repPhotos(nopo) // 대표 사진: 이용자가 올린 사진 중 팀이 고른 것
 
   const q = encodeURIComponent(`대전 ${nopo.name}`)
-  const ll = `${encodeURIComponent(nopo.name)},${nopo.lat},${nopo.lng}`
+  const naver = `https://map.naver.com/p/search/${q}`
   const kakao = nopo.kakao_place_id ? `https://place.map.kakao.com/${nopo.kakao_place_id}` : `https://map.kakao.com/link/search/${q}`
   const baekyeon = nopo.is_baekyeon || nopo.tags?.includes('백년가게')
   const closed = (/연중무휴/.test(nopo.closed_days) ? '' : '휴무 ') + (nopo.closed_days || '').replace(/\s*※/, ' ※') // "휴무 연중무휴"가 되지 않게
@@ -38,8 +38,8 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   async function copyLink(e) {
     e.preventDefault()
     try {
-      await navigator.clipboard.writeText(kakao)
-      toast?.('카카오맵 링크를 복사했어유')
+      await navigator.clipboard.writeText(naver)
+      toast?.('네이버 지도 링크를 복사했어유')
     } catch {
       toast?.('링크를 복사하지 못했어유')
     }
@@ -93,7 +93,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           <a className="m" href={naverWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])} target="_blank" rel="noopener noreferrer">
             길찾기
           </a>
-          <a href={`https://map.kakao.com/link/map/${ll}`} target="_blank" rel="noopener noreferrer">
+          <a href={naver} target="_blank" rel="noopener noreferrer">
             지도
           </a>
           <a href="#" onClick={copyLink}>
@@ -229,7 +229,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
             <ReviewList nopoId={nopo.id} />
             <p className="pd-k2">다른 사람들 리뷰는 각 지도 앱에서 볼 수 있어유.</p>
             <div className="pd-out">
-              <a className="nv" href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noopener noreferrer">
+              <a className="nv" href={naver} target="_blank" rel="noopener noreferrer">
                 네이버 리뷰
               </a>
               <a className="kk" href={kakao} target="_blank" rel="noopener noreferrer">
