@@ -231,6 +231,12 @@ chat.apply_parsed(_s, _p)
 chat.weather_for, _w = (lambda w: {"kind": None, "text": ""}), chat.weather_for
 assert chat._when_note(_s)[0].startswith("오늘 점심은 벌써 지나서 12/17(목) 점심 기준으로"), chat._when_note(_s)
 chat.weather_for = _w
+_s2 = chat.new_state() | {"menus": ["국밥", "냉면"]}  # "국물 말고": 앞에서 고른 국밥을 잊는다
+chat.apply_parsed(_s2, chat.parse("국물 말고 다른 거", []))
+assert _s2["menus"] == ["냉면"] and _s2["exclude_tags"] == ["뜨끈한국물"], _s2
+_s2 = chat.new_state() | {"menus": ["냉면"]}  # "냉면" 뒤에 "뜨끈한 걸로"
+chat.apply_parsed(_s2, chat.parse("추우니까 뜨끈한 걸로", []))
+assert _s2["menus"] == [] and _s2["tags"] == ["뜨끈한국물"], _s2
 chat._FORECAST.set({"2026-12-17": {"code": 61, "hi": 6, "lo": 1, "pop": 70}})  # 예보는 화면이 보낸 것을 쓴다
 assert chat.weather_for({"date": "2026-12-17"}) == {"kind": "warm", "text": "그날 대전은 비 예보(강수확률 70%), 1~6°래유. 우산 챙겨유."}
 assert "겨울 날씨로" in chat.weather_for({"date": "2026-12-30"})["text"]

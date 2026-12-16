@@ -20,7 +20,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
 
-from app.agent.speak import speak
+from app.agent.speak import SOUP, speak
 from app.agent.understand import understand
 from app.services import chat_answers
 from app.services.me import for_chat
@@ -445,6 +445,10 @@ def apply_parsed(state, p):
         _remove(state[s_minus], p[plus])  # 빼 달라던 것을 다시 찾으면 빼기를 거둔다 ("고기 말고" → "그냥 고기")
         _remove(state[s_plus], p[minus])
         _add(state[s_minus], p[minus])
+    if "뜨끈한국물" in p["ex_tags"]:  # "국물 말고"면 앞에서 고른 국밥도 잊는다. 남겨 두면 맞는 집이 하나도 없다
+        _remove(state["menus"], [m for m in state["menus"] if re.search(SOUP, m) and m not in p["menus"]])
+    if "뜨끈한국물" in p["tags"]:  # "냉면" 뒤에 "뜨끈한 걸로"면 냉면은 잊는다
+        _remove(state["menus"], [m for m in state["menus"] if re.search(COLD_MENU, m) and m not in p["menus"]])
     if set(p["menus"]) & MEATS and "고기" not in p["ex_categories"]:
         _remove(state["exclude_categories"], ["고기"])
     if p["with"]:
