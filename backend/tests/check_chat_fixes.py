@@ -125,3 +125,18 @@ for dong in chat.CITY_DONGS:
     if len(dong) > 2:
         assert _names(dong[:-1], asked=True) == [dong] or dong[:-1] in {n for n, _, _ in chat.ALIASES}, dong
 print("동네 여러 곳 ok")
+
+# AI 가 노포 없는 동을 비슷한 동으로 바꿔 적어도(도안동 → 도룡동) 손님이 말한 동을 따른다
+_saved = chat._geocode, chat._decide_after_place
+chat._geocode = lambda n: {"name": n, "lat": 36.32, "lng": 127.34, "dong": n, "daejeon": True}
+chat._decide_after_place = lambda req, state, rows, message, p: p
+_shops = [{"dong": "봉명동", "district": "유성구", "name": "가", "lat": 36.36, "lng": 127.34}, {"dong": "도룡동", "district": "유성구", "name": "나", "lat": 36.38, "lng": 127.38}]
+def _heard(message, ai_dong):
+    p = chat.parse("", _shops) | {"by_ai": True, "dongs": [(ai_dong, "유성구")]}
+    return chat._decide_message({}, chat.new_state(), _shops, message, p)
+p = _heard("도안동", "도룡동")
+assert not p["dongs"] and p["spot_area"]["dong"] == "봉명동", p
+assert _heard("도룡 쪽", "도룡동")["dongs"] == [("도룡동", "유성구")]
+assert _heard("도안동에서 출발해서 봉명동에서 먹을래", "봉명동")["dongs"] == [("봉명동", "유성구")]
+chat._geocode, chat._decide_after_place = _saved
+print("AI 가 바꿔 적은 동 ok")
