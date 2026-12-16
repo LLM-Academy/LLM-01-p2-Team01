@@ -5,7 +5,7 @@ import CardRow from '../components/CardRow.jsx'
 import Ico from '../components/Ico.jsx'
 import NopoCard from '../components/NopoCard.jsx'
 import { CourseSwipe } from '../components/Course.jsx'
-import { LMK, avatar, buildCourses, distFrom, fmtDist } from '../lib/shared.js'
+import { LMK, avatar, buildCourses, distFrom, fmtDist, getForecast } from '../lib/shared.js'
 import { api, conditionLine, useMe } from '../lib/me.js'
 import { parseGame } from '../lib/time.js'
 
@@ -217,6 +217,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   }, [entries])
 
   // 입력창 예시 문장 돌리기
+  useEffect(() => void getForecast(), []) // 첫마디를 보낼 때 기다리지 않게 미리 받는다
   useEffect(() => {
     const t = setInterval(() => setTick((x) => x + 1), 2600)
     return () => clearInterval(t)
@@ -369,6 +370,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
           session_id: sessionId.current, mode: curMode, message: text, option_id: optionId, course_start: !!start,
           // 머리 카드에서 고른 날짜는 대화 상태에 넣어 보낸다. 그러면 서버가 "언제 가셔유?"를 다시 묻지 않는다
           state: whenPick ? { ...(state || {}), when: whenPick, when_said: false } : state,
+          forecast: await getForecast(),
         }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
