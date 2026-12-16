@@ -53,7 +53,7 @@ def named_shop(message, rows):
         return None
     shop = max(hits, key=lambda r: len(r["name"]))
     rest = flat.split(shop["name"].replace(" ", ""), 1)[1]
-    if re.match(r"(근처|옆|앞|주변|쪽|에서|부터|까지|들)", rest):
+    if re.match(r"(근처|옆|앞|주변|쪽|에서|부터|까지|들)", rest) or re.match(r"(이?랑|하고|과|와).*(중에|어디)", rest):
         return None
     return shop if re.fullmatch(r"[은는이가요!?.~]*", rest) or re.search(r"알아\S?\?|알아$|어때|어떤|얼마|가격|메뉴|몇시|영업|왜|별점|주차|있어|있나|\?", rest) else None
 
