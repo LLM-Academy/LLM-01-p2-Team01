@@ -3,6 +3,7 @@
 
 import TimeLine from './TimeLine.jsx'
 import { api, setLike, useLike, useMe } from '../lib/me.js'
+import { naverWalk } from '../lib/shared.js'
 
 // 기준 → 카드 색 (프로토타입: 걷기 파랑, 가격 빨강, 위생 초록, 메뉴 노랑)
 const KIND = { distance: 'walk', price: 'price', hygiene: 'clean', menu: 'menu', years: 'old' }
@@ -18,12 +19,12 @@ function formatHours(nopo) {
 // 위치: "대전광역시"와 괄호 속 건물 이름은 빼고 동만 붙인다
 const shortAddress = (nopo) => `${nopo.address.replace(/^대전광역시 /, '').replace(/\s*\(.*$/, '')} (${nopo.dong})`
 
-// 카카오맵 링크: 가게 id가 있으면 가게 페이지, 없으면 이름으로 검색
-function kakaoLinks(nopo) {
+// place: 카카오맵 가게 페이지(id가 없으면 이름으로 검색), route: 네이버 지도 길찾기
+function mapLinks(nopo) {
   const place = nopo.kakao_place_id
     ? `https://place.map.kakao.com/${nopo.kakao_place_id}`
     : `https://map.kakao.com/link/search/${encodeURIComponent(`대전 ${nopo.name}`)}`
-  const route = `https://map.kakao.com/link/to/${encodeURIComponent(nopo.name)},${nopo.lat},${nopo.lng}`
+  const route = naverWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])
   return { place, route }
 }
 
@@ -31,7 +32,7 @@ function kakaoLinks(nopo) {
 // heart: 저장을 카드 오른쪽 위 작은 하트(왼쪽에 찜 수)로 두고, 아래 줄은 "자세히·길찾기" 두 칸 (챗봇·노포지도)
 // onDetail: 이름이나 "자세히"를 누르면 상세 카드를 연다. game: 경기 시각(분)이 있으면 "시간 계산" 줄을 더한다
 export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game, heart, thumb }) {
-  const links = kakaoLinks(nopo)
+  const links = mapLinks(nopo)
   const price = nopo.good_price?.menu ? nopo.good_price.menu.split('/')[0].trim() : null
   const hygiene = nopo.hygiene === '모범음식점' ? '대전시 모범음식점' : nopo.hygiene
   // 찜: 하트 옆 숫자(찜한 사람 수)는 /api/likes, 누르면 로그인한 사람만 /api/favorites 에 저장
