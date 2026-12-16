@@ -10,6 +10,8 @@ BYE = r"(아|야|아니|그냥|이제)?\s*(됐어|됐다|됐고|안\s*먹\S*|그
 PRICE = r"얼마(?!나)|얼만|가격\S*\s*(알려|어떻|어떤|궁금)|메뉴판|메뉴\S*\s*(뭐|뭘|알려|보여|어떤)|how\s*much|price"
 NO_DATA = r"예약|웨이팅|대기|줄\s*(서|길)|콜키지|반려|애견|강아지|와이파이|화장실|카드\s*되|놀이방|놀이터|아기\s*의자|유아|계단|엘리베|문턱|룸\s*(있|되)|개인실|포장|배달|흡연|콘센트|조미료|24\s*시간"
 PARKING = r"주차|차\s*(를\s*)?(댈|대고|세울|세워)"
+CHOOSE = r"(번째?|번|여기|거기|그\s*집|이\s*집)\s*(으로|로)?\s*(할게|할래|갈게|갈래|가자|결정|정했)"
+NO_SHOPS = "아직 골라 드린 집이 없어유. 동네나 먹고 싶은 걸 말해 주면 먼저 찾아 볼게유."
 NOT_OLD = r"파스타|스파게티|피자|햄버거|버거|초밥|스시|쌀국수|마라탕|마라샹궈|스테이크|타코|샐러드|브런치|카레|라멘"  # 노포에 없을 수 있는 음식. AI 가 파스타를 칼국수로 바꿔 듣는다
 
 # 재료·시설처럼 잘못 믿으면 곤란한 조건. 맞춰서 빼 보되, 확인하지 못한다는 것을 추천할 때마다 알린다
@@ -86,6 +88,9 @@ def answer(message, shops, picked, total, pop):
     if has(r"몇\s*(군데|곳|개)"):
         return f"제가 아는 대전 노포는 {total}곳이에유. 동네나 먹고 싶은 걸 말해 주면 골라 드릴게유."
 
+    if shops and len(message) <= 15 and has(r"빨리|급해|급한|배고"):
+        return f"급하시면 {shops[0]['name']}부터 가 봐유. 카드에 있는 '길찾기'를 누르면 가는 길이 바로 나와유."
+
     route = has(r"어떻게\s*가|가는\s*(길|법|방법)|길\s*(찾|알려|안내)|몇\s*번\s*버스|버스\s*(뭐|몇)|directions?")
     hours = has(r"영업\s*시간|몇\s*시.{0,6}(열|닫|문|영업|까지)|언제.{0,4}(열|닫|쉬)|쉬는\s*날|휴무|정기\s*휴")
     parking = has(PARKING)
@@ -96,7 +101,7 @@ def answer(message, shops, picked, total, pop):
     best = has(r"차이|비교|어디가\s*(제일|더|젤|낫|나아|좋)|뭐가\s*(나아|낫|달라|다른)")
     clean = has(r"위생.{0,8}(맞|받|인증|등급|어때|괜찮)")
     closed = has(r"닫았|닫으면|닫혔|폐업|망했|없어졌")
-    choose = has(r"(번째?|번|여기|거기|그\s*집|이\s*집)\s*(으로|로)?\s*(할게|할래|갈게|갈래|가자|결정|정했)")
+    choose = has(CHOOSE)
     phone = has(r"전화\s*번호|연락처|전화\s*좀")
     why = has(r"왜.{0,8}(추천|골랐|이\s*집|여기)|근거")
     old = has(r"인허가|언제\s*(생겼|생긴|열었|개업|부터)|몇\s*년\s*(됐|된|되)")
@@ -107,7 +112,7 @@ def answer(message, shops, picked, total, pop):
     if not (route or hours or parking or phone or why or old or oldest or best or clean or closed or choose or stars or price or more or has(NO_DATA)):
         return None
     if not shops:
-        return "아직 골라 드린 집이 없어유. 동네나 먹고 싶은 걸 말해 주면 먼저 찾아 볼게유."
+        return NO_SHOPS
     if oldest:
         r = min(shops, key=lambda r: r["license_date"])
         return f"그중에는 {r['name']}이 제일 오래됐어유. 인허가 {r['license_date'].year}년이에유."

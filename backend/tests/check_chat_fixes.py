@@ -326,11 +326,45 @@ _s = chat.new_state() | {"menus": ["추어탕"], "area": {"district": "중구", 
 r = chat.recommend(_s, _city, "")
 assert [(it["criterion"]["label"], it["nopo"]["id"]) for it in r["items"]] == [("음식이 중요하다면", 2), ("음식이 중요하다면", 3), ("거리가 중요하다면", 1)], r["items"]
 assert r["_none"] == "유천동엔 추어탕 노포가 없어유. 음식이 중요하다면 집2·집3, 거리가 중요하다면 집1 어때유?", r["_none"]
-_t = dict(_s, prefs=["menu"], shown_ids=[2, 3, 1])
+assert chat.recommend(chat.new_state() | {"menus": ["추어탕"], "area": {"dong": "유천동"}, "prefs": ["distance"]}, _city, "")["items"][0]["nopo"]["id"] == 2  # 고른 적이 없으면 둘 다
+_r = chat.recommend(dict(_s, shown_ids=[2, 3, 4]), _city, "", True)  # 추어탕집을 다 넘겼으면 유천동의 다른 집
+assert [it["nopo"]["id"] for it in _r["items"]] == [1] and "추어탕 노포는 다 보여 드렸어유. 거리가 중요하다면 집1" in _r["_none"], _r
+_t = dict(_s, side="menu", shown_ids=[2, 3, 1])
 assert chat.recommend(_t, _city + [_mk(5, "유천동", "중구", "냉면", 36.30)], "", True)["items"][0]["nopo"]["id"] == 4  # "다른 데"는 다음 추어탕집
-_s["prefs"] = chat.parse("거리가 더 중요해", [])["prefs"]
+_s["side"] = "distance"
 assert [it["nopo"]["id"] for it in chat.recommend(_s, _city, "")["items"]] == [1]
-_s["prefs"] = chat.parse("음식이 중요해", [])["prefs"]
+_s["side"] = "menu"
 assert [it["nopo"]["id"] for it in chat.recommend(_s, _city, "")["items"]] == [2, 3, 4]
+# 손님 56명 대화에서 남았던 문제
+_und, _pr = chat.understand, chat._ME.get()
+chat.understand = lambda *a: None
+chat._ME.set({"pop": {}, "tags": {}, "priority": ["distance", "price", "likes"], "areas": [], "disliked": set()})
+_menu = lambda *names: [{"name": n, "price": 5000, "is_main": False} for n in names]
+_city = [dict(r, menus=_menu("국밥"), open_hours=None, parking=None, menu_info=None, daejeon_station_walk_min=None) for r in _city]
+_city[3] |= {"menus": _menu("해물라면")}
+_city[2] |= {"menus": _menu("라면사리"), "is_good_price": True}
+def _say(text, state):
+    return chat._decide({"message": text}, state, _city)[0]
+r = _say("거리가 더 중요해", chat.new_state() | {"menus": ["추어탕"], "area": {"district": "중구", "dong": "유천동"}, "phase": "result", "last_ids": [2, 1]})
+assert r["state"]["side"] == "distance" and [it["nopo"]["id"] for it in r["items"]] == [1], r
+r = _say("라면", chat.new_state() | {"area": {"district": "대덕구", "dong": None}})
+assert [it["nopo"]["id"] for it in r["items"]] == [4] and "메뉴에 라면 있음" in r["items"][0]["reason"], r
+r = _say("너무 싸 보이면 안 되는데", chat.new_state() | {"menus": ["추어탕"]})
+assert r["state"]["no_price"] == "strict" and 3 not in [it["nopo"]["id"] for it in r["items"]] and "price" not in r["state"]["prefs"], r
+assert chat.parse("비싸도 돼", [])["no_price"] == "any" and chat.parse("너무 비싸", [])["no_price"] is None
+r = _say("거기랑 비슷한 집", chat.new_state() | {"phase": "result", "last_ids": [2]})
+assert r["state"]["menus"] == ["추어탕"] and {it["nopo"]["id"] for it in r["items"]} == {3, 4}, r
+r = _say("주차 되나요?", chat.new_state() | {"menus": ["추어탕"]})
+assert r["type"] == "result" and "먼저 찾아 봤어유" in r["_note"] and "info" in r["state"]["cautions"], r
+assert "인허가 1980년" in _say("인허가가 언제야", chat.new_state() | {"menus": ["추어탕"]})["_tail"]
+assert _say("주차 되나요?", chat.new_state())["type"] == "reply"
+p = _fixed("멀면 안된데이", far=True, another=True)
+assert p["walk_min"] == 10 and not p["far"] and not p["another"], p
+assert not chat._food_ok(chat.new_state() | {"menus": ["칼국수"], "tags": ["뜨끈한국물"]}, dict(_city[0], tag_names=["뜨끈한국물"]))
+assert [a[0] for a in chat._said_areas("유천동 국밥이랑 오정동 국밥 중에 어디가 나아", _city, False)] == ["유천동", "오정동"]
+assert len(chat._said_areas("유천동에서 놀다가 오정동", _city, False)) == 1
+assert "큰집부터" in _ask("배고파 빨리")
+chat.understand = _und
+chat._ME.set(_pr)
 chat._closed_at, chat._walk, chat.to_public = _saved
 print("36명·실제 사이트 24명 대화에서 찾은 문제 ok")
