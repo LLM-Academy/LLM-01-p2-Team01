@@ -52,10 +52,11 @@ async function getJson(url, ms) {
 async function loadWx() {
   const cached = store('wx5')
   if (cached && cached.slot === wxSlot()) return cached.data
-  const { slot, wx, line } = await getJson('/api/weather', 7000).catch(() => ({}))
-  const j = wx || (await getJson(WX_URL, 4000))
+  const j = await getJson(WX_URL, 4000)
   const t = Math.round(j.current.temperature_2m)
   const c = j.current.weather_code
+  // 달수 한마디. AI 가 늦거나 못 쓰면 정해 둔 문구가 나온다
+  const { slot, line } = await getJson(`/api/weather?code=${c}&temp=${j.current.temperature_2m}`, 12000).catch(() => ({}))
   const rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82)
   const sum = (a) => (a || []).reduce((x, y) => x + (y || 0), 0)
   const pr = sum(j.hourly?.precipitation)

@@ -1,21 +1,19 @@
-"""홈 날씨와 달수의 한마디. 하루 4번(7·11·17·21시)만 새로 만들어 모두에게 같은 것을 준다."""
+"""홈 날씨에 달수가 하는 한마디. 하루 4번(7·11·17·21시) 새로 만들고, 같은 날씨면 모두에게 같은 것을 준다.
 
-import json
+날씨는 화면이 받아서 보낸다. 배포 서버에서 Open-Meteo 를 부르면 자주 거절당한다 (2026-12-16 확인)."""
+
 import threading
 import time
-import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from app.agent.weather import weather_line
+from app.agent.weather import feel_of, weather_line
 
 KST = timezone(timedelta(hours=9))
 SLOTS = {7: "아침", 11: "점심", 17: "저녁", 21: "밤"}
-RETRY = 600  # 날씨나 AI 가 실패하면 이만큼(초) 뒤에 다시 부른다
-URL = ("https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,weather_code"
-       "&hourly=precipitation,snowfall&past_hours=6&forecast_hours=1&timezone=Asia%2FSeoul")
+RETRY = 600  # AI 가 실패하면 이만큼(초) 뒤에 다시 부른다
 
 _lock = threading.Lock()
-_now = {"slot": None, "wx": None, "line": None, "why": "", "retry_at": 0}
+_now = {"slot": None, "lines": {}}  # lines: (하늘, 체감) → (문구, 까닭, 다시 부를 때)
 
 
 def slot_of(now):
@@ -40,22 +38,18 @@ def sky_of(code):
     return "눈" if code <= 86 else "천둥"
 
 
-def today():
-    """{"slot", "wx": Open-Meteo 응답 | None, "line": {"menu", "text"} | None, "why": line 이 없는 까닭}"""
+def today(code, temp):
+    """{"slot", "line": {"menu", "text"} | None, "why": line 이 없는 까닭}"""
     now = datetime.now(KST)
     slot, hour, turn = slot_of(now)
+    sky = sky_of(code)
+    # 날씨 종류별로 따로 둔다. 누가 엉뚱한 날씨를 보내도 남의 화면은 그대로고, AI 호출 수도 묶인다
+    key = sky, feel_of(temp)
     with _lock:  # 여럿이 한꺼번에 열어도 AI 는 한 번만 부른다
         if _now["slot"] != slot:
-            _now.update(slot=slot, wx=None, line=None, why="", retry_at=0)
-        if not _now["line"] and time.monotonic() >= _now["retry_at"]:
-            try:
-                if not _now["wx"]:
-                    with urllib.request.urlopen(URL, timeout=3) as res:
-                        _now["wx"] = json.load(res)
-                cur = _now["wx"]["current"]
-                _now["line"], _now["why"] = weather_line(slot, turn, SLOTS[hour], now.month,
-                                                          sky_of(cur["weather_code"]), cur["temperature_2m"])
-            except Exception as e:  # 날씨가 안 와도 화면은 스스로 불러오거나 계절 문구를 쓴다
-                _now["why"] = f"오류: {type(e).__name__}"
-            _now["retry_at"] = time.monotonic() + RETRY
-        return {k: _now[k] for k in ("slot", "wx", "line", "why")}
+            _now.update(slot=slot, lines={})
+        line, why, retry_at = _now["lines"].get(key, (None, "", 0))
+        if not line and time.monotonic() >= retry_at:
+            line, why = weather_line(slot, turn, SLOTS[hour], now.month, sky, temp)
+            _now["lines"][key] = line, why, time.monotonic() + RETRY
+        return {"slot": slot, "line": line, "why": why}

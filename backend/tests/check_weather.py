@@ -1,7 +1,6 @@
 """날씨 한마디 시험. backend 폴더에서: python -m tests.check_weather
 ai 를 붙이면 환경변수 LLM_API_KEY 로 실제 문장도 만들어 본다(돈이 조금 든다)."""
 
-import io
 import json
 import re
 import sys
@@ -41,15 +40,16 @@ ai.ask_json = lambda name, system, data, *a: tries.append(1) or {"menu": data["�
 assert ai.weather_line("2026-12-17-7", 0, "아침", 12, "구름", 5)[0] and len(tries) == 2
 ai.ask_json = real_ask
 
-# AI 는 시간대마다 한 번만, 실패하면 잠시 쉬었다가
+# AI 는 시간대와 날씨마다 한 번만, 실패하면 잠시 쉬었다가
 calls = []
-svc._now.update(slot=None)
-svc.urllib.request.urlopen = lambda *a, **k: io.BytesIO(b'{"current":{"weather_code":3,"temperature_2m":5}}')
 real, svc.weather_line = svc.weather_line, lambda *a: calls.append(a) or (None, "AI 답 없음")
-assert svc.today()["line"] is None and svc.today()["why"] == "AI 답 없음" and svc.today()["wx"] and len(calls) == 1
-svc._now["retry_at"] = 0
-svc.weather_line = lambda *a: ({"menu": "국밥", "text": "x"}, "")
-assert svc.today()["line"] and svc.today()["line"]["menu"] == "국밥"
+assert svc.today(3, 5)["line"] is None and svc.today(2, 6)["why"] == "AI 답 없음" and len(calls) == 1
+svc.weather_line = lambda *a: ({"menu": "국밥", "text": a[4]}, "")
+assert svc.today(3, 5)["line"] is None, "쉬는 동안은 다시 부르지 않는다"
+assert svc.today(61, 5)["line"]["text"] == "비" and svc.today(71, 5)["line"]["text"] == "눈"
+svc._now["lines"].clear()
+assert svc.today(3, 5)["line"]["text"] == "구름"
+
 print("규칙 통과")
 
 if len(sys.argv) > 1:
