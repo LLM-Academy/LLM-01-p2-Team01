@@ -140,3 +140,35 @@ assert _heard("도룡 쪽", "도룡동")["dongs"] == [("도룡동", "유성구")
 assert _heard("도안동에서 출발해서 봉명동에서 먹을래", "봉명동")["dongs"] == [("봉명동", "유성구")]
 chat._geocode, chat._decide_after_place = _saved
 print("AI 가 바꿔 적은 동 ok")
+
+# 노포가 없는 동이라는 설명은 AI ② 가 말을 바꿔도 남는다
+_saved = chat.all_confirmed, chat.for_chat, chat._decide, chat.speak
+chat.all_confirmed, chat.for_chat = (lambda: []), (lambda user_id: {"disliked": set()})
+chat._decide = lambda req, state, rows: ({"type": "question", "message": "기본", "state": state, "_options": [1], "_note": "관저동엔 노포가 없어유."}, "")
+chat.speak = lambda resp, *a: resp.update(message="AI 말")
+assert chat.handle({})["message"] == "관저동엔 노포가 없어유. AI 말"
+chat.all_confirmed, chat.for_chat, chat._decide, chat.speak = _saved
+print("안내 문장 지키기 ok")
+
+# 동네 바꾸기: 새 동네를 안 말했으면 어느 동네인지 묻고, 음식은 기억한다
+for text in ("동네를 바꾸고 싶어", "다른 동네 추천해줘", "다른 동네로 바꿀래", "여기 말고", "이 동네 별로야", "지역 변경", "다른 데로 갈래"):
+    s = chat.new_state() | {"phase": "result", "menus": ["국밥"], "area": {"district": "유성구", "dong": "봉명동"}, "asked": ["first", "area"]}
+    r, _ = chat._decide({"message": text}, s, [])
+    assert r["state"]["pending"] == "area" and not r["state"]["area"]["dong"] and r["state"]["menus"] == ["국밥"], text
+for text in ("동네 분위기 좋은 데", "국밥으로 바꿔줘", "다른 음식 먹을래", "다른 집 보여 줘", "그 동네 맛집"):
+    assert not chat._has(chat.CHANGE_AREA, text), text
+s = chat.new_state() | {"area": {"district": "유성구", "dong": "봉명동"}}
+assert chat._wants_other_area(s, "다른 데 추천해줘")  # 추천 전
+assert not chat._wants_other_area(s | {"phase": "result"}, "다른 데 보여 줘")  # 추천 뒤에는 다른 가게
+assert not chat._wants_other_area(chat.new_state(), "다른 데 추천해줘")
+assert chat._decide({"message": "처음부터 다시 할래"}, s, [])[0]["state"] == chat.new_state()
+# 맞는 집이 없으면 무엇 때문인지 말하고, AI 가 바꾸지 못한다
+_shop = {"dong": "봉명동", "district": "유성구", "category": "한식", "menu_keyword": "국밥", "tag_names": []}
+s = chat.new_state() | {"area": {"district": "유성구", "dong": "봉명동"}, "menus": ["냉면"]}
+_saved = chat._excluded, chat._closed_at
+chat._excluded, chat._closed_at = (lambda s, r: False), (lambda r, w: True)
+_items = [{"nopo": {"dong": "어은동"}, "widened": "거리"}]
+assert chat._none_note(s, [_shop], _items).startswith("봉명동엔 냉면 노포가 없어유. 대신 어은동에서"), chat._none_note(s, [_shop], _items)
+assert "1곳 있는데 지금 문 연 데가 없어유" in chat._none_note(s | {"menus": ["국밥"]}, [_shop], _items)
+chat._excluded, chat._closed_at = _saved
+print("동네 바꾸기·없다고 말하기 ok")
