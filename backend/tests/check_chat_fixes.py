@@ -202,3 +202,135 @@ assert chat._none_note(s, [_shop], _items).startswith("봉명동엔 냉면 노�
 assert "1곳 있는데 지금 문 연 데가 없어유" in chat._none_note(s | {"menus": ["국밥"]}, [_shop], _items)
 chat._excluded, chat._closed_at = _saved
 print("동네 바꾸기·없다고 말하기 ok")
+
+# ── 24명으로 대화해 보고 찾은 문제 (12/16) ──
+from app.services import chat_answers as ans
+
+_real = chat.datetime
+def _clock(h, m=0):
+    class Clock(_real):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 16, h, m, tzinfo=tz)  # 수요일
+    chat.datetime = Clock
+def _heard_when(*texts):
+    s = chat.new_state()
+    for t in texts:
+        p = chat.parse("", [])
+        p["when"] = chat.parse_when(t)
+        chat.apply_parsed(s, p)
+    return s["when"]["date"][5:], s["when"]["min"]
+_clock(20)
+for texts, want in {("밤 11시에도 열어?",): ("12-16", 1380), ("11시에 가려고",): ("12-16", 1380), ("새벽 1시에 문 연 데",): ("12-17", 60), ("밤 12시",): ("12-17", 0),
+                    ("내일 아침 7시에 도착",): ("12-17", 420), ("오늘 점심",): ("12-17", 720), ("저녁",): ("12-16", 1200), ("토요일 저녁 7시", "일요일로 옮기면?"): ("12-20", 1140), ("오늘 저녁", "내일로 바꿔줘"): ("12-17", 1110),
+                    ("12월 19일", "11시"): ("12-19", 660), ("내일 낮 12시",): ("12-17", 720), ("내일 저녁 7시 반",): ("12-17", 1170)}.items():
+    assert _heard_when(*texts) == want, (texts, _heard_when(*texts))
+_s = chat.new_state()
+_p = chat.parse("오늘 점심", [])
+chat.apply_parsed(_s, _p)
+chat.weather_for, _w = (lambda w: {"kind": None, "text": ""}), chat.weather_for
+assert chat._when_note(_s)[0].startswith("오늘 점심은 벌써 지나서 12/17(목) 점심 기준으로"), chat._when_note(_s)
+chat.weather_for = _w
+_clock(12, 30)
+assert _heard_when("점심") == ("12-16", 750)
+chat.datetime = _real
+
+# 지난 회식은 같이 갈 사람이 아니고, 같이 갈 사람을 바꾸면 앞사람 때문에 뺀 것도 거둔다. 고기를 직접 말하면 부모님과 가도 찾는다
+assert chat.parse("어제 회식했더니 속이 쓰려", [])["with"] is None and chat.parse("오늘 회식이야", [])["with"] == "여럿"
+_s = chat.new_state()
+chat._set_with(_s, "여럿")
+chat._set_with(_s, "혼자")
+assert _s["exclude_moods"] == []
+_s["categories"] = ["고기"]
+chat._set_with(_s, "부모")
+assert _s["categories"] == ["고기"] and _s["exclude_categories"] == ["주점"], _s
+# "고기 말고" 뒤에 "그냥 고기"
+_s = chat.new_state()
+for t in ("고기 말고", "아 그냥 고기"):
+    chat.apply_parsed(_s, chat.parse(t, []))
+assert _s["categories"] == ["고기"] and _s["exclude_categories"] == []
+assert chat.parse("서구청 근처", [])["districts"] == [] and chat.parse("유성구청", [])["districts"] == [] and chat.parse("서구", [])["districts"] == ["서구"]
+
+# 돼지고기·채식·알레르기: 뺄 수 있는 만큼 빼고, 확인 못 한다고 알린다
+assert ans.cautions("돼지고기 못 먹어") == ans.cautions("I don't eat pork") == ans.cautions("할랄") == ["pork"] and ans.cautions("돼지고기 먹자") == []
+assert ans.cautions("애가 새우 알레르기 있어요") == ["allergy"] and ans.cautions("주차되는 데") == ["info"] and ans.cautions("비건") == ["veg"]
+_s = chat.new_state() | {"cautions": ["pork"]}
+_rows = [{"menu_keyword": m, "dong": None, "district": None} for m in ("국밥", "칼국수", "순대", "소고기")]
+_pork = lambda name, *menus: ans.sells_pork({"name": name, "menus": [{"name": m, "is_main": True} for m in menus]})
+assert _pork("아리랑식당", "순대국밥") and _pork("정순대") and not _pork("함경도집", "소머리국밥")
+def _fixed(text, **ai):
+    plain = chat.parse(text, _rows)
+    p = dict(plain, by_ai=True, **ai)
+    chat._fix_ai(p, plain, _s, text)
+    return p
+p = _fixed("돼지고기 못 먹어", ex_menus=["백숙·삼계탕"], ex_categories=["고기"])
+assert "순대" in p["ex_menus"] and "백숙·삼계탕" not in p["ex_menus"] and not p["ex_categories"] and not p["categories"], p
+p = _fixed("국밥", menus=["국밥", "순대"])
+assert p["menus"] == ["국밥"] and "순대" in p["ex_menus"]
+_s = chat.new_state()
+assert _fixed("국밥집", menus=["국밥"], categories=["밥·국"])["categories"] == []
+assert _fixed("그람 딴 디는", another=True, ex_menus=["국밥"])["ex_menus"] == [] and _fixed("국물 말고 다른 거", another=True, ex_tags=["뜨끈한국물"])["ex_tags"]
+assert _fixed("어제 회식했더니", **{"with": "여럿"})["with"] is None
+
+# 추천이 아닌 말: 추천 전에는 먼저 찾아 보자고 하고, 추천 뒤에는 DB 에 있는 것만 답한다
+_home = {"id": 1, "name": "큰집", "menus": [{"name": "국밥", "price": 9000, "is_main": True}], "open_hours": None, "parking": None, "license_date": chat.date(1980, 1, 1)}
+_ask = lambda t, shops=(_home,), i=None: ans.answer(t, list(shops), i, 431, {})
+assert "국밥 9,000원" in _ask("이거 얼마야?") and "국밥 9,000원" in _ask("How much is it?")
+assert "길찾기" in _ask("첫번째 집 어떻게 가?", i=0) and "몰라유" in _ask("놀이방 있나요") and "1980년" in _ask("인허가가 언제야")
+assert all("아직 골라 드린 집이 없어유" in _ask(t, ()) for t in ("두 번째 집 좀 더 알려주세요", "주차 되나요", "전화번호 좀 불러주게"))
+assert all("뭘유" in _ask(t) for t in ("고마워", "ㄱㅅㄱㅅ", "고맙네 수고하시게")) and "알겠어유" in _ask("됐어 안 먹어") and "AI" in _ask("너 사람이야?")
+assert chat.parse("두 번째는 별로", [])["another"] and not chat.parse("두 번째 집 어때", [])["another"]
+assert "큰집이 제일 오래됐어유" in _ask("그 중에 제일 오래된 데") and _ask("로또 번호 알려줘") is None
+p = chat.parse("다리가 아파서 멀리는 못 가네", [])
+assert p["walk_min"] == 10 and not p["far"] and chat.parse("좀 멀다", [])["far"]
+assert all(_ask(t) is None for t in ("좀 멀다", "매콤한 거", "상관없어", "얼마나 걸어야 해", "엄마랑"))
+# 조건이 섞이면 답하지 않고 추천으로 간다
+_seen = []
+_saved = chat.understand, chat._decide_message
+chat.understand, chat._decide_message = (lambda *a: None), (lambda req, s, r, m, p: _seen.append(m))
+for t in ("주차되는 국밥집", "고마운데 칼국수로 바꿔 줘", "새벽 1시에 문 연 데 있어?", "둔산동에 몇 군데 있어?"):
+    chat._decide({"message": t}, chat.new_state(), [dict(r, id=i, tag_names=[], name="큰가게") for i, r in enumerate(_rows)])
+assert len(_seen) == 4, _seen
+chat.understand, chat._decide_message = _saved
+# 실제 사이트(AI 켜짐)에서 찾은 문제
+_s = chat.new_state()
+assert _fixed("한정식은?", menus=["백숙·삼계탕"])["menus"] == ["찌개·백반"]
+assert _fixed("모르겠는데", offtopic=True)["offtopic"] is False and _fixed("ㅎㅎ", offtopic=True)["offtopic"] is False and _fixed("파이썬 코드 짜 줘", offtopic=True)["offtopic"]
+assert _fixed("둔산동 데이트", **{"with": None})["with"] == "연인"
+p = _fixed("고기는 어때", menus=["두루치기"])
+assert p["categories"] == ["고기"] and not p["menus"]
+assert _fixed("소고기 먹자", menus=["소고기"])["menus"] == ["소고기"]
+p = _fixed("해장국", menus=["국밥"], tags=["해장"], categories=["밥·국"])
+assert not p["tags"]
+_town = [dict(_home, id=i, name=n, dong="중동", district="동구", category="밥·국", menu_keyword="국밥", is_good_price=False, is_model_restaurant=i == 1, is_food_safe=False) for i, n in enumerate(("별난집", "태화장", "성심당"))]
+_name = lambda t: (ans.named_shop(t, _town) or {}).get("name")
+assert (_name("별난집 알아?"), _name("태화장은 어때"), _name("태화장"), _name("별난집 두루치기 얼마야")) == ("별난집", "태화장", "태화장", "별난집")
+assert not any(_name(t) for t in ("성심당 근처 국숫집", "성심당은 알아요", "성심당에서 출발", "성심당 들렀다가 칼국수", "국밥"))
+assert "모범음식점" in _ask("두 번째 집은 위생 인증 받은 거 맞아?", _town, 1) and "태화장: 중동, 국밥, 인허가 1980년" in _ask("첫 번째랑 두 번째 차이가 뭐야", _town)
+assert "광고 아니" in _ask("광고 아니야?", ()) and "길찾기" in _ask("첫번째로 할게") and "장담" in _ask("진짜 맛있는 거 맞아?", ())
+assert chat.parse("멀면 안된데이", [])["walk_min"] == 10 and not chat.parse("멀면 안된데이", [])["far"]
+# 추천 뒤 "아무거나": 앞에서 말한 음식을 잊고 다시 고른다
+_saved = chat.understand, chat.recommend
+chat.understand, chat.recommend = (lambda *a: None), (lambda s, *a, **k: {"type": "result", "state": s})
+chat._ME.set({"pop": {}})  # 위에서 handle 을 시험하며 바꿔 둔 값
+r, _ = chat._decide({"message": "그럼 아무거나"}, chat.new_state() | {"phase": "result", "menus": ["칼국수"], "last_ids": [1]}, _town)
+assert r["type"] == "result" and r["state"]["menus"] == [], r
+chat.understand, chat.recommend = _saved
+# 말한 동네에 그 음식이 없으면 "음식이 중요하다면 / 거리가 중요하다면" 두 갈래로 보여 주고, 하나를 고르면 그쪽만
+_mk = lambda i, dong, gu, menu, lat: {"id": i, "name": f"집{i}", "dong": dong, "district": gu, "category": "밥·국", "menu_keyword": menu, "tag_names": [], "lat": lat, "lng": 127.4,
+                                      "license_date": chat.date(1980, 1, 1), "is_good_price": False, "is_model_restaurant": False, "is_food_safe": False}
+_city = [_mk(1, "유천동", "중구", "국밥", 36.30), _mk(2, "오정동", "대덕구", "추어탕", 36.36), _mk(3, "법동", "대덕구", "추어탕", 36.37), _mk(4, "신탄진동", "대덕구", "추어탕", 36.45)]
+_saved = chat._closed_at, chat._walk, chat.to_public
+chat._closed_at, chat._walk, chat.to_public = (lambda r, w: False), (lambda s, r: (None, "대전역", "landmark")), (lambda r: r)
+_s = chat.new_state() | {"menus": ["추어탕"], "area": {"district": "중구", "dong": "유천동"}}
+r = chat.recommend(_s, _city, "")
+assert [(it["criterion"]["label"], it["nopo"]["id"]) for it in r["items"]] == [("음식이 중요하다면", 2), ("음식이 중요하다면", 3), ("거리가 중요하다면", 1)], r["items"]
+assert r["_none"] == "유천동엔 추어탕 노포가 없어유. 음식이 중요하다면 집2·집3, 거리가 중요하다면 집1 어때유?", r["_none"]
+_t = dict(_s, prefs=["menu"], shown_ids=[2, 3, 1])
+assert chat.recommend(_t, _city + [_mk(5, "유천동", "중구", "냉면", 36.30)], "", True)["items"][0]["nopo"]["id"] == 4  # "다른 데"는 다음 추어탕집
+_s["prefs"] = chat.parse("거리가 더 중요해", [])["prefs"]
+assert [it["nopo"]["id"] for it in chat.recommend(_s, _city, "")["items"]] == [1]
+_s["prefs"] = chat.parse("음식이 중요해", [])["prefs"]
+assert [it["nopo"]["id"] for it in chat.recommend(_s, _city, "")["items"]] == [2, 3, 4]
+chat._closed_at, chat._walk, chat.to_public = _saved
+print("36명·실제 사이트 24명 대화에서 찾은 문제 ok")

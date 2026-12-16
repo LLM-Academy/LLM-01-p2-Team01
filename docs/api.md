@@ -95,7 +95,7 @@
 | `question` | 다음 질문 | `options` (글로 쓰는 중에도 보냄. 화면은 고르기일 때만 보여 줌) |
 | `result` | 노포 1~3곳 추천 (딱 맞는 곳이 2곳이면 2곳만, 까닭은 `widened_note`) | `items`, `widened_note` |
 | `priority` | "뭐가 제일 중요해유?" | `options` |
-| `reply` | 출발지 묻기, 데이터에 없는 것, 대전 밖, 목록 끝 | 없음 |
+| `reply` | 출발지 묻기, 데이터에 없는 것, 대전 밖, 목록 끝, 인사, 추천한 집의 가격·업력·별점 답 (`chat_answers.py`, AI 안 씀) | 없음 |
 | `start` | 코스 출발지를 찾음 | `start` (`name`, `lat`, `lng`. 대전역·성심당·볼파크는 좌표 대신 `key`) |
 | `refuse` | 범위 밖 | 없음 (`message`는 "그건 제가 잘 모르겠어유. 대전 노포 찾는 건 자신 있으니께 그거 물어봐 줘유.") |
 
@@ -124,8 +124,8 @@
 |---|---|
 | `options[].id` | 보기는 `food:국밥`처럼 `종류:값`, `any`(상관없음), `other`(그 외 직접 입력) |
 | `options[].count` | 그 보기를 고르면 남는 후보 수 |
-| `criterion.key` | `distance` `price` `hygiene` `years` `menu`. "뭐가 제일 중요해유?"로 줄 세운 목록이면 `criterion`은 `null` |
-| `criterion.label` | 화면에 그대로 보여 줄 멘트 ("걷기 귀찮다면" 등, 기획서 5-2 ④) |
+| `criterion.key` | `distance` `price` `hygiene` `years` `menu`. "뭐가 제일 중요해유?"로 줄 세운 목록이거나, 출발지를 몰라 거리로 고를 수 없어 채운 집이면 `criterion`은 `null` |
+| `criterion.label` | 화면에 그대로 보여 줄 멘트 ("걷기 귀찮다면" 등, 기획서 5-2 ④). 말한 곳에 그 음식이 없으면 "음식이 중요하다면"(같은 음식, 다른 동네)과 "거리가 중요하다면"(근처의 다른 음식) |
 | `distance_from.kind` | `said`(말한 출발지) `landmark`(동네 랜드마크) |
 | `widened` | 넓힌 조건 이름 (`"음식"` 등). 안 넓혔으면 `null` |
 | priority `options[].id` | `by:distance` `by:price` `by:hygiene` `by:menu` `by:years` `by:mood` |
