@@ -1,6 +1,9 @@
 """날씨 한마디 시험. backend 폴더에서: python -m tests.check_weather
 ai 를 붙이면 환경변수 LLM_API_KEY 로 실제 문장도 만들어 본다(돈이 조금 든다)."""
 
+import io
+import json
+import re
 import sys
 from datetime import datetime
 
@@ -21,14 +24,24 @@ for t in (0, 1):
 assert all(len(m) <= 4 for pool in (ai.COMMON, ai.UNUSUAL) for group in pool for m in group)
 ok = lambda menu, text, sky="구름": ai.is_ok({"menu": menu, "text": text}, sky)
 assert ok("동태찌개", "손 시린 날엔 동태찌개 앞에 앉아야쥬.")
+# 매뉴얼에 적은 예시가 우리 규칙에 걸리면 안 된다
+for ex in re.findall(r'^\{"menu".*\}$', ai.load_prompt("weather.md"), re.M):
+    ex = json.loads(ex)
+    assert ok(ex["menu"], ex["text"]), ex
 assert ok("파전", "비 오는 날엔 파전이쥬.", "비") and not ok("파전", "비 오는 날엔 파전이쥬.")
 assert not ok("국밥", "3도니까 국밥 드세유.") and not ok("국밥", "맛있는 국밥 어때유?")
 assert not ok("국밥", "추운데 찌개 어때유?") and not ok("국밥", "추운 날엔 국밥이 좋아요.")
 
+# 규칙에 걸리면 한 번 더 써 보게 한다
+real_ask, tries = ai.ask_json, []
+ai.ask_json = lambda name, system, data, *a: tries.append(1) or {"menu": data["메뉴 후보"][0], "text": data["메뉴 후보"][0] + (" 맛집이유." if len(tries) == 1 else " 생각나네유.")}
+assert ai.weather_line("2026-12-17-7", 0, "아침", 12, "구름", 5) and len(tries) == 2
+ai.ask_json = real_ask
+
 # AI 는 시간대마다 한 번만, 실패하면 잠시 쉬었다가
 calls = []
 svc._now.update(slot=None)
-svc.urllib.request.urlopen = lambda *a, **k: __import__("io").BytesIO(b'{"current":{"weather_code":3,"temperature_2m":5}}')
+svc.urllib.request.urlopen = lambda *a, **k: io.BytesIO(b'{"current":{"weather_code":3,"temperature_2m":5}}')
 real, svc.weather_line = svc.weather_line, lambda *a: calls.append(a) and None
 assert svc.today()["line"] is None and svc.today()["wx"] and len(calls) == 1
 svc._now["retry_at"] = 0
