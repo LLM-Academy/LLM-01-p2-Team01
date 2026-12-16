@@ -39,7 +39,7 @@ FIRST_EXAMPLES = [
     "대전역에서 출발, 해장할 국밥",
     "성심당 들렀다가 걸어갈 수 있는 국숫집",
     "6시 반 경기 전에 볼파크 근처 노포",
-    "엄마랑 조용한 데서 저녁",
+    "둔산동에서 엄마랑 조용한 저녁",
 ]
 AFTER_EXAMPLES = ["첫 번째 좀 멀다", "국물 말고 다른 거", "다른 데 보여 줘"]
 
@@ -101,6 +101,7 @@ def _load_aliases():
 
 
 ALIASES = _load_aliases()
+AREA_CHOICES = ("둔산", "유성")  # "어느 동네로 가셔유?" 보기에 더 넣는 동네
 
 OUTSIDE_WORDS = r"세종|청주|천안|공주|논산|계룡|옥천|서울|부산|대구|광주|인천|울산|수원|전주|제주|강릉|여수|경주"
 CATEGORY_WORDS = [
@@ -178,6 +179,58 @@ def _menu_words(rows):
 
 def _dongs(rows):
     return sorted({r["dong"] for r in rows if r["dong"]}, key=len, reverse=True)
+
+
+# 동네 이름 사이에 오면 "둔산/갈마/봉명", "둔산이나 갈마"처럼 이어 말한 것으로 본다
+AREA_JOIN = r"동?\s*(?:쪽|근처)?\s*(?:이나|이랑|나|랑|하고|또는|혹은|아니면|[,/·]|\s)\s*"
+# '동'을 빼면 다른 뜻으로도 쓰는 이름. "○○ 쪽"이라고 하거나, 동네를 물었을 때의 답이거나, 다른 동네와 이어 말했을 때만 동네로 본다
+VAGUE_DONGS = set("은행 문화 대화 대사 오류 중앙 가장 하기 성남 산성 삼성 대성 태평 대별 장안 신대 "
+                  "가정 사정 계산 구성 안산 신촌 마산 송정 용산 상대 신일 복용 원정 부수 이사 성북 신상 신하 문지 대정".split())
+# 우리 노포가 없을 수도 있는 대전의 동 (법정동과 행정동). 위치는 그때 카카오 주소 검색으로 찾는다
+CITY_DONGS = [d + "동" for d in (
+    "원 정 중 소제 신안 인 신흥 효 천 가오 대별 이사 대성 장척 소호 구도 삼괴 상소 하소 낭월 판암 삼정 용운 대 자양 가양 용전 성남 홍도 "
+    "삼성 추 효평 직 비룡 주산 용계 마산 세천 신상 신하 신촌 사성 내탑 오 주촌 산내 대청 신인 "
+    "은행 선화 목 중촌 대흥 문창 석교 호 옥계 부사 용두 오류 태평 유천 문화 산성 사정 안영 구완 무수 침산 목달 정생 어남 금 대사 "
+    "복수 변 도마 정림 용문 탄방 둔산 괴정 가장 내 갈마 월평 만년 가수원 도안 관저 흑석 매노 산직 장안 평촌 우명 원정 용촌 봉곡 기성 "
+    "원내 교촌 대정 학하 계산 성북 세 송정 방 봉명 구암 덕명 복용 장대 궁 어은 구성 노은 지족 죽 하기 추목 신봉 외삼 안산 반석 수남 "
+    "신성 도룡 가정 장 방현 화암 덕진 자운 전민 문지 원촌 탑립 용산 관평 봉산 송강 금고 금탄 신 둔곡 구룡 상대 원신흥 갑 온천 진잠 "
+    "오정 대화 읍내 연축 신대 와 법 중리 비래 송촌 이현 갈전 황호 미호 부수 용호 석봉 덕암 목상 문평 신일 신탄진 상서 회덕").split()]
+# 이름 뒤에 올 수 있는 말. "중동요리"·"대동소이"처럼 이어지는 낱말은 동네가 아니다
+AREA_END = r"(?=$|[^가-힣]|쪽|근처|중에|에|으로|로|이요|요(?!리)|이유|유(?!원)|이나|랑|도\s)"
+
+
+def _said_areas(message, rows, asked):
+    """말한 동네 전부 [(이름, 동 목록, 구 목록)]. '갈마'처럼 '동'을 빼거나 여러 곳을 이어 말해도 알아듣는다.
+    노포가 없는 동은 동 목록이 비어 있다. asked: 방금 "어느 동네로 가셔유?"라고 물었나."""
+    gu = {r["dong"]: r["district"] for r in rows if r["dong"]}
+    areas = {d: ([x for x in gu if gu[x] == d], [d]) for d in DISTRICTS}
+    areas |= {n: (d, g) for n, d, g in ALIASES if d not in ([n], [n + "동"])}
+    areas["성심당"] = areas["성심당 근처"]
+    full = {}
+    for dong in [*gu, *CITY_DONGS]:
+        here = ([dong], [gu[dong]]) if dong in gu else ([], [])
+        for name in (dong, dong[:-1]):
+            if len(name) >= 2 and name not in areas:
+                areas[name], full[name] = here, dong
+    name = "|".join(re.escape(n) for n in sorted(areas, key=len, reverse=True))
+    m = re.search(rf"(?<![가-힣])(?:{name})(?:{AREA_JOIN}(?:{name}))+(?:동(?![가-힣]))?{AREA_END}", message)
+    if m:
+        said = list(dict.fromkeys(re.findall(name, m.group())))
+        if not re.search(r"[,/·]|나\s|이나|랑|하고|또는|혹은|아니면", m.group()):
+            said = [a for a in said if asked or a not in VAGUE_DONGS]
+            # "유성 봉명동", "중구 은행동"처럼 좁혀 말한 것이면 넓은 쪽은 뺀다
+            said = [a for a in said if not any(areas[b][0] and set(areas[b][0]) < set(areas[a][0]) for b in said)]
+        if said:
+            return [(full.get(n, n) if len(said) == 1 else n, *areas[n]) for n in said]
+    for n in sorted(full, key=len, reverse=True):
+        end = AREA_END
+        if n in VAGUE_DONGS:
+            end = r"(?=\s*(?:쪽|근처|에서|으로|로\s))" if asked else r"(?=\s*(?:쪽|근처))"
+            if asked and re.fullmatch(rf"\s*(?:(?:난|나는|저는|음|그럼)\s+)?{n}\s*(?:에서|으로|로|이요|요|이유|유)?(?:\s*(?:갈\S*|가\S{{1,3}}))?[\s.!~]*", message):
+                end = ""
+        if re.search(rf"(?<![가-힣]){n}{end}", message):
+            return [(full[n], *areas[n])]
+    return []
 
 
 def _has(pattern, text):
@@ -514,7 +567,13 @@ def _options_area(state, cands):
             by_d[r["district"]] = by_d.get(r["district"], 0) + 1
         opts = [{"id": f"district:{d}", "label": d, "count": n}
                 for d, n in sorted(by_d.items(), key=lambda kv: -kv[1])[:3]]
-    return opts[:3]
+    else:
+        # 대전역·성심당·야구장만 있으면 그중에서만 골라야 하는 줄 안다. 자주 가는 동네도 보기에 넣는다
+        for name, dongs, _ in ALIASES:
+            n = sum(1 for r in cands if r["dong"] in dongs)
+            if name in AREA_CHOICES and n:
+                opts.append({"id": f"alias:{name}", "label": f"{name} 쪽", "count": n})
+    return opts
 
 
 def _options_food(state, cands):
@@ -792,7 +851,7 @@ def _when_note(state):
 
 
 QUESTIONS = {
-    "area": "어느 동네로 가셔유?",
+    "area": "어느 동네로 가셔유? 둔산, 유성, 대전역처럼 동네 이름만 말해도 돼유.",
     "when": "언제 가셔유? 그날 문 여는 집이랑 날씨 보고 골라 드릴게유.",
     "food": "뭐가 땡겨유?",
     "walk": "얼마나 걸을 수 있어유?",
@@ -1179,6 +1238,8 @@ def _geocode(name):
         return None
     url = ("https://dapi.kakao.com/v2/local/search/keyword.json?size=1&x=127.38&y=36.35&sort=accuracy&query="
            + urllib.parse.quote(name))
+    if name in CITY_DONGS:  # 장소 검색은 '도안동'에 엉뚱한 가게를 준다. 동은 주소로 찾는다
+        url = "https://dapi.kakao.com/v2/local/search/address.json?size=1&query=" + urllib.parse.quote("대전 " + name)
     try:
         req = urllib.request.Request(url, headers={"Authorization": f"KakaoAK {key}"})
         with urllib.request.urlopen(req, timeout=3) as res:
@@ -1189,10 +1250,19 @@ def _geocode(name):
     if docs:
         d = docs[0]
         words = d["address_name"].split()  # "대전 서구 둔산동 1036"
-        hit = {"name": d["place_name"], "lat": float(d["y"]), "lng": float(d["x"]),
+        hit = {"name": d.get("place_name") or name, "lat": float(d["y"]), "lng": float(d["x"]),
                "dong": next((w for w in words if w.endswith(("동", "가"))), None), "daejeon": words[0].startswith("대전")}
     _GEO[name] = hit
     return hit
+
+
+def _nearby_area(name, rows):
+    """노포가 없는 동 → 거기서 가장 가까운 노포가 있는 동 (이름, 동 목록, 구 목록). 위치를 못 찾으면 None."""
+    g = _geocode(name if name.endswith("동") else name + "동")
+    if not g or not g["daejeon"]:
+        return None
+    row = min((r for r in rows if r.get("lat") and r["dong"]), key=lambda r: _walk_from(g["lat"], g["lng"], r))
+    return row["dong"], [row["dong"]], [row["district"]]
 
 
 def _spot_name(message):
@@ -1258,7 +1328,8 @@ def _unknown_place(state, p, message, rows):
     if g["dong"] and any(r["dong"] == g["dong"] for r in rows):
         return f"{g['name']} 바로 근처(걸어서 15분)엔 노포가 없어유. 대신 같은 동네인 {g['dong']}에서 찾아 볼게유.", {**spot, "dong": g["dong"]}
     m, r = near[0]
-    return f"{g['name']} 근처엔 노포가 없어유. 그나마 가까운 {r['dong']}({r['name']}, 걸어서 {m}분쯤)에서 찾아 볼게유.", {**spot, "dong": r["dong"]}
+    far = f"걸어서 {m}분쯤" if m <= DEFAULT_RADIUS else f"{m * 75 / 1000:.0f}km쯤"
+    return f"{g['name']} 근처엔 노포가 없어유. 그나마 가까운 {r['dong']}({r['name']}, {far})에서 찾아 볼게유.", {**spot, "dong": r["dong"]}
 
 
 def _reply(state, message, examples=None):
@@ -1281,12 +1352,12 @@ def _ask(state, mode, rows):
     summary = _summary(state, cands)
     said, state["said_summary"] = state.get("said_summary"), summary
     hint = ", ".join(f"{o['label']} {o['count']}곳" for o in opts[:4] if 0 < o.get("count", 0) < len(cands)) if mode != "choice" else ""
-    hint = hint if "," in hint else ""  # 고를 거리가 하나뿐이면 오히려 헷갈려서 뺀다
+    hint = hint if "," in hint and kind != "area" else ""  # 동네는 보기 몇 개를 붙이면 그중에서만 골라야 하는 줄 안다. 고를 거리가 하나뿐이면 오히려 헷갈려서 뺀다
     text = " ".join(x for x in (summary if summary != said else "", QUESTIONS[kind], f"({hint})" if hint else "") if x)
     resp = {"type": "question", "message": text,
             "state": state, "examples": [], "_options": opts}
     # 글로 쓰는 중에도 보낸다: 화면이 "고르기"로 바꾸면 방금 질문의 보기를 바로 보여 준다
-    resp["options"] = opts + [{"id": "any", "label": "상관없음"}, {"id": "other", "label": "그 외 (직접 입력)"}]
+    resp["options"] = opts + [{"id": "any", "label": "상관없음"}, {"id": "other", "label": "다른 동네 (직접 입력)" if kind == "area" else "그 외 (직접 입력)"}]
     return resp
 
 
@@ -1295,6 +1366,10 @@ def _apply_option(state, option_id):
     if kind == "near" and value in LANDMARKS:
         state["from"] = {"key": value, "name": LANDMARKS[value]["name"], "said": False}
         state["max_walk_min"] = NEAR_RADIUS
+    elif kind == "alias":
+        dongs, gus = next(((d, g) for n, d, g in ALIASES if n == value), ([], []))
+        if dongs:
+            state["area"] = {"district": None, "dong": None, "dongs": dongs, "alias": value, "districts": gus}
     elif kind == "district":
         state["area"] = {"district": value, "dong": None}
     elif kind == "when":
@@ -1358,7 +1433,8 @@ def handle(req, user_id=None):
     resp, context = _decide(req, state, rows)
     options = resp.pop("_options", None)  # 다음 질문일 때만 있다
     # 다음 질문과 기준별 추천만 AI ② 가 말한다. 거절·안내·줄 세운 목록은 정해 둔 문장 그대로 쓴다
-    if options or (resp["type"] == "result" and state["phase"] == "result"):
+    # 동네를 묻는 말은 AI 가 보기 두 개만 골라 물어서("대전역이랑 성심당 중에") 정해 둔 문장을 쓴다
+    if (options and state["pending"] != "area") or (resp["type"] == "result" and state["phase"] == "result"):
         speak(resp, options, context, again, rows, req.get("session_id"))
     return resp
 
@@ -1399,8 +1475,31 @@ def _decide_message(req, state, rows, message, p):
     # '갤러리아 근처'처럼 기준점이 아닌 곳: 그 곳 동네로 바꿔 찾고, 왜 그 동네인지 앞에 붙인다
     spot_note = None
     near = None if p["place"] else next((t for t in NEAR_TAGS if _has(t[0], message)), None)
-    flat = message.replace(" ", "")
-    alias = None if (p["place"] or near) else next(((n, d, g) for n, d, g in ALIASES if n.replace(" ", "") in flat and len(d) > 1 and n + "동" not in flat), None)
+    wanted = re.sub(r"\S+\s*(?:말고|빼고|말구)\s*", "", message)  # "둔산 말고 갈마" → 갈마만 본다
+    wanted = re.sub(r"(?<=[가-힣])\d동", "동", wanted)  # 갈마1동 → 갈마동
+    flat = wanted.replace(" ", "")
+    said = _said_areas(wanted, rows, state["pending"] == "area")
+    exact = len(said) == 1 and len(said[0][1]) == 1  # "유성 봉명동"은 봉명동만 찾는다
+    if len(said) == 1 and (near or p["place"] or p["dongs"]):
+        said = []  # 한 곳은 이미 알아들었다
+    if said and p["place"] and not _has(r"[,/·]|나\s|이나|이랑|랑\s|또는|혹은|아니면", wanted):
+        said = []  # "대전역 중앙시장"은 두 곳이 아니라 대전역 근처의 한 곳이다
+    if len(said) == 1 and not said[0][1]:
+        p["spot"], p["districts"], said = said[0][0], [], []  # 노포가 없는 동: 아래에서 위치를 찾아 가까운 곳으로 안내한다
+        p["outside"] = p["here"] = p["unknown_data"] = p["offtopic"] = False
+    empty = [n for n, d, _ in said if not d]
+    said = [_nearby_area(n, rows) if not d else (n, d, g) for n, d, g in said]
+    said = [a for a in said if a]
+    if said:
+        if empty:
+            spot_note = f"{'·'.join(empty)}엔 노포가 없어서 가까운 동네로 같이 찾아 볼게유."
+        # 여러 동네를 말하면 다 찾는다. AI 가 하나만 골랐거나 딴 이야기로 봤어도 이쪽이 맞다
+        near = p["place"] = None
+        p["outside"] = p["here"] = p["unknown_data"] = p["offtopic"] = False
+        alias = ("·".join(n for n, _, _ in said), list(dict.fromkeys(x for _, d, _ in said for x in d)),
+                 list(dict.fromkeys(x for _, _, g in said for x in g)))
+    else:
+        alias = None if (p["place"] or near or exact) else next(((n, d, g) for n, d, g in ALIASES if n.replace(" ", "") in flat and len(d) > 1 and n + "동" not in flat), None)
     if near:
         # 팀이 태깅해 둔 랜드마크 근처 노포로 찾는다 (AI 가 봉명동처럼 동으로 바꿔 적었어도 이쪽이 더 정확)
         p["near"], p["dongs"], p["districts"], p["spot"] = near, [], [], None
