@@ -28,12 +28,15 @@ def candidates(slot, turn, temp):
     return chosen + pick.sample(warm, 6 - len(chosen))
 
 
+def feel_of(temp):
+    return "몹시 추움" if temp <= -3 else "추움" if temp <= 7 else "쌀쌀함" if temp <= 16 else "선선함" if temp < HOT else "더움"
+
+
 def weather_line(slot, turn, part, month, sky, temp):
     """({"menu", "text"}, ""). 못 만들면 (None, 까닭) 이고 화면이 정해 둔 문구를 쓴다."""
     menus = candidates(slot, turn, temp)
     schema = obj({"menu": {"type": "string", "enum": menus}, "text": {"type": "string"}})
-    feel = "몹시 추움" if temp <= -3 else "추움" if temp <= 7 else "쌀쌀함" if temp <= 16 else "선선함" if temp < HOT else "더움"
-    data = {"날씨": f"{sky}, {feel}", "때": part, "달": f"{month}월", "메뉴 후보": menus}
+    data = {"날씨": f"{sky}, {feel_of(temp)}", "때": part, "달": f"{month}월", "메뉴 후보": menus}
     for _ in range(2):  # 규칙에 걸리면 한 번만 더 써 보게 한다
         ai = ask_json("날씨", load_prompt("weather.md"), data, schema, "weather")
         if not ai:
