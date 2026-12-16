@@ -15,7 +15,7 @@ URL = ("https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&c
        "&hourly=precipitation,snowfall&past_hours=6&forecast_hours=1&timezone=Asia%2FSeoul")
 
 _lock = threading.Lock()
-_now = {"slot": None, "wx": None, "line": None, "retry_at": 0}
+_now = {"slot": None, "wx": None, "line": None, "why": "", "retry_at": 0}
 
 
 def slot_of(now):
@@ -41,21 +41,21 @@ def sky_of(code):
 
 
 def today():
-    """{"slot", "wx": Open-Meteo 응답 | None, "line": {"menu", "text"} | None}"""
+    """{"slot", "wx": Open-Meteo 응답 | None, "line": {"menu", "text"} | None, "why": line 이 없는 까닭}"""
     now = datetime.now(KST)
     slot, hour, turn = slot_of(now)
     with _lock:  # 여럿이 한꺼번에 열어도 AI 는 한 번만 부른다
         if _now["slot"] != slot:
-            _now.update(slot=slot, wx=None, line=None, retry_at=0)
+            _now.update(slot=slot, wx=None, line=None, why="", retry_at=0)
         if not _now["line"] and time.monotonic() >= _now["retry_at"]:
             try:
                 if not _now["wx"]:
                     with urllib.request.urlopen(URL, timeout=3) as res:
                         _now["wx"] = json.load(res)
                 cur = _now["wx"]["current"]
-                _now["line"] = weather_line(slot, turn, SLOTS[hour], now.month,
-                                            sky_of(cur["weather_code"]), cur["temperature_2m"])
-            except Exception:  # 날씨가 안 와도 화면은 스스로 불러오거나 계절 문구를 쓴다
-                pass
+                _now["line"], _now["why"] = weather_line(slot, turn, SLOTS[hour], now.month,
+                                                          sky_of(cur["weather_code"]), cur["temperature_2m"])
+            except Exception as e:  # 날씨가 안 와도 화면은 스스로 불러오거나 계절 문구를 쓴다
+                _now["why"] = f"오류: {type(e).__name__}"
             _now["retry_at"] = time.monotonic() + RETRY
-        return {k: _now[k] for k in ("slot", "wx", "line")}
+        return {k: _now[k] for k in ("slot", "wx", "line", "why")}
