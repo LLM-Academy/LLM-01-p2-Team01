@@ -2,30 +2,22 @@
 // 로그인했으면 서버에 저장하고(uploadCard), 로그인 없이 미리 볼 때만 이 기기의 브라우저에 저장한다(saveDexPhoto).
 // 브라우저 저장 공간이 작아서 사진은 긴 쪽 720px 의 JPEG 로 줄여서 넣는다.
 import { useSyncExternalStore } from 'react'
-import mock from '../mocks/book.json'
 import { api } from './me.js'
 import { store } from './shared.js'
 
 export const KIND_LABEL = { out: '외부 사진', menu: '메뉴 사진' }
 
-// 예시 카드의 테스트 사진(mocks/book.json) 위에, 이 기기에서 등록한 사진을 덮어쓴다
-const sample = Object.fromEntries(mock.cards.filter((c) => c.photos).map((c) => [c.nopo_id, c.photos]))
-let mine = store('dex_photos') || {} // 이 기기에서 등록한 사진 { 노포 id: { out, menu } }
-const merge = () => {
-  const all = { ...sample }
-  for (const id of Object.keys(mine)) all[id] = { ...sample[id], ...mine[id] }
-  return all
-}
-let photos = merge()
+// 이 기기에서 등록한 사진 { 노포 id: { out, menu } }. 예시 카드에는 사진이 없다 (이용자가 올린 사진만 보여 준다)
+let mine = store('dex_photos') || {}
 const listeners = new Set()
 const subscribe = (fn) => {
   listeners.add(fn)
   return () => listeners.delete(fn)
 }
 
-// 이 기기에 저장된 도감 사진. 사진이 바뀌면 이걸 쓰는 화면이 모두 다시 그려진다. 예시 사진은 미리 보기(demo)에서만 섞는다
-export function useDexPhotos(demo) {
-  return useSyncExternalStore(subscribe, () => (demo ? photos : mine))
+// 이 기기에 저장된 도감 사진. 사진이 바뀌면 이걸 쓰는 화면이 모두 다시 그려진다
+export function useDexPhotos() {
+  return useSyncExternalStore(subscribe, () => mine)
 }
 
 // ── 대표 사진: 모든 사용자에게 보이는 사진 ──
@@ -63,7 +55,6 @@ export async function saveDexPhoto(id, kind, file) {
   const next = { ...mine, [id]: { ...mine[id], [kind]: url } }
   store('dex_photos', next)
   mine = next
-  photos = merge()
   listeners.forEach((fn) => fn())
 }
 

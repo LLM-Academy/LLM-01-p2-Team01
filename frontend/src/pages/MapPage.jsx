@@ -80,8 +80,10 @@ export default function MapPage({ needLogin, openDetail }) {
   const [noMap, setNoMap] = useState(false)
   const mapEl = useRef(null)
   const mapRef = useRef(null)
-  const infoRef = useRef(null)
+  const topRef = useRef(null) // 지도 바로 위 자리 표시 (지도가 원래 어디 있는지 재는 데 쓴다)
+  const sheetRef = useRef(null) // 아래에서 올라오는 카드 창
   const courseRef = useRef(null)
+  const [room, setRoom] = useState({ view: 0, map: 0 }) // 화면(스크롤 칸)과 지도의 높이. 카드 창의 자리와 최대 높이를 정한다
   const dots = useRef(new Map()) // 노포 id → 점 칠하기 함수 (on, 반지름)
   const pickedId = useRef(null)
 
@@ -127,23 +129,37 @@ export default function MapPage({ needLogin, openDetail }) {
     dots.current.forEach((paint, id) => paint(id === pickedId.current, r))
   }
 
-  function pick(n, to = infoRef) {
+  // 집을 고르면 카드가 아래에서 올라온다. 지도는 늘 화면 위에 붙어 있고, 보던 목록 자리는 그대로 둔다.
+  // 지도보다 위를 보고 있을 때만(지도가 화면 중간에 있을 때) 지도가 맨 위에 오게 조금 내려간다
+  function pick(n) {
     pickedId.current = n.id
     paintDots()
     setPicked(n)
     setCourse(null)
-    requestAnimationFrame(() => to.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    const view = topRef.current?.closest('.view')
+    if (!view) return
+    setRoom({ view: view.clientHeight, map: mapEl.current?.offsetHeight || 0 })
+    const mapTop = topRef.current.offsetTop - view.offsetTop // 지도가 원래 놓인 자리 (스크롤 칸 맨 위에서부터)
+    if (view.scrollTop < mapTop) view.scrollTo({ top: mapTop, behavior: 'smooth' })
+    sheetRef.current?.scrollTo({ top: 0 })
+  }
+  // 카드 창을 닫는다. 보던 목록이 그 자리에 그대로 있다
+  function unpick() {
+    pickedId.current = null
+    paintDots()
+    setPicked(null)
+    setCourse(null)
   }
 
-  function goTo(n, to) {
+  function goTo(n) {
     mapRef.current?.focus(n.lat, n.lng)
-    pick(n, to)
+    pick(n)
   }
-  // 검색에서 고른 집: 지도와 카드가 함께 보이게 지도 자리로 간다
+  // 검색에서 고른 집
   function goFound(n) {
     setDrop(false)
     document.activeElement?.blur() // 휴대폰 자판을 내린다
-    goTo(n, mapEl)
+    goTo(n)
   }
 
   // 검색은 대전 전체에서 찾도록 다른 필터를 푼다
@@ -175,11 +191,28 @@ export default function MapPage({ needLogin, openDetail }) {
     setFound({ q: q.trim(), ids: new Set(hits.map((h) => h.n.id)) })
   }
 
-  // 코스를 펴고 그 자리로 내려간다
+  // 코스를 펴고 카드 창 안에서 그 자리로 내려간다 (바깥 목록은 움직이지 않는다)
   function openCourse() {
     if (!course) setCourse(buildCourses(picked))
-    requestAnimationFrame(() => courseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    requestAnimationFrame(() => {
+      const sheet = sheetRef.current
+      if (sheet && courseRef.current) sheet.scrollTo({ top: courseRef.current.offsetTop - 8, behavior: 'smooth' })
+    })
   }
+
+  // 카드 창이 떠 있는 동안: 화면 크기가 바뀌면 다시 재고, Esc 로 닫는다
+  useEffect(() => {
+    if (!picked) return
+    const view = topRef.current?.closest('.view')
+    const measure = () => view && setRoom({ view: view.clientHeight, map: mapEl.current?.offsetHeight || 0 })
+    const onKey = (e) => e.key === 'Escape' && unpick()
+    window.addEventListener('resize', measure)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [picked])
 
   useEffect(() => {
     const el = mapEl.current
@@ -304,6 +337,42 @@ export default function MapPage({ needLogin, openDetail }) {
 
   return (
     <>
+      {/* 카드 창: 고른 집의 카드가 화면 아래에서 올라온다. 지도와 같이 보이고, 닫으면 보던 목록 자리 그대로다.
+          맨 위에 붙어 다니는 높이 0 칸 안에 화면 높이만큼의 자리를 잡고, 그 바닥에 창을 놓는다 */}
+      <div className="msheet-at">
+        {picked && (
+          <div className="msheet-in" style={{ height: room.view }}>
+            {/* 지도 바로 아래부터 바닥까지 꽉 채운다 (카드가 짧아도 빈틈으로 목록이 비치지 않게 높이를 고정한다).
+                지도 위 여백 10 + 지도 + 틈 6. 화면이 작으면 지도 아래쪽을 조금 덮더라도 화면의 절반은 쓴다 */}
+            <div className="msheet" ref={sheetRef} key={picked.id} style={{ height: Math.max(room.view - room.map - 16, room.view * 0.52) }}>
+              {/* 창 안을 내려도 닫기 버튼은 위에 붙어 있다 */}
+              <div className="msheet-top">
+                <button type="button" aria-label="카드 닫기" onClick={unpick}>
+                  <Ico name="close" />
+                </button>
+              </div>
+              <NopoCard
+                nopo={picked}
+                label="지도에서 고른 집"
+                distance={dist && fmtDist(dist)}
+                onSave={needLogin}
+                onDetail={openDetail}
+                heart
+                saved={favOnly}
+                thumb={repThumb(picked)}
+              />
+              <button type="button" className="cta" style={{ margin: '8px 0 0', width: '100%' }} onClick={openCourse}>
+                이 집으로 코스 보기
+              </button>
+              {course && (
+                <div ref={courseRef} style={{ paddingTop: 8 }}>
+                  {course[0].spots ? <CourseSwipe key={picked.id} courses={course} /> : <p className="muted">이 근처엔 걸어서 갈 카페·놀거리가 없네유.</p>}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
       {q !== null ? (
         <form className="mfind" role="search" onSubmit={submitSearch} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDrop(false)}>
           <Ico name="search" />
@@ -388,37 +457,17 @@ export default function MapPage({ needLogin, openDetail }) {
           </button>
         ))}
       </div>
-      {/* 지도 라이브러리가 이 칸을 통째로 쓰므로 React 는 안을 건드리지 않는다 */}
-      <div className="lmap" ref={mapEl} />
+      <div ref={topRef} />
+      {/* 지도는 목록을 내려도 화면 위에 붙어 있다. 지도 라이브러리가 지도 칸의 위치 속성을 직접 바꾸므로, 붙이는 일은 바깥 칸이 맡는다 */}
+      <div className={`mpin${picked ? ' on' : ''}`}>
+        {/* 지도 라이브러리가 이 칸을 통째로 쓰므로 React 는 안을 건드리지 않는다 */}
+        <div className="lmap" ref={mapEl} />
+      </div>
       {noMap && (
         <p className="muted" style={{ padding: 16 }}>
           지도를 불러오지 못했어유. 아래 목록에서 골라 주셔유.
         </p>
       )}
-      <div className="minfo" ref={infoRef}>
-        {picked && (
-          <>
-            <NopoCard
-              nopo={picked}
-              label="지도에서 고른 집"
-              distance={dist && fmtDist(dist)}
-              onSave={needLogin}
-              onDetail={openDetail}
-              heart
-              saved={favOnly}
-              thumb={repThumb(picked)}
-            />
-            <button type="button" className="cta" style={{ margin: '8px 0 0', width: '100%' }} onClick={openCourse}>
-              이 집으로 코스 보기
-            </button>
-            {course && (
-              <div ref={courseRef} style={{ paddingTop: 8 }}>
-                {course[0].spots ? <CourseSwipe key={picked.id} courses={course} /> : <p className="muted">이 근처엔 걸어서 갈 카페·놀거리가 없네유.</p>}
-              </div>
-            )}
-          </>
-        )}
-      </div>
       <div className="mlist">
         {/* 수를 누르면 목록이 화면 맨 위로 오게 내려가고, 오른쪽에서 정렬 순서를 고른다 */}
         <div className="sec">

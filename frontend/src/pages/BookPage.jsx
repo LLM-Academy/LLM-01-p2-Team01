@@ -347,7 +347,7 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
   const got = me ? myGot : demoGot
   const setGot = me ? setMyGot : setDemoGot
   const [myPhotos, setMyPhotos] = useState(null) // 서버에 저장된 내 사진 { 노포 id: { out, menu } }. 답이 오기 전까지 null
-  const devicePhotos = useDexPhotos(!me) // 이 기기에만 있는 사진 (미리 보기, 서버 저장이 생기기 전에 올린 것)
+  const devicePhotos = useDexPhotos() // 이 기기에만 있는 사진 (미리 보기, 서버 저장이 생기기 전에 올린 것)
   const photosOf = (id) => myPhotos?.[id] || devicePhotos[id]
   const [open, setOpen] = useState(null) // 크게 보는 카드의 노포 id
   const [flipped, setFlipped] = useState(false) // 크게 보는 카드가 뒷면인지
