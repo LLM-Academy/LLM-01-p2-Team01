@@ -847,7 +847,7 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .when-hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:8px}
 .when-pick b{font:700 14px var(--text);color:var(--ink);margin:0}
 /* 드르륵 휠 (네이버지도처럼): 3줄이 보이고 가운데 띠에 걸린 줄이 고른 값, 위아래 줄은 흐리게 */
-.wheels{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.wheels{position:relative;display:grid;grid-template-columns:1.25fr 1fr .8fr;gap:4px}
 .wheels::before{content:'';position:absolute;left:0;right:0;top:30px;height:30px;border-radius:8px;background:#F1EEE6;pointer-events:none}
 .wheel{position:relative;height:90px;overflow-y:auto;scroll-snap-type:y mandatory;padding:30px 0;scrollbar-width:none;overscroll-behavior:contain;outline:none;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
 .wheel::-webkit-scrollbar{display:none}
