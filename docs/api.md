@@ -128,6 +128,7 @@
 | `criterion.key` | `distance` `price` `hygiene` `years` `menu`. "뭐가 제일 중요해유?"로 줄 세운 목록이거나, 출발지를 몰라 거리로 고를 수 없어 채운 집이면 `criterion`은 `null` |
 | `criterion.label` | 화면에 그대로 보여 줄 멘트 ("걷기 귀찮다면" 등, 기획서 5-2 ④). 말한 곳에 그 음식이 없으면 "음식이 중요하다면"(같은 음식, 다른 동네)과 "거리가 중요하다면"(근처의 다른 음식). 손님이 "거리가 중요해"·"음식이 중요해"라고 고르면 그쪽만 |
 | `distance_from.kind` | `said`(말한 출발지) `landmark`(동네 랜드마크) |
+| `dish` | 대표 메뉴는 아니지만 메뉴판에 있어서 고른 음식 (`"손칼국수"` 등). 대표 메뉴로 골랐으면 `null` |
 | `widened` | 넓힌 조건 이름 (`"음식"` 등). 안 넓혔으면 `null` |
 | priority `options[].id` | `by:distance` `by:price` `by:hygiene` `by:menu` `by:years` `by:mood` |
 | `state.priority` | 고른 기준. 말로 둘 이상 말하면 `menu+mood`처럼 잇는다 |
@@ -162,7 +163,7 @@
 - `GET /api/cards` → `[마이 노포]` (다녀온 곳 = 도감 카드, 최신 먼저). 찜·카드 목록에는 내 후기가 있는지 `reviewed`도 준다
 - `POST /api/cards/{nopo_id}` → 카드 획득 / `DELETE /api/cards/{nopo_id}` → 취소 (응답은 찜과 같음. 그 집에 쓴 후기가 있으면 `409`)
 - `GET /api/cards/photos` → `{ "20": { "out": "/api/cards/20/photos/out?v=…", "menu": "…" } }` 내가 올린 카드 사진 (12/16 김채연, `card_photo` 표)
-- `PUT /api/cards/{nopo_id}/photos` (multipart `out`·`menu` 두 장, JPG·PNG·WEBP, 한 장 500KB까지. 화면에서 720px JPEG로 줄여 올림) → 그 카드의 사진 주소. 카드가 없으면 함께 만들고, 있으면 사진만 바꾼다
+- `PUT /api/cards/{nopo_id}/photos` (multipart `out`·`menu` 중 한 장이나 두 장, JPG·PNG·WEBP, 한 장 500KB까지. 화면에서 720px JPEG로 줄여 올림) → 그 카드의 사진 주소. 카드가 없으면 함께 만들고, 있으면 사진만 바꾼다. 저장하기 전에 AI가 가게·메뉴 사진이 맞는지 보고, 아니면 `422`와 손님에게 보일 말(`detail`)을 준다 (12/17 김채연, `agent/photo.py`. AI를 못 쓰면 그냥 통과)
 - `GET /api/cards/{nopo_id}/photos/{out|menu}` → 내가 올린 사진(올린 사람만). 모두에게 보이는 주소는 `/api/nopo/{id}/photos`. 카드를 지우거나 탈퇴하면 사진도 지워진다
 - `GET /api/likes?ids=20&ids=1` → `{ "20": { "likes": 3, "saved": true } }` 하트 옆 숫자(찜한 사람 수). 로그인 없이도 됨, `saved`는 로그인했을 때만 true
 - `GET /api/scores` → `{ "20": { "likes": 3, "avg": 4.5 | null, "reviews": 2 } }` 노포지도 정렬용 찜 수·평균 별점 (12/16 김채연). 찜도 후기도 없는 노포는 빠진다. 로그인 없이도 됨

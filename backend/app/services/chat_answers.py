@@ -7,7 +7,7 @@ import re
 
 THANKS = r"고마|고맙|감사|땡큐|thank|ㄱㅅ|수고"
 BYE = r"(아|야|아니|그냥|이제)?\s*(됐어|됐다|됐고|안\s*먹\S*|그만\S*|꺼져\S*)(\s*(됐어|안\s*먹\S*|그만\S*|할래|요|유))*[\s.!~ㅋㅠ]*"
-PRICE = r"얼마(?!나)|얼만|가격\S*\s*(알려|어떻|어떤|궁금)|메뉴판|메뉴\S*\s*(뭐|뭘|알려|보여|어떤)|how\s*much|price"
+PRICE = r"얼마(?!나)|얼만|가격\S*\s*(알려|어떻|어떤|궁금)|가격(이랑|하고|과|,)|메뉴판|메뉴\S*\s*(뭐|뭘|알려|보여|어떤)|how\s*much|price"
 NO_DATA = r"예약|웨이팅|대기|줄\s*(서|길)|콜키지|반려|애견|강아지|와이파이|화장실|카드\s*되|놀이방|놀이터|아기\s*의자|유아|계단|엘리베|문턱|룸\s*(있|되)|개인실|포장|배달|흡연|콘센트|조미료|24\s*시간"
 PARKING = r"주차|차\s*(를\s*)?(댈|대고|세울|세워)"
 CHOOSE = r"(번째?|번|여기|거기|그\s*집|이\s*집)\s*(으로|로)?\s*(할게|할래|갈게|갈래|가자|결정|정했)"
@@ -53,7 +53,7 @@ def named_shop(message, rows):
         return None
     shop = max(hits, key=lambda r: len(r["name"]))
     rest = flat.split(shop["name"].replace(" ", ""), 1)[1]
-    if re.match(r"(근처|옆|앞|주변|쪽|에서|부터|까지|들)", rest):
+    if re.match(r"(근처|옆|앞|주변|쪽|에서|부터|까지|들)", rest) or re.match(r"(이?랑|하고|과|와).*(중에|어디)", rest):
         return None
     return shop if re.fullmatch(r"[은는이가요!?.~]*", rest) or re.search(r"알아\S?\?|알아$|어때|어떤|얼마|가격|메뉴|몇시|영업|왜|별점|주차|있어|있나|\?", rest) else None
 
@@ -107,7 +107,7 @@ def answer(message, shops, picked, total, pop):
     old = has(r"인허가|언제\s*(생겼|생긴|열었|개업|부터)|몇\s*년\s*(됐|된|되)")
     stars = has(r"별점|평점|후기|리뷰")
     price = has(PRICE)
-    oldest = has(r"그\s*중.{0,8}오래")
+    oldest = has(r"그\s*중.{0,8}오래") or (shops and has(r"(제일|가장)\s*오래된\s*\S{1,3}\s*(어디|뭐|어느)") and not has(r"대전"))
     more = has(r"자세히|자세한|더\s*알려|설명해|어떤\s*(집|곳|데)(이|야|인|예)|주소")
     if not (route or hours or parking or phone or why or old or oldest or best or clean or closed or choose or stars or price or more or has(NO_DATA)):
         return None
@@ -133,8 +133,10 @@ def answer(message, shops, picked, total, pop):
         p = pop.get(r["id"]) or {}
         return f"{p['avg']:.1f}점 ({p['reviews']}명)" if p.get("avg") is not None else "아직 없어유"
 
+    if price and hours:  # "가격이랑 쉬는 날 알려줘"
+        return " ".join(answer(q, shops, None, total, pop) for q in ("가격 알려줘", "영업시간"))
     if price and not any(m["price"] for r in shops for m in r["menus"] or []):
-        return "가격 정보는 제가 안 가지고 있어유. 카드의 '자세히'에서 카카오맵으로 가면 볼 수 있어유."
+        return "가격 정보는 제가 안 가지고 있어유. 카드의 '자세히'에서 '지도'를 누르면 볼 수 있어유."
     if price:
         return f"{each(menu)}. 지금은 가격이 바뀌었을 수 있어유. 다른 메뉴는 카드의 '자세히'에 있어유."
     if choose:
@@ -146,7 +148,7 @@ def answer(message, shops, picked, total, pop):
     if route:
         return "카드에 있는 '길찾기'를 누르면 가는 길이 바로 나와유."
     if hours and not any(r["open_hours"] for r in shops):
-        return "영업시간은 카드의 '자세히'에서 카카오맵으로 가면 볼 수 있어유. 말한 시간에 닫는 걸로 아는 집은 빼고 골랐어유."
+        return "영업시간은 카드의 '자세히'에서 '지도'를 누르면 볼 수 있어유."
     if hours:
         return f"{each(lambda r: r['open_hours'] or '영업시간 정보가 없어유')}. 바뀔 수 있으니 가기 전에 한번 확인해 봐유."
     if old:
@@ -156,9 +158,9 @@ def answer(message, shops, picked, total, pop):
     if why:
         return "거리, 착한가격, 위생 인증, 업력 같은 기록을 보고 골랐어유. 집마다 고른 이유는 카드에 적어 놨어유."
     if phone:
-        return "전화번호는 제가 안 가지고 있어유. 카드의 '자세히'에서 카카오맵으로 가면 볼 수 있어유."
+        return "전화번호는 제가 안 가지고 있어유. 카드의 '자세히'에서 '지도'를 누르면 볼 수 있어유."
     if parking and any(r["parking"] for r in shops):
         return each(lambda r: r["parking"] or "주차 정보가 없어유") + ". 가기 전에 한번 확인해 봐유."
     if parking or has(NO_DATA):
-        return "그건 제가 몰라유. 카드의 '자세히'에서 카카오맵으로 가면 전화번호가 있으니 한번 물어봐 줘유."
+        return "그건 제가 몰라유. 카드의 '자세히'에서 '지도'를 누르면 전화번호가 있으니 한번 물어봐 줘유."
     return "카드의 '자세히'를 누르면 메뉴랑 가격, 주소까지 다 나와유."

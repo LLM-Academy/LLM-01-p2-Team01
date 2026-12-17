@@ -31,7 +31,7 @@ function mapLinks(nopo) {
 // thumb: 대표 사진. 있으면 이름과 저장(하트)·도장 사이에 작게 보여 준다
 // heart: 저장을 카드 오른쪽 위 작은 하트(왼쪽에 찜 수)로 두고, 아래 줄은 "자세히·길찾기" 두 칸 (챗봇·노포지도)
 // onDetail: 이름이나 "자세히"를 누르면 상세 카드를 연다. game: 경기 시각(분)이 있으면 "시간 계산" 줄을 더한다
-export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game, heart, thumb }) {
+export default function NopoCard({ nopo, label, criterion, why, distance, no, saved, onSave, onDetail, game, heart, thumb, dish }) {
   const links = mapLinks(nopo)
   const price = nopo.good_price?.menu ? nopo.good_price.menu.split('/')[0].trim() : null
   const hygiene = nopo.hygiene === '모범음식점' ? '대전시 모범음식점' : nopo.hygiene
@@ -78,10 +78,10 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
         </div>
       </div>
       <dl>
-        {nopo.menu && (
+        {(dish || nopo.menu) && (
           <>
             <dt>메뉴</dt>
-            <dd>{nopo.menu}</dd>
+            <dd>{dish ? `${dish}${nopo.menu ? ` (대표 메뉴는 ${nopo.menu})` : ''}` : nopo.menu}</dd>
           </>
         )}
         {nopo.good_price && (

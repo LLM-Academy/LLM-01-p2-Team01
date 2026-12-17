@@ -1,4 +1,4 @@
-// 도감 사진: 카드를 발급받을 때 가게(외부) 사진과 메뉴 사진 두 장을 올린다.
+// 도감 사진: 카드를 발급받을 때 가게(외부) 사진이나 메뉴 사진을 올린다. 한 장만 있어도 된다.
 // 로그인했으면 서버에 저장하고(uploadCard), 로그인 없이 미리 볼 때만 이 기기의 브라우저에 저장한다(saveDexPhoto).
 // 브라우저 저장 공간이 작아서 사진은 긴 쪽 720px 의 JPEG 로 줄여서 넣는다.
 import { useSyncExternalStore } from 'react'
@@ -45,10 +45,10 @@ async function shrink(file, max = 720) {
   return cv
 }
 
-// 로그인한 사람의 카드 발급: 카드와 사진 두 장을 서버에 한 번에 저장한다. 돌려주는 값은 사진 주소 { out, menu }
+// 로그인한 사람의 카드 발급: 카드와 사진(한 장이나 두 장)을 서버에 한 번에 저장한다. 돌려주는 값은 올린 사진의 주소 { out, menu }
 export async function uploadCard(id, files) {
   const form = new FormData()
-  for (const kind of ['out', 'menu']) {
+  for (const kind of Object.keys(files)) {
     const cv = await shrink(files[kind]).catch(() => null)
     const blob = cv && (await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.8)))
     if (!blob) throw new Error('사진 파일을 열 수 없어유')

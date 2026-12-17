@@ -1,9 +1,9 @@
 // 도감: 찜한 노포·도감 카드 (기획서 MVP 저장, 후순위 도감).
 // 로그인한 사용자만 쓴다 (CLAUDE.md). 소셜 로그인이 붙기 전까지는 로그인 안내가 보이고,
 // "로그인 없이 미리 보기"를 누르면 예시 데이터(mocks/book.json)로 채운 화면을 볼 수 있다.
-// 카드는 "+ 등록하기"에서 가게를 고르고 가게 사진·메뉴 사진 두 장을 올리면, 그 가게가 맞는지 확인한 뒤 발급된다.
-//   ※ 지금은 확인 단계가 모양만 있다. 사진을 AI 로 확인하는 것은 로그인·서버 저장이 붙은 뒤에 backend/app/agent 에서 한다.
-// 카드 앞면은 달수, 뒷면은 메뉴 사진. 크게 보기에서 카드를 누르면 뒤집힌다.
+// 카드는 "+ 등록하기"에서 가게를 고르고 가게 사진이나 메뉴 사진을 올리면(한 장만 있어도 된다), 사진을 확인한 뒤 발급된다.
+//   로그인했으면 서버의 AI 가 가게 사진·메뉴 사진이 맞는지 본다 (backend/app/agent/photo.py). 미리 보기에서는 확인하지 않는다.
+// 카드 앞면은 달수, 뒷면은 올린 사진. 크게 보기에서 카드를 누르면 뒤집힌다.
 // 책(메뉴·지역구 도감)마다 스페셜 달수가 무작위로 한 집에 숨어 있고, 책을 채워 갈수록 달수 옷이 열린다 (lib/dex.js).
 // 로그인한 사람의 카드와 사진은 서버(/api/cards)에, 로그인 없이 미리 볼 때는 이 기기의 브라우저에만 저장된다.
 import { useEffect, useRef, useState } from 'react'
@@ -97,7 +97,7 @@ const SET_KINDS = {
   gu: { label: '지역구 도감', keys: GU_SETS, has: (n, key) => n.district === key },
   title: { label: '타이틀 도감', keys: Object.keys(TITLE_SETS), has: (n, key) => TITLE_SETS[key](n) },
 }
-// 카드를 발급받으려면 두 장 다 올려야 한다
+// 카드를 발급받으려면 둘 중 하나는 올려야 한다
 const KINDS = [
   ['out', '가게 사진'],
   ['menu', '메뉴 사진'],
@@ -105,14 +105,15 @@ const KINDS = [
 
 // 카드 발급 화면: 가게 고르기 → 가게 사진·메뉴 사진 올리기 → 달수가 확인 → 카드 발급
 // onDone(nopo, files) 는 발급 결과 { special, skins } 를 주거나, 저장에 실패하면 null
-function Register({ me, list, favorites, got, first, onDone, onClose }) {
+function Register({ me, list, favorites, got, first, onDone, onReview, onClose }) {
   const [nopo, setNopo] = useState(first || null)
   const [q, setQ] = useState('')
   const [files, setFiles] = useState({}) // { out: File, menu: File }
   const [views, setViews] = useState({}) // 고른 사진 미리 보기 주소
   const [step, setStep] = useState('form') // 'form' 사진 넣기 | 'check' 달수가 확인 중 | 'done' 발급 완료
   const [result, setResult] = useState(null) // 발급 결과 { special, skins }
-  // 사진 넣기: 휴대폰에서는 카메라·갤러리를 먼저 고른다. 컴퓨터는 바로 파일 창을 연다
+  const [askReview, setAskReview] = useState(false) // "리뷰도 남기시겠어유?" 창
+  // 사진 넣기: 안드로이드는 카메라·갤러리를 먼저 고른다. 아이폰은 자기 메뉴(보관함·찍기·파일)가 늘 떠서 바로 열고, 컴퓨터는 파일 창을 연다
   const [ask, setAsk] = useState(null) // 카메라·갤러리를 고르는 중인 사진 칸 ('out' | 'menu'). null 이면 닫힘
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
@@ -138,7 +139,8 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
 
   function startPick(kind) {
     kindRef.current = kind
-    if (window.matchMedia('(pointer: coarse)').matches) setAsk(kind)
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) // 아이패드는 맥이라고 한다
+    if (!ios && window.matchMedia('(pointer: coarse)').matches) setAsk(kind)
     else galleryRef.current?.click()
   }
 
@@ -152,11 +154,11 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
     setViews((p) => ({ ...p, [kind]: URL.createObjectURL(file) }))
   }
 
-  const ready = nopo && files.out && files.menu
+  const ready = nopo && (files.out || files.menu)
 
   async function submit() {
     setStep('check')
-    // 확인하는 동안 잠깐 기다린다 (AI 확인이 붙으면 여기서 서버 답을 기다린다)
+    // 서버의 사진 확인을 기다린다. 빨리 끝나도 화면이 번쩍이지 않게 잠깐은 보여 준다
     const [res] = await Promise.all([onDone(nopo, files), new Promise((r) => setTimeout(r, 1600))])
     if (!res) return setStep('form')
     setResult(res)
@@ -171,7 +173,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
             <>
               <img className="chk" src={avatar(false)} alt="" />
               <h3>달수가 사진을 보고 있어유…</h3>
-              <p className="muted">{nopo.name} 맞는지 확인하는 중이에유.</p>
+              <p className="muted">{me ? '올린 사진이 맞는지 확인하는 중이에유.' : '미리 보기라서 사진은 확인하지 않아유.'}</p>
               <span className="dots">
                 <i />
                 <i />
@@ -180,7 +182,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
             </>
           ) : (
             <>
-              <h3>{result.special ? '✦ 스페셜 달수가 나왔어유!' : '맞네유! 카드 나왔어유'}</h3>
+              <h3>{result.special ? '✦ 스페셜 달수가 나왔어유!' : me ? '맞네유! 카드 나왔어유' : '카드 나왔어유'}</h3>
               <div className="issued">
                 <DexCard nopo={nopo} date={result.date} special={result.special} big />
               </div>
@@ -190,13 +192,28 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
                 </p>
               ))}
               <div className="dxact">
-                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={onClose}>
+                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={() => (result.isNew && me ? setAskReview(true) : onClose())}>
                   도감에 넣기
                 </button>
               </div>
             </>
           )}
         </div>
+        {askReview && (
+          <div className="pickway">
+            <div role="dialog" aria-modal="true" aria-label="리뷰 남기기">
+              <b>{nopo.name} 리뷰도 남기시겠어유?</b>
+              <div className="yn">
+                <button type="button" className="yes" autoFocus onClick={() => onReview(nopo.id)}>
+                  그래유
+                </button>
+                <button type="button" onClick={onClose}>
+                  나중에 할게유
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -210,7 +227,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
     >
       <div className="dxreg">
         <h3>도감 카드 받기</h3>
-        <p className="muted">다녀온 노포를 고르고 가게 사진과 메뉴 사진을 올려 주셔유. 달수가 확인하고 카드를 줘유.</p>
+        <p className="muted">다녀온 노포를 고르고 가게 사진이나 메뉴 사진을 올려 주셔유. {me ? '달수가 확인하고 카드를 줘유.' : '미리 보기라서 사진은 확인하지 않아유.'}</p>
 
         <b className="lb">1. 어느 집이에유?</b>
         {nopo ? (
@@ -263,7 +280,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
           </div>
         )}
 
-        <b className="lb">2. 사진 두 장 올리기</b>
+        <b className="lb">2. 사진 올리기 (한 장만 올려도 돼유)</b>
         <div className="slots">
           {KINDS.map(([k, label]) => (
             <button key={k} type="button" className={views[k] ? 'has' : ''} onClick={() => startPick(k)}>
@@ -278,7 +295,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
 
         {me && (
           <p className="pubnote">
-            <b>올린 사진은 노포지도에서 다른 사람에게도 보여유.</b> 내 이름은 안 나와유. 다른 사람 얼굴이 나오지 않은, 직접 찍은 사진만 올려 주셔유.
+            <b>올린 사진은 노포지도에서 다른 사람에게도 보여유.</b> 내 이름은 안 나와유. 다른 사람 얼굴이 나오지 않은, 직접 찍은 사진만 올려 주셔유. 가게·메뉴 사진이 맞는지는 AI(미국 Anthropic)가 확인해유.
           </p>
         )}
         <div className="dxact two">
@@ -318,7 +335,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
   )
 }
 
-export default function BookPage({ needLogin, openDetail, toast }) {
+export default function BookPage({ needLogin, openDetail, toast, onReview }) {
   const [preview, setPreview] = useState(false)
   const { me } = useMe()
   const [favList, setFavList] = useState(null) // 로그인했으면 서버의 찜 (노포 id 목록)
@@ -416,8 +433,8 @@ export default function BookPage({ needLogin, openDetail, toast }) {
       if (me) {
         const saved = await uploadCard(nopo.id, files)
         setMyPhotos((p) => ({ ...p, [nopo.id]: saved }))
-        nopo.photos = saved // 노포지도에도 새로 고침 없이 바로 보이게
-      } else for (const [k] of KINDS) await saveDexPhoto(nopo.id, k, files[k])
+        nopo.photos = { ...nopo.photos, ...saved } // 노포지도에도 새로 고침 없이 바로 보이게
+      } else for (const k of Object.keys(files)) await saveDexPhoto(nopo.id, k, files[k])
     } catch (e) {
       toast?.(me ? e.message : '사진을 저장하지 못했어유. 저장 공간이 꽉 찼을 수 있어유.')
       return null
@@ -427,7 +444,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
     setGot(next)
     // 이번 카드로 새로 열린 달수 옷 (책 id 목록)
     const skins = books.filter((b) => !skinUnlocked(haveIn(b), b.ids.length) && skinUnlocked(haveIn(b, next), b.ids.length)).map((b) => b.id)
-    return { special: specialIds.has(nopo.id), skins, date: next[nopo.id] }
+    return { special: specialIds.has(nopo.id), skins, date: next[nopo.id], isNew: !got[nopo.id] }
   }
 
   return (
@@ -565,7 +582,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
       </div>
       {cards.length > 0 ? (
         <p className="muted" style={{ marginTop: 6 }}>
-          카드를 누르면 크게 보이고, 한 번 더 누르면 뒤집혀서 메뉴 사진이 나와유.
+          카드를 누르면 크게 보이고, 한 번 더 누르면 뒤집혀서 올린 사진이 나와유.
         </p>
       ) : (
         <div className="dex-empty">
@@ -577,7 +594,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
                 <b>+ 등록하기</b>를 눌러유
               </li>
               <li>
-                다녀온 노포의 <b>가게·메뉴 사진</b>을 올려유
+                다녀온 노포의 <b>가게나 메뉴 사진</b>을 올려유
               </li>
               <li>
                 카드가 생겨유. 누르면 커지고, <b>또 누르면 뒤집혀유</b>
@@ -678,7 +695,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
         </>
       )}
 
-      {/* 카드 크게 보기: 카드를 누르면 뒤집힌다. 앞면은 달수, 뒷면은 메뉴 사진 */}
+      {/* 카드 크게 보기: 카드를 누르면 뒤집힌다. 앞면은 달수, 뒷면은 올린 사진 */}
       {opened && (
         <div
           className="dxview"
@@ -693,7 +710,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
                 <DexCardBack nopo={opened} photos={photosOf(opened.id)} date={got[opened.id]} big />
               </div>
             </button>
-            <p className="fliphint">↻ 카드를 누르면 {flipped ? '앞면(달수)' : '뒷면(메뉴 사진)'}으로 뒤집혀유</p>
+            <p className="fliphint">↻ 카드를 누르면 {flipped ? '앞면(달수)' : '뒷면(사진)'}으로 뒤집혀유</p>
             <div className="dxact two">
               {/* 서버에 사진이 없는 카드(전에 이 기기에만 저장한 것 등)는 사진을 다시 넣을 수 있다 */}
               {me && myPhotos && !myPhotos[opened.id] && (
@@ -711,7 +728,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           </div>
         </div>
       )}
-      {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onClose={() => setReg(null)} />}
+      {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onReview={onReview} onClose={() => setReg(null)} />}
     </div>
   )
 }

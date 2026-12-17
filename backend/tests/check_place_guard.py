@@ -15,4 +15,6 @@ rows = [{"name": "옛집", "dong": "둔산동", "lat": 36.351, "lng": 127.381}]
 assert chat._unknown_place(dict(state), {**p}, "hi", rows) is None, "hi 를 장소로 봄"
 said = chat._unknown_place(dict(state), {**p}, "갤러리아", rows)
 assert said and "갤러리아" in said[0], said
+FAKE["뭐 먹지"] = "오늘뭐먹지"
+assert chat._unknown_place(dict(state), {**p}, "점심 뭐 먹지", rows) is None, "'뭐 먹지'를 가게 이름으로 봄"
 print("ok")
