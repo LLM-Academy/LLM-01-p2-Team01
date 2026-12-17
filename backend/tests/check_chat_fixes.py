@@ -434,9 +434,33 @@ for t in ("아까 처음 추천한 데 다시 보여줘", "처음에 추천해�
     assert _again(t) == [1], t
 for t in ("아까 추천한 데 다시 보여줘", "아까 그 집 다시", "방금 전에 보여준 집 다시 보여줘"):
     assert _again(t) == [2] and _again(t, 2) == [1] and _again(t, 1) == [1], t
-for t in ("처음부터 다시 추천해줘", "다른 데 보여 줘", "아까 추천한 데 말고 다시", "다시 골라줘", "처음 가는 동네인데 좋은 집 있어?", "아까 추천한 집 주차돼?"):
+for t in ("처음부터 다시 추천해줘", "다른 데 보여 줘", "아까 추천한 데 말고 다시", "다시 골라줘", "처음 가는 동네인데 좋은 집 있어?", "아까 추천한 집 주차돼?", "아까 추천한 데 근처로 다시 보여줘",
+          "아까 추천한 데 국밥으로 다시 보여줘", "아까 거기서 국밥으로 다시 골라줘"):
     assert _again(t) is None, t
+_st = _ps(3)
+r = chat._pick_again(_st, "아니다 그냥 성심당 근처로 할게요. 아까 처음에 추천해준 데 다시 보여줘요", _rows3)
+assert [it["nopo"]["id"] for it in r["items"]] == [1] and _st["from"]["key"] == "sungsimdang", _st
 assert chat._pick_again(chat.new_state(), "아까 추천한 데 다시 보여줘", _rows3) is None
+# "거기서 2차 갈 데": 그 집에서 가까운 술집. 앞 조건은 그대로 둔다
+_bar = lambda i, lat: dict(_city[0], id=i, name=f"술집{i}", category="주점", lat=lat, lng=127.4)
+_bars = [dict(_city[0], id=1, name="가나식당", lat=36.30, lng=127.4), dict(_city[0], id=2, name="다라식당", lat=36.40, lng=127.4), _bar(3, 36.401), _bar(4, 36.302)]
+for t, want in (("거기서 2차 갈 만한 데도 알려줘", 4), ("두 번째 집에서 2차 갈 데 알려줘", 3), ("다라식당에서 이차 어디로 가?", 3)):
+    _st = chat.new_state() | {"phase": "result", "last_ids": [1, 2], "categories": ["고기"]}
+    r = chat._second_round(_st, t, _bars)
+    assert r and [it["nopo"]["id"] for it in r["items"]] == [want] and _st["categories"] == ["고기"], (t, r)
+for t in ("2차는 안 갈래", "2차로 카페 갈래", "다른 데 보여 줘", "12차"):
+    assert chat._second_round(chat.new_state() | {"last_ids": [1]}, t, _bars) is None, t
+# 말한 걷는 시간은 동네나 출발지를 바꿔도 남는다. "더 가까운 데"로 줄어든 시간은 남지 않는다
+_st = chat.new_state()
+chat.apply_parsed(_st, chat.parse("대전역에서 10분 안", _city))
+_st["max_walk_min"] = 3
+_st["from"], _st["area"] = None, {"district": None, "dong": None, "near": "유성온천", "spot": {"name": "유성온천", "lat": 36.35, "lng": 127.34}}
+_near = lambda lat: dict(_city[0], district="유성구", tag_names=["유성온천근처"], lat=lat, lng=127.34)
+assert chat._area_ok(_st, _near(36.354)) and not chat._area_ok(_st, _near(36.36))  # 8분, 19분
+chat.apply_parsed(_st, chat.parse("성심당에서 출발", _city))
+assert _st["max_walk_min"] == 10, _st
+from app.agent.tone import wrong_ending
+assert wrong_ending("골라 놨겠유.") and not wrong_ending("3곳 골라 놨어유. 좋은 데쥬?")
 print("까다로운 대화 3개 ok")
 chat.understand = _und
 chat._ME.set(_pr)

@@ -4,6 +4,7 @@ import json
 import re
 
 from app.agent.client import ask_json, load_prompt, obj
+from app.agent.tone import wrong_ending
 from app.agent.understand import PENDING, conditions
 
 MAX_MESSAGE = 90
@@ -63,7 +64,7 @@ def _clean_message(text, data, resp):
         bad += "|가장|제일|국물|" + "|".join(map(re.escape, asked + shops))
         bad = bad.rstrip("|")
     good = [x.strip() for x in re.findall(r"[^.?!]+[.?!]", text)
-            if not re.search(bad, x.strip()) and _only_facts(x, facts)][:2]
+            if not re.search(bad, x.strip()) and not wrong_ending(x) and _only_facts(x, facts)][:2]
     message = " ".join(good)
     if len(message) > MAX_MESSAGE or (resp["type"] == "question" and not message.endswith("?")):
         return ""
