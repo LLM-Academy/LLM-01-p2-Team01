@@ -695,7 +695,9 @@ button.tc.lock{cursor:pointer}
 .unl .spn{margin-top:7px;color:#8A6A00}
 /* 달수 옷 그림: 단계가 오를수록 실루엣에서 제 색으로 (s0 까만 실루엣 → s3 다 보임) */
 .sk{flex:none;display:flex;align-items:flex-end;justify-content:center;width:64px;height:64px;border-radius:50%;background:#F1EEE6;overflow:hidden}
-.sk img{width:118%;transition:filter .3s}.sk.base{align-items:center}.sk.base img{width:auto;height:86%}.sk .noodle,.sk .baekban,.sk .baeksuk,.sk .samgyeop{width:88%;align-self:center}.sk .jungguk{width:auto;height:90%;align-self:center}
+/* 동그라미 밖으로 잘리지 않게, 그림마다 동그라미에 꽉 차는 너비를 준다 (그림 가운데에서 가장 먼 점이 동그라미 안쪽에 오는 값) */
+.sk img{width:98%;align-self:center;transition:filter .3s}.sk.base img{width:70%}
+.sk .noodle,.sk .shopping{width:88%}.sk .station{width:83%}.sk .onsen{width:81%}.sk .baseball{width:77%}.sk .baekban,.sk .baeksuk{width:75%}.sk .lab{width:72%}.sk .samgyeop{width:66%}.sk .jungguk{width:63%}.sk .pixel{width:72%}.sk .clay{width:69%}.sk .knit{width:70%}.sk .jelly{width:70%}
 .sk.s0 img{filter:brightness(0) opacity(.35)}
 .sk.s1 img{filter:brightness(0) opacity(.75)}
 .sk.s2 img{filter:grayscale(1) contrast(.8) brightness(1.1)}
@@ -817,7 +819,7 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .seg.three{grid-template-columns:repeat(3,1fr)}
 /* 다섯 글자 책 제목(백숙삼계탕, 모범음식점)은 세로 띠에 맞게 더 작게 */
 .bk2>b.xlong{font-size:min(15cqw,18px)}
-/* 달수 옷장: 책이 15권으로 늘어 4칸씩. 이름이 길면 줄여서 겹치지 않게 */
+/* 달수 옷장: 책이 14권이라 4칸씩. 이름이 길면 줄여서 겹치지 않게 */
 .closet{grid-template-columns:repeat(4,1fr)}
 .closet button{min-width:0}
 .closet b,.closet small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -891,6 +893,10 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .h-otter.wear-baeksuk{scale:1.05}.h-otter.wear-samgyeop{scale:1.08;translate:calc(30*var(--u)) 0}#v-home:has(.wear-samgyeop) .h-shadow{width:calc(530*var(--u))}
 /* 철가방을 왼쪽에 든 중국집 달수: 발이 그림자 위에 오게 왼쪽으로 조금 옮긴다 */
 .h-otter.wear-jungguk{translate:calc(-45*var(--u)) 0}
+/* 양손에 쇼핑백을 든 서구 달수: 가방 때문에 몸이 작게 나와서 조금 키운다 */
+.h-otter.wear-shopping{scale:1.2}
+/* 나무 탕에 앉은 온천 달수: 탕이 바닥에 놓인 것처럼 조금 내리고, 그림자와 움직임(둥실·폴짝)은 끈다 */
+.h-otter.wear-onsen{translate:0 calc(40*var(--u));animation:none}#v-home:has(.wear-onsen) .h-shadow{display:none}
 /* 말풍선: 달수 말은 왼쪽, 채팅하기는 오른쪽. 아래쪽(달수 머리 위)에 붙어 있고, 글이 길면 위로 늘어난다 */
 /* 너비는 멘트 길이에 맞춘다. 길면 max-width에서 줄을 바꿔 위로 늘어난다(음식 이름은 중간에 안 끊는다) */
 .h-bub{position:absolute;left:calc(40*var(--u));--s:min(var(--e)*.05,7px);bottom:calc(1054*var(--u) + var(--g) + var(--s));width:max-content;min-width:calc(400*var(--u));max-width:calc(640*var(--u));box-sizing:border-box;word-break:keep-all;background:#FFFDF2;border-radius:calc(36*var(--u));padding:calc(52*var(--u)) calc(55*var(--u));box-shadow:0 6px 18px rgba(60,50,40,.16);animation:fadeUp .45s .15s both}
