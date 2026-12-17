@@ -103,7 +103,7 @@ def conditions(state):
     area = state["area"]
     found = {
         "출발지": (state["from"] or {}).get("name"),
-        "동네": area.get("dong") or area.get("district"),
+        "동네": area.get("near") or area.get("alias") or area.get("dong") or area.get("district"),
         "음식": state["menus"] + state["tags"], "뺀 음식": state["exclude_menus"] + state["exclude_tags"],
         "업종": state["categories"], "뺀 업종": state["exclude_categories"],
         "가게 모습": state["moods"], "같이 가는 사람": state["with"],

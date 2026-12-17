@@ -6,11 +6,11 @@ chat.py 의 _decide 가 AI ① 보다 먼저 부른다. 음식·동네 같은 �
 import re
 
 THANKS = r"고마|고맙|감사|땡큐|thank|ㄱㅅ|수고"
-BYE = r"(아|야|아니|그냥|이제)?\s*(됐어|됐다|됐고|안\s*먹\S*|그만\S*|꺼져\S*)(\s*(됐어|안\s*먹\S*|그만\S*|할래|요|유))*[\s.!~ㅋㅠ]*"
+BYE = r"(아|야|아니|그냥|이제)?\s*(됐어|됐다|됐고|안\s*먹\S*|그만\S*|꺼져\S*)(\s*(됐어|안\s*(먹|해)\S*|그만\S*|할래|요|유))*[\s.!~ㅋㅠ]*"
 PRICE = r"얼마(?!나)|얼만|가격\S*\s*(알려|어떻|어떤|궁금)|가격(이랑|하고|과|,)|메뉴판|메뉴\S*\s*(뭐|뭘|알려|보여|어떤)|how\s*much|price"
 NO_DATA = r"예약|웨이팅|대기|줄\s*(서|길)|콜키지|반려|애견|강아지|와이파이|화장실|카드\s*되|놀이방|놀이터|아기\s*의자|유아|계단|엘리베|문턱|룸\s*(있|되)|개인실|포장|배달|흡연|콘센트|조미료|24\s*시간"
 PARKING = r"주차|차\s*(를\s*)?(댈|대고|세울|세워)"
-CHOOSE = r"(번째?|번|여기|거기|그\s*집|이\s*집)\s*(으로|로)?\s*(할게|할래|갈게|갈래|가자|결정|정했)"
+CHOOSE = r"(번째?|번|여기|거기|그\s*집|이\s*집)\s*(으로|로)?\s*(할게|할래|갈게|갈래|가자|결정|정했)|(번째|그|이)\s*(집|데|곳)?\s*(이|가)?\s*(낫겠|좋겠|맘에\s*들|마음에\s*들)"
 NO_SHOPS = "아직 골라 드린 집이 없어유. 동네나 먹고 싶은 걸 말해 주면 먼저 찾아 볼게유."
 NOT_OLD = r"파스타|스파게티|피자|햄버거|버거|초밥|스시|쌀국수|마라탕|마라샹궈|스테이크|타코|샐러드|브런치|카레|라멘"  # 노포에 없을 수 있는 음식. AI 가 파스타를 칼국수로 바꿔 듣는다
 
@@ -18,11 +18,15 @@ NOT_OLD = r"파스타|스파게티|피자|햄버거|버거|초밥|스시|쌀국�
 PORK_MENUS = ["삼겹살", "순대", "감자탕", "두루치기", "두부두루치기", "족발·보쌈", "돈가스·경양식", "짜장·짬뽕", "곱창·막창", "만두"]
 MEAT_MENUS = PORK_MENUS + ["갈비", "국밥", "닭갈비·닭볶음", "백숙·삼계탕", "설렁탕·곰탕", "소고기", "추어탕", "오리", "해장국", "보신탕", "치킨·통닭"]
 FISH_MENUS = ["회", "아귀·해물찜", "낙지·쭈꾸미", "생선구이", "복어"]
+TOUGH_MENUS = ["곱창·막창", "족발·보쌈", "갈비", "삼겹살", "오리", "낙지·쭈꾸미", "치킨·통닭"]  # 이가 안 좋으면 씹기 힘든 음식
 PORK_WORDS = r"돼지|삼겹|오겹|목살|순대|족발|보쌈|감자탕|뼈해장|머리고기|돈가스|돈까스|탕수육|제육"
 CAUTIONS = {
     "pork": "돼지고기가 주메뉴인 집은 뺐는데, 다른 메뉴나 육수에 들어가는지까지는 몰라유. 가기 전에 꼭 물어봐 줘유.",
     "veg": "육수나 양념에 고기·생선이 들어가는지는 몰라유. 가기 전에 꼭 물어봐 줘유.",
     "allergy": "알레르기 재료가 들어가는지는 제가 확인을 못 해유. 가기 전에 꼭 전화로 물어봐 줘유.",
+    "soft": "씹기 힘든 음식이 주메뉴인 집은 뺐는데, 얼마나 부드러운지까지는 몰라유.",
+    "salt": "간이 얼마나 센지는 제가 몰라유. 주문할 때 싱겁게 해 달라고 말해 봐유.",
+    "train": "기차나 버스 시간에 맞을지는 대기 줄에 따라 달라유. 역까지 가는 시간도 빼 놔유.",
     "info": "주차나 룸, 예약 같은 건 제가 확인을 못 해유. 가기 전에 전화로 물어봐 줘유.",
     "step": "계단이나 문턱이 있는지는 몰라유. 가기 전에 전화로 물어봐 줘유.",
 }
@@ -38,6 +42,12 @@ def cautions(message):
         found.append("veg")
     if re.search(r"알레르기|알러지|알레지|allerg", message, re.I):
         found.append("allergy")
+    if re.search(r"(?<![가-힣])(이|이빨|치아)(가|는)?\s*(좀\s*|많이\s*)?(안\s*좋|약하|아프|시리|없으)|틀니|임플란트|부드러운\s*(거|걸|음식|것)", message):
+        found.append("soft")
+    if re.search(r"(안|덜)\s*짠|짠\s*(거|것|건|음식).{0,6}(" + NO + r")|싱거운|저염|당뇨|고혈압", message):
+        found.append("salt")
+    if re.search(r"(기차|열차|KTX|SRT|버스|비행기)", message, re.I) and re.search(r"(시간|분)\s*(반\s*)?(뒤|후|남|안에)", message):
+        found.append("train")
     if re.search(r"휠체어|유모차|wheelchair|(계단|문턱).{0,8}(못|없|힘들)", message, re.I):
         found.append("step")
     if re.search(f"{NO_DATA}|{PARKING}", message):
@@ -62,6 +72,14 @@ def about(r):
     """가게 한 줄 소개. DB 에 있는 것만."""
     good = [w for w, ok in (("착한가격업소", r["is_good_price"]), ("모범음식점", r["is_model_restaurant"]), ("식품안심업소", r["is_food_safe"])) if ok]
     return ", ".join([r["dong"] or r["district"], r["menu_keyword"] or r["category"], f"인허가 {r['license_date'].year}년", *good])
+
+
+def dishes(shops):
+    """집마다 파는 메뉴 세 가지까지."""
+    def names(r):
+        menus = sorted(r["menus"] or [], key=lambda m: not m["is_main"])
+        return ", ".join(m["name"] for m in menus[:3]) or r["menu_keyword"] or "메뉴 정보가 없어유"
+    return " / ".join(f"{r['name']}: {names(r)}" for r in shops)
 
 
 def sells_pork(row):
@@ -107,9 +125,16 @@ def answer(message, shops, picked, total, pop):
     old = has(r"인허가|언제\s*(생겼|생긴|열었|개업|부터)|몇\s*년\s*(됐|된|되)")
     stars = has(r"별점|평점|후기|리뷰")
     price = has(PRICE)
-    oldest = has(r"그\s*중.{0,8}오래") or (shops and has(r"(제일|가장)\s*오래된\s*\S{1,3}\s*(어디|뭐|어느)") and not has(r"대전"))
+    oldest = has(r"(그|이|셋|둘|집)\s*중.{0,8}오래|(제일|가장|젤)\s*오래된\s*(집|데|곳)(은|이)?\s*\?") or (shops and has(r"(제일|가장)\s*오래된\s*\S{1,3}\s*(어디|뭐|어느)") and not has(r"대전"))
     more = has(r"자세히|자세한|더\s*알려|설명해|어떤\s*(집|곳|데)(이|야|인|예)|주소")
-    if not (route or hours or parking or phone or why or old or oldest or best or clean or closed or choose or stars or price or more or has(NO_DATA)):
+    famous = has(r"(뭐|뭘|뭐가|무슨\s*\S+)\s*(유명|잘\s*해|잘하|시켜|시키)|대표\s*메뉴|유명한\s*(거|게|메뉴)|famous|special(ty|ity)")
+    where = shops and has(r"어느\s*(동네|동|구)|무슨\s*동|어디에?\s*(있어|있는|야|예요|에유)")
+    dropped = has(r"왜\s*(뺐|빠졌|없어|안\s*(나|보))")
+    if dropped and shops:
+        return "조건을 바꿔 다시 고르면서 빠졌어유. 다시 보고 싶으면 '아까 추천한 데 다시 보여 줘'라고 해 봐유."
+    if has(r"볼\s*거|볼거리|구경할") and shops:
+        return "'코스도 짜 줘'라고 하면 그 집이랑 근처 볼거리를 묶어서 보여 드릴게유."
+    if not (famous or where or route or hours or parking or phone or why or old or oldest or best or clean or closed or choose or stars or price or more or has(NO_DATA)):
         return None
     if not shops:
         return NO_SHOPS
@@ -120,6 +145,11 @@ def answer(message, shops, picked, total, pop):
         return " / ".join(f"{r['name']}: {about(r)}" for r in shops) + ". 어디가 더 낫다고는 못 하겠고, 마음 가는 데로 가시면 돼유."
     if picked is not None and picked < len(shops):
         shops = [shops[picked]]
+
+    if famous:
+        return f"맛은 장담 못 하지만, 이런 걸 팔아유. {dishes(shops)}."
+    if where:
+        return " / ".join(f"{r['name']}: {r['district']} {r['dong'] or ''}".strip() for r in shops) + ". 자세한 위치는 카드의 '길찾기'에 있어유."
 
     def each(fact):
         return " / ".join(f"{r['name']}: {fact(r)}" for r in shops)

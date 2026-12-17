@@ -497,3 +497,36 @@ chat.understand = _und
 chat._ME.set(_pr)
 chat._closed_at, chat._walk, chat.to_public = _saved
 print("36명·실제 사이트 24명 대화에서 찾은 문제 ok")
+
+# 12/17 새 대화 36개: 앞말을 가리키거나 고쳐 말하거나 돌려 말하는 것
+_p = lambda t, rs=(): chat.parse(t, list(rs))
+assert [chat._budget(t) for t in ("만원 이하로", "8천원 이하는?", "2만 5천원까지", "12,000원 안으로", "하지만 안 매운", "40년 안")] == [10000, 8000, 25000, 12000, None, None]
+assert chat._minutes_left("한 시간 뒤에 기차야") == 60 and chat._minutes_left("30분 뒤 기차") == 30 and _p("30분 뒤 기차")["walk_min"] == 10
+assert chat.parse_when("술은 안 돼 내일 출근") is None and chat.parse_when("내일 점심")["min"] == 720
+assert [chat.parse_when(t)["date"][5:] for t in ("크리스마스에 문 여는 집", "크리스마스 이브에")] == ["12-25", "12-24"]
+def _fix(t):
+    for c in chat.CORRECTED:
+        t = chat.re.sub(c, "", t)
+    return t
+assert [_fix(t) for t in ("점심 아니 저녁", "유천동 아니 은행동", "세 명이야 아니 네 명", "점심 아니면 저녁", "고기 아니 면")] == ["저녁", "은행동", "네 명", "점심 아니면 저녁", "고기 아니 면"]
+assert "두부두루치기" in _p("안 매운 걸로")["ex_menus"] and not _p("매운 거 못 먹는 건 아니야")["ex_menus"] and not _p("매운 거 먹고 싶어")["ex_menus"]
+assert "칼국수" in _p("얘가 밀가루를 못 먹어")["ex_menus"] and _p("술은 안 돼")["ex_categories"] == ["주점"] and _p("남편이랑")["with"] == "연인"
+assert chat.chat_answers.cautions("아버지는 이가 안 좋으시고") == ["soft"] and chat.chat_answers.cautions("고기가 안 좋아") == []
+_now = chat.date.today()
+_shop = lambda i, name, year, price, **k: {"id": i, "name": name, "dong": "은행동", "district": "중구", "category": "면", "menu_keyword": "칼국수", "license_date": _now.replace(year=year, day=1), "is_good_price": False, "is_model_restaurant": False, "is_food_safe": False,
+                                           "menus": [{"name": "칼국수", "price": price, "is_main": True}], "closed_days": None, "open_hours": None, "tag_names": [], **k}
+_two = [_shop(1, "가집", 1980, 9000), _shop(2, "나집", 1990, 7000, is_good_price=True)]
+_save_item, chat._item = chat._item, lambda state, r, c, reason, widened=None: {"nopo": {"id": r["id"], "name": r["name"]}, "reason": reason}
+_s = lambda **k: chat.new_state() | {"last_ids": [1, 2], "phase": "result"} | k
+_say = lambda t, st=None: chat._follow_up(st or _s(), t, _two, chat.parse(t, _two))
+assert "나집" in _say("이 중에 어디가 제일 싸?")["message"] and _say("칼국수집 하나만 추천해 줘") is None
+_st = _s()
+assert [i["nopo"]["id"] for i in _say("그냥 네가 하나만 골라줘", _st)["items"]] == [2] and _st["last_ids"] == [2]
+_st = _s(first={k: chat.new_state()[k] for k in chat.COND} | {"menus": ["냉면"]}, picks=[[1]], exclude_menus=["냉면"])
+assert [i["nopo"]["id"] for i in _say("아 그냥 처음 말한 대로 해", _st)["items"]] == [1] and _st["menus"] == ["냉면"] and not _st["exclude_menus"]
+assert "은행동 2곳" in _say("대전 어디가 노포 많아?")["message"] and "칼국수" in _say("기억해?", _s(menus=["칼국수"]))["message"]
+chat._item = _save_item
+assert "가집" in chat.chat_answers.answer("이 중에 제일 오래된 집은?", _two, None, 2, {}) and "나집: 칼국수" in chat.chat_answers.answer("두 번째 집 뭐 유명해?", _two, 1, 2, {})
+assert chat._excluded(chat.new_state() | {"max_price": 8000}, _two[0]) and not chat._excluded(chat.new_state() | {"max_price": 8000}, _two[1])
+assert _p("아내랑 애들이랑")["with"] == "아이" and chat.chat_answers.answer("제일 오래된 집이 어디야", [], None, 2, {}) != chat.chat_answers.NO_SHOPS
+print("앞말 기억하기 ok")
