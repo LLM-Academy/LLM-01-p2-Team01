@@ -548,4 +548,11 @@ _gu = [{"dong": d, "district": "중구"} for d in ("은행동", "대흥동", "�
 _at = lambda **a: chat.new_state() | {"area": {"district": None, "dong": None, **a}}
 assert chat._edit_area(_at(dong="대흥동"), "선화동도 넣어줘", _gu).startswith("대흥동이랑 선화동에서")
 assert chat._edit_area(_at(dongs=["대흥동", "은행동"], alias="대흥동·은행동"), "은행동은 빼줘", _gu).startswith("대흥동에서")
+for t in ("칼국수 패스", "칼국수 지겨워", "칼국수 없는 걸로", "칼국수는 좀 그래"):  # AI 는 "다른 데"로 읽는다
+    _ai = _p("") | {"by_ai": True, "another": True, "ex_menus": ["칼국수"]}
+    chat._fix_ai(_ai, _p(t, _two), chat.new_state() | {"menus": ["국밥", "칼국수"]}, t)
+    assert "칼국수" in _ai["ex_menus"], t
+_ai = _p("") | {"by_ai": True, "another": True, "ex_menus": ["칼국수"]}
+chat._fix_ai(_ai, _p("그람 딴 디는", _two), chat.new_state(), "그람 딴 디는")
+assert not _ai["ex_menus"]
 print("넣고 빼기 ok")

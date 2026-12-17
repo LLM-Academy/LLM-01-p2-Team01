@@ -2255,7 +2255,8 @@ def _fix_ai(p, plain, state, message):
             elif plain["categories"] and not plain["menus"]:
                 p["menus"] = []
         if p["another"] and not _has(r"말고|말구|빼|싫|제외|아니|안\s|못|질|물리|물려|별로|어제|먹었", message):
-            p["ex_menus"] = p["ex_categories"] = p["ex_tags"] = p["ex_moods"] = []  # "그람 딴 디는"에 앞 음식을 전부 뺀다
+            for k in ("ex_menus", "ex_categories", "ex_tags", "ex_moods"):
+                p[k] = [x for x in p[k] if x in plain[k]]  # "그람 딴 디는"에 앞 음식을 전부 뺀다. "칼국수 패스"처럼 말한 것은 뺀다
         if p["far"] and p["walk_min"] and not p["another"]:
             p["far"] = False  # "다리가 아파서 멀리는 못 가": 걷는 시간을 줄이는 말이지, 보여 준 집이 다 싫다는 말이 아니다
     if _has(FAR_OK, message):  # "좀 멀어도 돼요"를 '가까운 데가 좋다'로 적는다
