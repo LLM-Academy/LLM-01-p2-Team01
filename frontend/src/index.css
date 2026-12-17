@@ -379,7 +379,7 @@ select option:checked{background:var(--ink);color:#fff}
 .card .heart i{font:600 13px/1 var(--text);font-style:normal}
 .card .heart:active{transform:scale(.92)}
 .card .act.two{grid-template-columns:1fr 1fr}
-.lmap{height:380px;margin-top:12px;border:1.5px solid var(--line)}
+.lmap{height:250px;margin-top:12px;border:1.5px solid var(--line)}
 /* 바탕 지도만 흐린 회색으로: 길·글자는 보이되 노포 점(빨강)이 먼저 눈에 들어오게 */
 .lmap .leaflet-tile-pane,.cmap .leaflet-tile-pane{filter:grayscale(1) contrast(.82) brightness(1.08);opacity:.85}
 /* 카카오 지도 위 노포 점 (크기는 MapPage 가 확대 정도에 맞춰 준다) */

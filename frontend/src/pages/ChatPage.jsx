@@ -148,7 +148,7 @@ function WhenPicker({ value, onPick, onClose }) {
         <Wheel label="날짜" items={days} value={day} onChange={(d) => { setDay(d); setMin((m) => fit(d, m)) }} />
         <Wheel
           label="시"
-          items={[['', '종일'], ...[...new Set(times.map((m) => Math.floor(m / 60)))].map((h) => [h, `${h < 12 ? '오전' : '오후'} ${h > 12 ? h - 12 : h}시`])]}
+          items={[['', '종일'], ...[...new Set(times.map((m) => Math.floor(m / 60)))].map((h) => [h, `${pad(h)}시`])]}
           value={hour}
           onChange={(h) => setMin((m) => (h === '' ? '' : fit(day, String(h * 60 + (m % 60)))))}
         />
