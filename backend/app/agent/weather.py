@@ -5,6 +5,7 @@ import random
 import re
 
 from app.agent.client import ask_json, load_prompt, obj
+from app.agent.tone import wrong_ending
 
 log = logging.getLogger("uvicorn.error")
 
@@ -58,4 +59,4 @@ def is_ok(line, sky):
     if sky != "눈":
         bad += r"|눈이|눈 ?오|눈 ?내|눈발|함박눈"
     return (line["menu"] in text and len(text) <= 40 and bool(re.search(r"[유쥬][.?]?$", text))
-            and not re.search(bad, text))
+            and not re.search(bad, text) and not wrong_ending(text))

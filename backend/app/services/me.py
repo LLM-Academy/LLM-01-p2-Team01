@@ -203,7 +203,7 @@ MAX_PHOTO = 500_000
 
 
 def save_card(user_id, nopo_id, photos):
-    """photos: {"out": (image, mime), "menu": (image, mime)}. 카드와 사진을 한 번에 넣는다(하나라도 실패하면 모두 취소). 있던 카드는 사진만 바꾼다."""
+    """photos: {"out": (image, mime), "menu": (image, mime)} 중 하나나 둘. 카드와 사진을 한 번에 넣는다(하나라도 실패하면 모두 취소). 있던 카드는 사진만 바꾼다."""
     with connect() as conn:
         if not conn.execute("select 1 from nopo where id = %s and status <> 'review'", [nopo_id]).fetchone():
             return None

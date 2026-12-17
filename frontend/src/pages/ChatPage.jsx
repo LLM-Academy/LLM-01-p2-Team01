@@ -358,6 +358,9 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     const said = parseGame(text)
     if (said != null) game.current = said
     push(E('me', { text }))
+    // "거기서 2차 갈 데": 서버는 "거기"가 어느 집인지 몰라서 앞에서 짚은 집 이름으로 바꿔 보낸다
+    const there = /2\s*차|이차/.test(text) && !/오래/.test(text) && saidItem(text)?.nopo.name
+    const message = there ? text.replace(/거기|그\s*(집|가게)/, there) : text
     setBusy(true)
     push(E('typing'))
     const started = Date.now()
@@ -367,7 +370,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          session_id: sessionId.current, mode: curMode, message: text, option_id: optionId, course_start: !!start,
+          session_id: sessionId.current, mode: curMode, message, option_id: optionId, course_start: !!start,
           // 머리 카드에서 고른 날짜는 대화 상태에 넣어 보낸다. 그러면 서버가 "언제 가셔유?"를 다시 묻지 않는다
           state: whenPick ? { ...(state || {}), when: whenPick, when_said: false } : state,
           forecast: await getForecast(),
@@ -401,6 +404,20 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     push(E('chips', { list: items.map((it) => ({ label: it.nopo.name, course: it.nopo })) }))
   }
 
+  // "두 번째 집으로 코스", "거기서 코스도": 말한 집. "거기"면 앞에서 마지막으로 짚은 집이다. 모르면 null
+  function saidItem(t) {
+    const pick = (s) => {
+      const flat = s.replace(/\s/g, '')
+      const n = [/첫번?째|1번/, /두번?째|2번/, /세번?째|3번/].findIndex((re) => re.test(flat))
+      return lastItems.find((it) => flat.includes(it.nopo.name.replace(/\s/g, ''))) || lastItems[n]
+    }
+    if (lastItems.length === 1) return lastItems[0]
+    const found = pick(t)
+    if (found || !/거기|그\s*(집|가게|데)/.test(t)) return found
+    const since = entries.slice(entries.findLastIndex((e) => e.k === 'cards') + 1)
+    return since.filter((e) => e.k === 'me').reverse().map((e) => pick(e.text)).find(Boolean)
+  }
+
   function restartCourse(from, nopo) {
     setCourseFrom(from)
     if (!nopo) return askCourse()
@@ -427,6 +444,11 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     push(card)
   }
 
+  function startCourse(nopo) {
+    push(E('bot', { text: `${nopo.name} 근처 카페랑 놀거리를 걸어서 도는 코스여유.` }))
+    showCourse(nopo)
+  }
+
   function pickChip(entry, i, c) {
     if (busy) return
     if (entry.used) return rewind(entry, i)
@@ -439,10 +461,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     lockChips({ entry: entry.id, i })
     if (c.course) {
       push(E('me', { text: c.label }))
-      return think(() => {
-        push(E('bot', { text: '근처 카페랑 놀거리를 걸어서 도는 코스여유.' }))
-        showCourse(c.course)
-      })
+      return think(() => startCourse(c.course))
     }
     if (c.id) return ask(c.label, c.id)
     return ask(c.send)
@@ -470,7 +489,8 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     }
     if (/코스/.test(t) && lastItems.length) {
       push(E('me', { text: t }))
-      return think(askCourse)
+      const it = saidItem(t)
+      return think(() => (it ? startCourse(it.nopo) : askCourse()))
     }
     // "처음 가보는데", "새로운 곳"은 다시 시작하라는 말이 아니다
     if (/^(처음부터|새로\s*(추천|시작|골라)|(처음(으로)?|새로)$)/.test(t)) return restart()

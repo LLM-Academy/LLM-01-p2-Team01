@@ -19,6 +19,11 @@ assert say({"out": True, "menu": True}) is None and sent["images"] == [PAIR["out
 assert say(None) is None, "AI 를 못 쓰면 통과"
 assert "가게 사진" in say({"out": False, "menu": True}) and "메뉴 사진" in say({"out": True, "menu": False})
 assert "두 장 다" in say({"out": False, "menu": False})
+# 한 장만 올려도 된다
+for kind, name in (("out", "가게 사진"), ("menu", "메뉴 사진")):
+    photo.ask_json = lambda *a, **k: sent.update(k, data=a[2], schema=a[3]) or {kind: False}
+    assert name in photo.wrong_photo({kind: PAIR[kind]}, 1)
+    assert sent["data"] == {"순서": [name]} and sent["images"] == [PAIR[kind]] and sent["schema"]["required"] == [kind]
 
 
 # Anthropic 으로 나가는 모양: 사진 두 장 다음에 글
@@ -58,6 +63,8 @@ r = TestClient(app).put("/cards/1/photos", files=files)
 assert r.status_code == 422 and r.json()["detail"] == "아니에유" and not saved
 me.wrong_photo = lambda photos, user: None
 assert TestClient(app).put("/cards/1/photos", files=files).status_code == 200 and len(saved) == 1
+assert TestClient(app).put("/cards/1/photos", files={"out": files["out"]}).status_code == 200 and list(saved[-1][2]) == ["out"]
+assert TestClient(app).put("/cards/1/photos").status_code == 422 and len(saved) == 2, "사진이 한 장도 없으면 안 된다"
 print("사진 확인 ok")
 
 if len(sys.argv) == 3:

@@ -162,7 +162,7 @@
 - `GET /api/cards` → `[마이 노포]` (다녀온 곳 = 도감 카드, 최신 먼저). 찜·카드 목록에는 내 후기가 있는지 `reviewed`도 준다
 - `POST /api/cards/{nopo_id}` → 카드 획득 / `DELETE /api/cards/{nopo_id}` → 취소 (응답은 찜과 같음. 그 집에 쓴 후기가 있으면 `409`)
 - `GET /api/cards/photos` → `{ "20": { "out": "/api/cards/20/photos/out?v=…", "menu": "…" } }` 내가 올린 카드 사진 (12/16 김채연, `card_photo` 표)
-- `PUT /api/cards/{nopo_id}/photos` (multipart `out`·`menu` 두 장, JPG·PNG·WEBP, 한 장 500KB까지. 화면에서 720px JPEG로 줄여 올림) → 그 카드의 사진 주소. 카드가 없으면 함께 만들고, 있으면 사진만 바꾼다. 저장하기 전에 AI가 가게·메뉴 사진이 맞는지 보고, 아니면 `422`와 손님에게 보일 말(`detail`)을 준다 (12/17 김채연, `agent/photo.py`. AI를 못 쓰면 그냥 통과)
+- `PUT /api/cards/{nopo_id}/photos` (multipart `out`·`menu` 중 한 장이나 두 장, JPG·PNG·WEBP, 한 장 500KB까지. 화면에서 720px JPEG로 줄여 올림) → 그 카드의 사진 주소. 카드가 없으면 함께 만들고, 있으면 사진만 바꾼다. 저장하기 전에 AI가 가게·메뉴 사진이 맞는지 보고, 아니면 `422`와 손님에게 보일 말(`detail`)을 준다 (12/17 김채연, `agent/photo.py`. AI를 못 쓰면 그냥 통과)
 - `GET /api/cards/{nopo_id}/photos/{out|menu}` → 내가 올린 사진(올린 사람만). 모두에게 보이는 주소는 `/api/nopo/{id}/photos`. 카드를 지우거나 탈퇴하면 사진도 지워진다
 - `GET /api/likes?ids=20&ids=1` → `{ "20": { "likes": 3, "saved": true } }` 하트 옆 숫자(찜한 사람 수). 로그인 없이도 됨, `saved`는 로그인했을 때만 true
 - `GET /api/scores` → `{ "20": { "likes": 3, "avg": 4.5 | null, "reviews": 2 } }` 노포지도 정렬용 찜 수·평균 별점 (12/16 김채연). 찜도 후기도 없는 노포는 빠진다. 로그인 없이도 됨
