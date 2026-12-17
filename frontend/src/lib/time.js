@@ -84,9 +84,15 @@ export function timePlan(nopo, game) {
 }
 
 // 손님 말에서 경기 시각 찾기: "6시 반 경기" → 18:30. 시간 없이 "경기·직관"만 말하면 평일 경기 시간 18:30
+// 기차·버스 시각이 같이 나오면("경기 끝나고 9시 KTX") 그 숫자는 경기 시각이 아니다.
+// 그때는 "6시 반 경기"처럼 경기 바로 앞에 붙은 시각만 쓰고, 없으면 null(앞에서 들은 경기 시각을 그대로 둔다)
+const RIDE = /기차|열차|KTX|SRT|ITX|버스|비행기|공항/i
 export function parseGame(text) {
   if (!/경기|야구|직관|시합/.test(text)) return null
-  const g = /(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/.exec(text)
+  const g = RIDE.test(text)
+    ? /(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?\s*(?:에\s*)?(?:하는\s*)?(?:경기|야구|시합)/.exec(text)
+    : /(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/.exec(text)
+  if (RIDE.test(text) && !g) return null
   if (g) {
     let h = +g[1]
     if (h > 23) return null
