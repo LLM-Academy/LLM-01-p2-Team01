@@ -27,7 +27,6 @@ const MENU_SETS = ['칼국수', '찌개백반', '짜장짬뽕', '백숙삼계탕
 // 타이틀 도감: 인증·지정·특징으로 묶는다. 이름 → 그 책에 드는 노포인지
 const TITLE_SETS = {
   백년가게: (n) => n.is_baekyeon || n.tags.includes('백년가게'),
-  대전명물: (n) => n.tags.includes('대전명물'),
   한우물: (n) => n.tags.includes('한우물'),
   착한가격: (n) => Boolean(n.good_price),
   모범음식점: (n) => n.hygiene === '모범음식점',
@@ -641,7 +640,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
       </div>
       {/* 달수 옷장: 책을 채워서 연 옷을 홈 화면 달수에게 입힌다 */}
       <p className="sec" style={{ padding: '26px 0 0' }}>
-        달수 옷장 <small>책을 채우면 열려유 · 그림은 임시</small>
+        달수 옷장 <small>책을 채우면 열려유</small>
       </p>
       <div className="closet">
         <button type="button" className={!skin ? 'on' : ''} onClick={() => wearSkin(null)}>
