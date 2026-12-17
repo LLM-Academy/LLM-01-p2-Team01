@@ -1,8 +1,6 @@
 <p align="center">
-  <a href="https://nopo.onrender.com/"><img src="./frontend/public/img/dalsu.webp" width="170" alt="달수를 누르면 오늘의 노포가 열립니다"></a>
-</p>
-<p align="center">
-  <a href="https://nopo.onrender.com/"><img src="./frontend/public/img/home_sign.webp" width="420" alt="오늘의 노포 열기"></a>
+  <a href="https://nopo.onrender.com/"><img src="./frontend/public/img/dalsu.webp" height="96" alt="달수를 누르면 오늘의 노포가 열립니다"></a>
+  <a href="https://nopo.onrender.com/"><img src="./frontend/public/img/home_sign.webp" height="72" alt="오늘의 노포 열기"></a>
 </p>
 <p align="center"><b>👆 간판을 누르면 서비스가 열려유</b><br><sub>한동안 아무도 안 쓰면 잠들어 있어서, 처음 열 때 1분쯤 걸릴 수 있습니다.</sub></p>
 
@@ -41,13 +39,7 @@
 - **성심당은 크게 성장했습니다.** 연매출이 2020년 488억 원에서 2025년 2,629억 원으로 약 5.4배가 됐습니다.
 - **은행동 상권은 줄었습니다.** 성심당 본점이 있는 은행동의 가게는 2019년 12월부터 2026년 9월까지 **2.8% 줄었습니다.** 같은 기간 대전 전체는 12.8% 늘었습니다.
 
-```mermaid
-xychart-beta
-    title "성심당 연매출 (억 원)"
-    x-axis ["2020", "2021", "2022", "2023", "2024", "2025"]
-    y-axis 0 --> 3000
-    bar [488, 628, 817, 1243, 1937, 2629]
-```
+<p align="center"><img src="./docs/img/sales.webp" width="480" alt="성심당 연매출(억 원): 2020년 488, 2021년 628, 2022년 817, 2023년 1,243, 2024년 1,937, 2025년 2,629"></p>
 
 이미 원도심에 온 관광객이 **명소 다음에 한 곳 더 들르게** 하는 것이 필요합니다. 이 서비스가 폐업을 직접 막는다는 뜻은 아닙니다.
 
@@ -129,6 +121,7 @@ xychart-beta
 추천, 코스 보기, 지도는 로그인 없이 씁니다. 찜, 코스 저장, 도감, 후기는 카카오 로그인이 필요합니다.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#F6EEE1","primaryBorderColor":"#CDBB98","primaryTextColor":"#1E1E1C","lineColor":"#94A8B6","fontSize":"13px"}}}%%
 flowchart LR
     A["챗봇 추천"] --> B["코스 방문"] --> C["도감·별점·후기"] --> D["취향 반영"]
     D -- "다음 여행에서 새로운 노포" --> A
@@ -218,6 +211,7 @@ flowchart LR
 ## 9. 기술 구성과 실행 방법
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#F6EEE1","primaryBorderColor":"#CDBB98","primaryTextColor":"#1E1E1C","lineColor":"#94A8B6","fontSize":"13px"}}}%%
 flowchart LR
     P["공공데이터<br/>pipeline (Python)"] --> D[("DB<br/>PostgreSQL · Neon")]
     U["사용자"] <--> F["화면<br/>React + Vite"]
