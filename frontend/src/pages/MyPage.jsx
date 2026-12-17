@@ -26,9 +26,10 @@ const when = (iso) => {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${'일월화수목금토'[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-export default function MyPage({ toast }) {
+// reviewId: 도감에서 카드를 받고 리뷰를 쓰러 온 노포. 다녀온 곳을 바로 열고 그 집의 리뷰 칸을 펼쳐 둔다
+export default function MyPage({ toast, reviewId }) {
   const { me, setMe, needLogin, refreshMe } = useMe()
-  const [view, setView] = useState('home')
+  const [view, setView] = useState(reviewId ? 'visited' : 'home')
   const [askOut, setAskOut] = useState(false) // 로그아웃 확인 창
   const top = useRef(null)
 
@@ -127,7 +128,7 @@ export default function MyPage({ toast }) {
           {view === 'taste' && <TasteDetail me={me} onPref={() => go('pref')} />}
           {view === 'favorites' && <NopoList kind="favorites" toast={toast} empty="아직 저장한 노포가 없어유. 추천 카드의 ♡를 눌러 보세요." />}
           {view === 'courses' && <SavedCourses />}
-          {view === 'visited' && <NopoList kind="cards" toast={toast} empty="다녀온 노포를 표시하면 도감이 채워져유." book />}
+          {view === 'visited' && <NopoList kind="cards" toast={toast} empty="다녀온 노포를 표시하면 도감이 채워져유." book reviewId={reviewId} />}
           {view === 'history' && <HistoryList toast={toast} />}
           {view === 'pref' && <PrefForm toast={toast} />}
           {view === 'profile' && <ProfileForm toast={toast} />}
@@ -230,11 +231,15 @@ function useLoad(path) {
   return [data, setData, err, reload]
 }
 
-function NopoRow({ n, onHeart, onVisit, onReview, toast }) {
-  const [rate, setRate] = useState(false)
+function NopoRow({ n, onHeart, onVisit, onReview, toast, writing }) {
+  const [rate, setRate] = useState(writing)
+  const row = useRef(null)
+  useEffect(() => {
+    if (writing) row.current.scrollIntoView({ block: 'center' })
+  }, [writing])
   return (
     <>
-    <div className="myrow">
+    <div className="myrow" ref={row}>
       <div className={`th t-${tier(n.years)}`}>
         {n.license_year}
         <small>{tier(n.years)}</small>
@@ -272,7 +277,7 @@ function NopoRow({ n, onHeart, onVisit, onReview, toast }) {
   )
 }
 
-function NopoList({ kind, toast, empty, book }) {
+function NopoList({ kind, toast, empty, book, reviewId }) {
   const { refreshMe } = useMe()
   const [list, setList, err] = useLoad(`/${kind}`)
   if (err) return <p className="mynote">{err}</p>
@@ -309,7 +314,7 @@ function NopoList({ kind, toast, empty, book }) {
       ) : (
         <div className="mybox list">
           {list.map((n) => (
-            <NopoRow key={n.id} n={n} toast={toast} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')}
+            <NopoRow key={n.id} n={n} toast={toast} writing={n.id === reviewId} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')}
               onReview={(x, on) => setList((l) => l.map((y) => (y.id === x.id ? { ...y, reviewed: on } : y)))} />
           ))}
         </div>

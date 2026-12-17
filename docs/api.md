@@ -128,6 +128,7 @@
 | `criterion.key` | `distance` `price` `hygiene` `years` `menu`. "뭐가 제일 중요해유?"로 줄 세운 목록이거나, 출발지를 몰라 거리로 고를 수 없어 채운 집이면 `criterion`은 `null` |
 | `criterion.label` | 화면에 그대로 보여 줄 멘트 ("걷기 귀찮다면" 등, 기획서 5-2 ④). 말한 곳에 그 음식이 없으면 "음식이 중요하다면"(같은 음식, 다른 동네)과 "거리가 중요하다면"(근처의 다른 음식). 손님이 "거리가 중요해"·"음식이 중요해"라고 고르면 그쪽만 |
 | `distance_from.kind` | `said`(말한 출발지) `landmark`(동네 랜드마크) |
+| `dish` | 대표 메뉴는 아니지만 메뉴판에 있어서 고른 음식 (`"손칼국수"` 등). 대표 메뉴로 골랐으면 `null` |
 | `widened` | 넓힌 조건 이름 (`"음식"` 등). 안 넓혔으면 `null` |
 | priority `options[].id` | `by:distance` `by:price` `by:hygiene` `by:menu` `by:years` `by:mood` |
 | `state.priority` | 고른 기준. 말로 둘 이상 말하면 `menu+mood`처럼 잇는다 |

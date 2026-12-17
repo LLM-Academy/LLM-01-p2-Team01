@@ -77,21 +77,20 @@ const BOOK_SKIN = {
   'menu:짜장짬뽕': 'jungguk',
   'menu:백숙삼계탕': 'baeksuk',
   'menu:삼겹살': 'samgyeop',
-  'gu:동구': 'spring',
-  'gu:중구': 'cold',
-  'gu:서구': 'freezing',
-  'gu:유성구': 'chef2',
-  'gu:대덕구': 'chef3',
-  'title:백년가게': 'cold',
-  'title:대전명물': 'chef1',
-  'title:한우물': 'autumn',
-  'title:착한가격': 'spring',
-  'title:모범음식점': 'freezing',
+  'gu:동구': 'station',
+  'gu:중구': 'baseball',
+  'gu:서구': 'shopping',
+  'gu:유성구': 'onsen',
+  'gu:대덕구': 'lab',
+  'title:백년가게': 'pixel',
+  'title:한우물': 'clay',
+  'title:착한가격': 'knit',
+  'title:모범음식점': 'jelly',
 }
 // 목록에 없는 책은 기본 달수 그림을 쓴다
 export const skinOf = (bookId) => BOOK_SKIN[bookId] || 'chef2'
 // 옷 그림 주소. 새로 받은 그림은 webp, 예전 임시 그림은 png
-const NEW_SKINS = ['noodle', 'baekban', 'jungguk', 'baeksuk', 'samgyeop']
+const NEW_SKINS = ['noodle', 'baekban', 'jungguk', 'baeksuk', 'samgyeop', 'baseball', 'station', 'onsen', 'lab', 'shopping', 'pixel', 'clay', 'knit', 'jelly']
 export const skinImg = (name, small) => `/img/${name}${small ? '_s' : ''}.${NEW_SKINS.includes(name) ? 'webp' : 'png'}`
 
 // 해금 단계: 그 책에서 1곳·3곳·5곳을 모을 때마다 한 단계씩. 책이 작으면 전체 곳 수에 맞춘다

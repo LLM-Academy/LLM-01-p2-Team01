@@ -352,6 +352,9 @@ export default function MapPage({ needLogin, openDetail }) {
         </form>
       ) : (
       <div className="fil">
+        <button type="button" className="sch" aria-label="노포 찾기" onClick={openSearch}>
+          <Ico name="search" />
+        </button>
         {/* 찜한 곳만 보기: 누르면 구·업종 필터를 풀고 지도 밑 목록에 찜한 곳이 쭉 나온다 */}
         <button
           type="button"
@@ -374,9 +377,6 @@ export default function MapPage({ needLogin, openDetail }) {
             </option>
           ))}
         </select>
-        <button type="button" className="sch" aria-label="노포 찾기" onClick={openSearch}>
-          <Ico name="search" />
-        </button>
       </div>
       )}
       {/* 업종 그림 메뉴 (배달앱처럼 그림을 눌러 고른다) */}

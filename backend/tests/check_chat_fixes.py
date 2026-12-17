@@ -358,7 +358,7 @@ def _say(text, state):
 r = _say("거리가 더 중요해", chat.new_state() | {"menus": ["추어탕"], "area": {"district": "중구", "dong": "유천동"}, "phase": "result", "last_ids": [2, 1]})
 assert r["state"]["side"] == "distance" and [it["nopo"]["id"] for it in r["items"]] == [1], r
 r = _say("라면", chat.new_state() | {"area": {"district": "대덕구", "dong": None}})
-assert [it["nopo"]["id"] for it in r["items"]] == [4] and "메뉴에 라면 있음" in r["items"][0]["reason"], r
+assert [it["nopo"]["id"] for it in r["items"]] == [4] and r["items"][0]["dish"] == "라면", r
 r = _say("너무 싸 보이면 안 되는데", chat.new_state() | {"menus": ["추어탕"]})
 assert r["state"]["no_price"] == "strict" and 3 not in [it["nopo"]["id"] for it in r["items"]] and "price" not in r["state"]["prefs"], r
 assert chat.parse("비싸도 돼", [])["no_price"] == "any" and chat.parse("너무 비싸", [])["no_price"] is None
@@ -459,6 +459,37 @@ _near = lambda lat: dict(_city[0], district="유성구", tag_names=["유성온�
 assert chat._area_ok(_st, _near(36.354)) and not chat._area_ok(_st, _near(36.36))  # 8분, 19분
 chat.apply_parsed(_st, chat.parse("성심당에서 출발", _city))
 assert _st["max_walk_min"] == 10, _st
+# 보여 준 집이 싫다는 말: 그 집은 다시 안 나온다. 음식이나 가격 이야기가 섞이면 통째로 싫다는 말이 아니다
+import re as _re
+for t in ("맘에 안 들어", "별론데", "이거 두 개 싫다니까?", "다 별로야", "아니 싫어", "마음에 들지 않아요", "여기 별로예요"):
+    assert _re.fullmatch(chat.DISLIKE, t), t
+for t in ("면은 별로", "첫 번째는 별로", "가격은 별로 상관없어", "걷기 싫어", "별로 안 멀어?", "국물 싫어"):
+    assert not _re.fullmatch(chat.DISLIKE, t), t
+_noodle = [dict(_city[0], id=i, name=f"가게{i}", category=c, menu_keyword=m) for i, c, m in
+           ((1, "면", "칼국수"), (2, "면", "국수"), (3, "밥·국", "돈가스·경양식"), (4, "밥·국", "국밥"), (5, "면", "칼국수"))]
+_ids = lambda r: {it["nopo"]["id"] for it in r["items"]}
+_st = chat.new_state() | {"phase": "result", "last_ids": [1, 2], "shown_ids": [1, 2], "menus": ["칼국수", "국수"]}
+assert _ids(chat._complaint(_st, "맘에 안 들어", _noodle)) == {5} and _st["rejected_ids"] == [1, 2]
+# "여긴 면이 아니잖아"는 면을 빼 달라는 말이 아니라 면집을 달라는 말이다. 돈가스집은 면집이 아니다
+_st = chat.new_state() | {"phase": "result", "last_ids": [3, 4], "shown_ids": [3, 4], "exclude_categories": ["면"]}
+r = chat._complaint(_st, "여긴 면이 아니잖아", _noodle)
+assert _ids(r) <= {1, 2, 5} and r["items"] and _st["exclude_categories"] == [] and _st["rejected_ids"] == [3, 4], _st
+# 대표 메뉴가 아니어도 메뉴판에 있으면 추천한다. 전문인 집이 먼저고, 사리나 후식으로만 파는 집은 아니다
+_m = lambda *names: [{"name": n, "price": 8000, "is_main": False} for n in names]
+_board = [dict(_noodle[0], menus=_m("칼국수")), dict(_noodle[3], menus=_m("국밥", "손칼국수(2인)")), dict(_noodle[3], id=6, menus=_m("국밥", "칼국수 사리", "후식 냉면"))]
+_st = chat.new_state() | {"menus": ["칼국수"]}
+r = chat.recommend(_st, _board, "")
+assert [(it["nopo"]["id"], it["dish"]) for it in r["items"]] == [(1, None), (4, "손칼국수")] and "여기도 팔아유" in r["_few"], r
+# 대표 메뉴인 집이 걸어서 20분을 넘으면 그 메뉴를 파는 가까운 집이 먼저다. 더 걸어도 된다고 했으면 대표 메뉴가 먼저다
+_rank = lambda mins, i, limit=None: (setattr(chat, "_walk", lambda s, r: (mins, "성심당", "said")),
+                                     chat._food_rank(chat.new_state() | {"menus": ["칼국수"], "from": {"key": "sungsimdang"}, "max_walk_min": limit}, _board[i]))[1]
+_w = chat._walk
+assert (_rank(20, 0), _rank(21, 0), _rank(21, 0, 30), _rank(15, 1)) == (0, 2, 0, 1)
+chat._walk = _w
+assert chat._dish(chat.new_state() | {"menus": ["돈가스·경양식"]}, {"menu_keyword": None, "category": "분식", "menus": _m("왕돈까스")}) == "왕돈까스"
+assert chat._dish(chat.new_state() | {"menus": ["갈비"]}, {"menu_keyword": None, "category": "밥·국", "menus": _m("갈비탕")}) is None
+for t in ("여기 고깃집 아니야?", "국밥 아니고 칼국수", "멀지 않네"):
+    assert chat._complaint(chat.new_state() | {"last_ids": [1]}, t, _noodle) is None, t
 from app.agent.tone import wrong_ending
 assert wrong_ending("골라 놨겠유.") and not wrong_ending("3곳 골라 놨어유. 좋은 데쥬?")
 print("까다로운 대화 3개 ok")

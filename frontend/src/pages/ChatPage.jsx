@@ -136,6 +136,8 @@ function WhenPicker({ value, onPick, onClose }) {
   const [day, setDay] = useState(value && value.label !== '지금' && days.some(([v]) => v === value.date) ? value.date : days[0][0])
   const fit = (d, m) => (m === '' || timesFor(d).includes(Number(m)) ? m : String(timesFor(d)[0])) // 고른 시간이 지났으면 가장 가까운 다음 시간으로
   const [min, setMin] = useState(() => fit(day, value && value.label !== '지금' ? (value.min == null ? '' : String(value.min)) : '720'))
+  const times = timesFor(day)
+  const hour = min === '' ? '' : Math.floor(min / 60) // '' 이면 종일
   return (
     <div className="when-pick" role="dialog" aria-label="가는 날짜와 시간">
       <div className="when-hd">
@@ -145,10 +147,16 @@ function WhenPicker({ value, onPick, onClose }) {
       <div className="wheels">
         <Wheel label="날짜" items={days} value={day} onChange={(d) => { setDay(d); setMin((m) => fit(d, m)) }} />
         <Wheel
-          label="시간"
-          items={[['', '종일'], ...timesFor(day).map((m) => [String(m), `${m < 720 ? '오전' : '오후'} ${hhmm(m > 779 ? m - 720 : m)}`])]}
+          label="시"
+          items={[['', '종일'], ...[...new Set(times.map((m) => Math.floor(m / 60)))].map((h) => [h, `${pad(h)}시`])]}
+          value={hour}
+          onChange={(h) => setMin((m) => (h === '' ? '' : fit(day, String(h * 60 + (m % 60)))))}
+        />
+        <Wheel
+          label="분"
+          items={hour === '' ? [['', '–']] : times.filter((m) => Math.floor(m / 60) === hour).map((m) => [String(m), `${pad(m % 60)}분`])}
           value={min}
-          onChange={setMin}
+          onChange={(v) => setMin((m) => (m === '' ? m : fit(day, String(Math.floor(m / 60) * 60 + (v % 60)))))}
         />
       </div>
       <div className="when-act">
@@ -620,6 +628,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                     <NopoCard
                       key={it.nopo.id}
                       nopo={it.nopo}
+                      dish={it.dish}
                       heart
                       criterion={it.criterion?.key}
                       label={it.criterion?.label || (e.prio ? `${prioLabel(e.prio)} 제일 중요하면` : '이 집도 괜찮아유')}
