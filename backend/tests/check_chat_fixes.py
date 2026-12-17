@@ -58,6 +58,17 @@ def _keys(minutes, prefs=(), tiers=None):
 assert _keys(20) == ["price", "hygiene", "distance"], _keys(20)
 assert _keys(10) == _keys(None) == _keys(20, ["distance"]) == ["distance", "price", "hygiene"]
 assert _keys(20, tiers=[(None, _pool[:1]), ("거리", _pool[1:])])[0] == "distance"  # 딱 맞는 집이 넓힌 집보다 먼저
+# "걷기 귀찮다면"은 같이 보여 주는 집 중 가장 가까운 집에만. 인기가 많아도 더 먼 집에 붙이지 않는다
+def _labels(tiers, prefs=()):
+    s = chat.new_state() | {"prefs": list(prefs)}
+    return [(it["nopo"]["id"], (it["criterion"] or {}).get("key")) for it in chat.pick_three(s, tiers)]
+_me = chat._ME.get()
+chat._ME.set(_me | {"pop": {2: {"likes": 6, "avg": 5, "reviews": 3}}})
+assert _labels([(None, [_shop(1, 7), _shop(2, 11)])])[0] == (2, None)
+assert _labels([(None, [_shop(1, 7), _shop(2, 11)])], ["distance"])[0] == (1, "distance")  # "가까운 데"라고 했을 때
+chat._ME.set(_me)
+assert _labels([(None, [_shop(1, 7, is_good_price=True), _shop(2, 11)])], ["price"]) == [(1, "price"), (2, None)]
+assert _labels([(None, [_shop(1, 11)]), (None, [_shop(2, 7, is_good_price=True)])]) == [(1, None), (2, "price")]
 chat._walk, chat.to_public = _saved
 print("거리 카드 순서 ok")
 

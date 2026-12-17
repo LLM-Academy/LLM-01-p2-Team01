@@ -1169,12 +1169,12 @@ def _pick_one(key, pool, state):
         return m if m is not None else 9999
 
     if key == "distance":
-        # 가장 가까운 집에서 5분 안쪽이면 내 취향·인기가 높은 집을 먼저
+        # 가장 가까운 집에서 5분 안쪽이면 내 취향·인기가 높은 집을 먼저. "가까운 데"라고 했으면 정말 가장 가까운 집
         if not pool:
             return None
         nearest = min(near(r) for r in pool)
         # 동네·출발지를 안 정했으면 거리는 아무 기준점에서 잰 것이라, 폭을 넓혀 누구랑·취향을 더 본다
-        window = 5 if state["from"] or any(state["area"].values()) else 15
+        window = 0 if "distance" in state["prefs"] else 5 if state["from"] or any(state["area"].values()) else 15
         close = [r for r in pool if near(r) <= nearest + window]
         return min(close, key=lambda r: (-_bonus(r, state), near(r), r["id"]))
     elif key == "price":
@@ -1263,6 +1263,11 @@ def pick_three(state, tiers):
     # 20분 넘게 걸어도 된다는 손님에게 "걷기 귀찮다면"부터 보여 주지 않는다. "가까운 데"·"좀 멀다"라고 했으면 그대로 맨 앞
     if (state["max_walk_min"] or 0) >= LONG_WALK and "distance" not in state["prefs"]:
         items.sort(key=lambda it: (it["widened"] is not None, it["dish"] is not None, (it["criterion"] or {}).get("key") == "distance"))
+    # 다른 기준으로 고른 집이 더 가까우면 "걷기 귀찮다면"을 붙이지 않는다
+    walks = [it["walk_min"] for it in items if it["walk_min"] is not None]
+    for it in items:
+        if (it["criterion"] or {}).get("key") == "distance" and (it["walk_min"] is None or it["walk_min"] > min(walks)):
+            it["criterion"] = None
     return items
 
 
