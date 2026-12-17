@@ -358,7 +358,7 @@ def _say(text, state):
 r = _say("거리가 더 중요해", chat.new_state() | {"menus": ["추어탕"], "area": {"district": "중구", "dong": "유천동"}, "phase": "result", "last_ids": [2, 1]})
 assert r["state"]["side"] == "distance" and [it["nopo"]["id"] for it in r["items"]] == [1], r
 r = _say("라면", chat.new_state() | {"area": {"district": "대덕구", "dong": None}})
-assert [it["nopo"]["id"] for it in r["items"]] == [4] and "메뉴에 라면 있음" in r["items"][0]["reason"], r
+assert [it["nopo"]["id"] for it in r["items"]] == [4] and r["items"][0]["dish"] == "라면", r
 r = _say("너무 싸 보이면 안 되는데", chat.new_state() | {"menus": ["추어탕"]})
 assert r["state"]["no_price"] == "strict" and 3 not in [it["nopo"]["id"] for it in r["items"]] and "price" not in r["state"]["prefs"], r
 assert chat.parse("비싸도 돼", [])["no_price"] == "any" and chat.parse("너무 비싸", [])["no_price"] is None
@@ -479,7 +479,13 @@ _m = lambda *names: [{"name": n, "price": 8000, "is_main": False} for n in names
 _board = [dict(_noodle[0], menus=_m("칼국수")), dict(_noodle[3], menus=_m("국밥", "손칼국수(2인)")), dict(_noodle[3], id=6, menus=_m("국밥", "칼국수 사리", "후식 냉면"))]
 _st = chat.new_state() | {"menus": ["칼국수"]}
 r = chat.recommend(_st, _board, "")
-assert [(it["nopo"]["id"], it["dish"]) for it in r["items"]] == [(1, None), (4, "손칼국수")] and "메뉴판" in r["_few"], r
+assert [(it["nopo"]["id"], it["dish"]) for it in r["items"]] == [(1, None), (4, "손칼국수")] and "여기도 팔아유" in r["_few"], r
+# 대표 메뉴인 집이 걸어서 20분을 넘으면 그 메뉴를 파는 가까운 집이 먼저다. 더 걸어도 된다고 했으면 대표 메뉴가 먼저다
+_rank = lambda mins, i, limit=None: (setattr(chat, "_walk", lambda s, r: (mins, "성심당", "said")),
+                                     chat._food_rank(chat.new_state() | {"menus": ["칼국수"], "from": {"key": "sungsimdang"}, "max_walk_min": limit}, _board[i]))[1]
+_w = chat._walk
+assert (_rank(20, 0), _rank(21, 0), _rank(21, 0, 30), _rank(15, 1)) == (0, 2, 0, 1)
+chat._walk = _w
 assert chat._dish(chat.new_state() | {"menus": ["돈가스·경양식"]}, {"menu_keyword": None, "category": "분식", "menus": _m("왕돈까스")}) == "왕돈까스"
 assert chat._dish(chat.new_state() | {"menus": ["갈비"]}, {"menu_keyword": None, "category": "밥·국", "menus": _m("갈비탕")}) is None
 for t in ("여기 고깃집 아니야?", "국밥 아니고 칼국수", "멀지 않네"):

@@ -542,6 +542,11 @@ def _dish(state, row):
     return None
 
 
+def based_walk(state):
+    """손님이 말한 곳에서 걷는 시간을 잴 수 있는가. 동네 이름만 말했으면 잴 수 없다."""
+    return bool(state["from"] or state["area"].get("spot"))
+
+
 def _main_food(state, row):
     """찾는 음식이 주된 집인가. 메뉴판에만 있는 집은 이 집들 다음에 보여 준다."""
     return row["menu_keyword"] in state["menus"] or row["category"] in state["categories"] or not _dish(state, row)
@@ -552,6 +557,17 @@ COLD_MENU = r"냉면|밀면|막국수|콩국수|물회"
 
 def _cold(row):
     return bool(re.search(COLD_MENU, f'{row["menu_keyword"] or ""} {row["name"]}'))
+
+
+SPECIALTY_WALK = 20  # 대표 메뉴인 집이 이보다 멀면, 그 메뉴를 파는 가까운 집을 먼저 보여 준다
+
+
+def _food_rank(state, row):
+    """0: 대표 메뉴인 집, 1: 그 메뉴도 파는 집, 2: 걸어서 20분이 넘는 집. 손님이 더 걸어도 된다고 했으면 그 시간까지 본다."""
+    minutes = _walk(state, row)[0]
+    if based_walk(state) and (minutes is None or minutes > max(SPECIALTY_WALK, state["max_walk_min"] or 0)):
+        return 2
+    return 0 if _main_food(state, row) else 1
 
 
 def _food_ok(state, row):
@@ -1125,8 +1141,7 @@ def _reason(key, row, left):
 
 def _item(state, row, criterion, reason, widened=None):
     minutes, name, kind = _walk(state, row)
-    if dish := _dish(state, row):
-        reason += f" · 메뉴에 {dish} 있음"
+    dish = _dish(state, row)
     if kind == "landmark" and minutes is not None and minutes > 30:
         minutes = None  # 손님이 말하지 않은 기준점에서 먼 거리("대전역에서 104분")는 보여 줘도 쓸모없다
     return {
@@ -1165,7 +1180,7 @@ def pick_three(state, tiers):
                          else (_walk(state, r)[0] or 0) < (_walk(state, row)[0] or 0) for r in picked)
             left = "남은 " if better or state["rejected_ids"] else ""
             reason = _reason(key, row, left)
-            if key == "distance" and any((_walk(state, r)[0] or 0) < (_walk(state, row)[0] or 0) for r in pool):
+            if key == "distance" and any((_walk(state, r)[0] or 0) < (_walk(state, row)[0] or 0) for _, rest in tiers for r in rest if r["id"] not in used):
                 reason = f"{left}가까운 집 중 내 취향·인기에 맞는 집"
             note = _personal_note(row)
             items.append(_item(state, row, None if key == "any" else key, f"{reason} · {note}" if note else reason, widened))
@@ -1177,7 +1192,7 @@ def pick_three(state, tiers):
             break
     # 20분 넘게 걸어도 된다는 손님에게 "걷기 귀찮다면"부터 보여 주지 않는다. "가까운 데"·"좀 멀다"라고 했으면 그대로 맨 앞
     if (state["max_walk_min"] or 0) >= LONG_WALK and "distance" not in state["prefs"]:
-        items.sort(key=lambda it: (it["widened"] is not None, (it["criterion"] or {}).get("key") == "distance"))
+        items.sort(key=lambda it: (it["widened"] is not None, it["dish"] is not None, (it["criterion"] or {}).get("key") == "distance"))
     return items
 
 
@@ -1232,12 +1247,12 @@ def _food_or_near(state, rows, rejected, after_another):
         # 동네 이름만 말했으면 그 동네 노포들의 한가운데에서 잰다
         here = [r for r in rows if _area_ok(state, r) and r.get("lat") and r.get("lng")] or near
         lat, lng = (sum(r[k] for r in here) / len(here) for k in ("lat", "lng"))
-        food.sort(key=lambda r: _walk_from(lat, lng, r) + (0 if _main_food(state, r) else 10))
+        far = lambda r: _walk_from(lat, lng, r)
+        food.sort(key=lambda r: (2 if far(r) > SPECIALTY_WALK else 0 if _main_food(state, r) else 1, far(r)))
         near.sort(key=lambda r: (-_bonus(r, state), _walk_from(lat, lng, r)))
     else:
         for pool in (food, near):
-            # 메뉴판에만 있는 집은 10분 더 먼 것으로 쳐서, 비슷한 거리면 전문인 집이 먼저 나온다
-            pool.sort(key=lambda r: (_walk(state, r)[0] if _walk(state, r)[0] is not None else 9999) + (0 if _main_food(state, r) else 10))
+            pool.sort(key=lambda r: (_food_rank(state, r), _walk(state, r)[0] if _walk(state, r)[0] is not None else 9999))
     return food, near
 
 
@@ -1286,7 +1301,7 @@ def recommend(state, rows, message, after_another=False):
         if state["when_said"]:
             when_note = None  # 같은 날짜로 다시 추천할 땐 또 말하지 않는다
         state["when_said"] = True
-    tiers = [(None, [r for r in exact if _main_food(state, r)]), (None, [r for r in exact if not _main_food(state, r)])]
+    tiers = [(None, [r for r in exact if _food_rank(state, r) == k]) for k in (0, 1, 2)]
     relax, labels = [], []
     if not exact and not split:
         for step, label in steps:
@@ -1330,7 +1345,8 @@ def recommend(state, rows, message, after_another=False):
         res["_few"] = f"조건에 딱 맞는 데는 {'이제 ' if after_another else ''}{len(items)}곳이에유. 더 보고 싶으면 '더 추천받기'를 눌러 봐유."
     if any(it["dish"] for it in items) and not split and not (state["menus"] and set(state["menus"]) <= set(DISHES)):
         what = "·".join(dict.fromkeys(w for v in state["menus"] + state["categories"] for w in v.split("·")))
-        res["_few"] = f"{what} 전문인 집이 모자라서, 메뉴판에 있는 집도 같이 골랐어유."
+        near = f"걸어서 {max(SPECIALTY_WALK, state['max_walk_min'] or 0)}분 안에는 " if based_walk(state) else ""
+        res["_few"] = f"{near}{what} 전문인 집이 모자라유. 대신 여기도 팔아유."
     return res
 
 
@@ -1662,11 +1678,9 @@ def handle(req, user_id=None):
     fixed = resp.pop("_fixed", False)  # 가게 이름을 대고 물은 답은 사실 그대로 쓴다
     if (options and state["pending"] != "area") or (resp["type"] == "result" and state["phase"] == "result" and not fixed):
         speak(resp, options, context, again, rows, req.get("session_id"))
-        by_id = {r["id"]: r for r in rows}
-        for it in resp.get("items", []):  # 두부두루치기집을 왜 칼국수에 추천했는지 AI ② 가 빼먹지 못하게 한다
-            dish = _dish(state, by_id[it["nopo"]["id"]])
-            if dish and dish not in it["reason"]:
-                it["reason"] += f" · 메뉴에 {dish} 있음"
+    for it in resp.get("items", []):  # 두부두루치기집을 왜 칼국수에 추천했는지. AI ② 가 빼먹거나 바꾸지 못하게 마지막에 붙인다
+        if it.get("dish"):
+            it["reason"] += f" · 여기도 {it['dish']} 팔아유"
     if none:
         resp["message"], resp["widened_note"] = none, None
     if few:
@@ -1829,7 +1843,7 @@ def _second_round(state, message, rows):
     bars.sort()
     near = [r for m, _, r in bars if m <= DEFAULT_RADIUS][:3]
     here = {**state, "from": None, "area": {**new_state()["area"], "spot": {"name": base["name"], "lat": base["lat"], "lng": base["lng"]}}}
-    message = f"그중에 제일 오래된 집은 {base['name']}이에유. " if oldest else ""
+    message = f"그중에 제일 오래된 집은 {base['name']}{'이에유' if (ord(base['name'][-1]) - 0xAC00) % 28 else '예유'}. " if oldest else ""
     message += (f"{base['name']}에서 걸어갈 수 있는 술집 노포예유." if near else
                 f"{base['name']}에서 걸어서 {DEFAULT_RADIUS}분 안에는 술집 노포가 없어유. 제일 가까운 집으로 보여 드릴게유.")
     shown = near or [bars[0][2]]
