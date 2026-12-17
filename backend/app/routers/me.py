@@ -17,6 +17,7 @@ from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Query, Requ
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
+from app.agent.photo import wrong_photo
 from app.services import me as svc
 
 router = APIRouter()
@@ -283,6 +284,8 @@ def save_card(nopo_id: int, out: UploadFile = File(...), menu: UploadFile = File
         if len(image) > svc.MAX_PHOTO:
             raise HTTPException(status_code=413, detail="사진이 너무 커유 (500KB까지)")
         photos[kind] = (image, file.content_type)
+    if wrong := wrong_photo(photos, user_id):
+        raise HTTPException(status_code=422, detail=wrong)
     saved = svc.save_card(user_id, nopo_id, photos)
     if saved is None:
         raise HTTPException(status_code=404, detail="노포를 찾을 수 없습니다")

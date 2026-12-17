@@ -43,7 +43,7 @@ def speak(resp, options, context, again, rows, session_id):
     reasons = {r["id"]: r["reason"].strip() for r in ai["reasons"]}
     for item, shop in zip(resp.get("items", []), data.get("고른 가게", [])):
         reason = reasons.get(item["nopo"]["id"], "")
-        if reason and len(reason) <= 60 and not re.search(UNKNOWN_CLAIM, reason) and _only_facts(reason, shop) and _same_rank(reason, item["reason"]):
+        if reason and len(reason) <= 60 and not re.search(UNKNOWN_CLAIM, reason) and _only_facts(reason, shop) and _years_ok(reason) and _same_rank(reason, item["reason"]):
             item["reason"] = reason
 
 
@@ -90,6 +90,11 @@ def _shop(item, row, state):
         "기본 이유": item["reason"],
     }
     return {k: v for k, v in facts.items() if v}
+
+
+def _years_ok(reason):
+    """업력은 "인허가 기준 ○○년"이라고 했을 때만 믿는다. "모범음식점 지정 40년"은 다른 뜻이 된다."""
+    return not re.search(r"\d+년", re.sub(r"인허가 기준 약? ?\d+년", "", reason))
 
 
 def _same_rank(reason, base):
