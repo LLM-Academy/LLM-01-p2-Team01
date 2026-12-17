@@ -321,6 +321,7 @@ function NopoList({ kind, toast, empty, book }) {
 function HistoryList({ toast }) {
   const { refreshMe } = useMe()
   const [list, setList, err] = useLoad('/me/history')
+  const [ask, setAsk] = useState(false) // '모두 지우기' 확인 창
   if (err) return <p className="mynote">{err}</p>
   if (!list) return <p className="mynote">불러오는 중…</p>
 
@@ -361,9 +362,21 @@ function HistoryList({ toast }) {
           </button>
         </div>
       ))}
-      <button type="button" className="mybtn line" onClick={() => remove(null)}>
+      <button type="button" className="mybtn line" onClick={() => setAsk(true)}>
         기록 모두 지우기
       </button>
+      <div className={`sheet${ask ? ' on' : ''}`} onClick={(e) => e.target === e.currentTarget && setAsk(false)}>
+        <div className="box" role="dialog" aria-modal="true" aria-labelledby="clear-title">
+          <h3 id="clear-title">기록을 모두 지울까유?</h3>
+          <p>추천받은 기록 {list.length}개가 지워지고 되돌릴 수 없어유.</p>
+          <button type="button" className="mybtn" onClick={() => (setAsk(false), remove(null))}>
+            모두 지우기
+          </button>
+          <button type="button" className="x" onClick={() => setAsk(false)}>
+            취소
+          </button>
+        </div>
+      </div>
     </>
   )
 }

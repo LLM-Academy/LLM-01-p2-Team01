@@ -396,6 +396,48 @@ assert "백년가게" not in _ai("50년 넘은 집 가보고 싶어", moods=["�
 _bake = [dict(_city[0], id=99, category="제과", menu_keyword="튀김소보로")]
 assert not chat.candidates(chat.new_state() | {"categories": ["주점"]}, _bake, relax=("food",))
 assert "말한 시간" not in ans.answer("몇 시에 문 열어?", [dict(_city[0], open_hours=None)], None, 1, {})
+# 조건이 많고 중간에 바뀌는 대화 3개에서 찾은 문제
+_w = chat.parse_when("토요일 말고 일요일 저녁으로 바뀌었어요")
+assert chat.date.fromisoformat(_w["date"]).weekday() == 6 and _w["min"] == 1110, _w
+assert chat.date.fromisoformat(chat.parse_when("토요일에서 일요일로 바꿔 줘")["date"]).weekday() == 6
+assert chat.date.fromisoformat(chat.parse_when("토요일 점심")["date"]).weekday() == 5
+_st = chat.new_state() | {"phase": "result", "last_ids": [1], "exclude_menus": ["삼겹살"]}
+chat._decide({"message": "한 명이 채식한대"}, _st, _city)
+assert "국밥" in _st["exclude_menus"] and "해산물" in _st["exclude_categories"] and "veg" in _st["cautions"]
+chat._decide({"message": "채식하는 애 빠졌어 ㅋㅋ 다시 고기로"}, _st, _city)
+assert _st["exclude_menus"] == ["삼겹살"] and not _st["exclude_categories"] and not _st["cautions"] and _st["categories"] == ["고기"], _st
+_st = chat.new_state() | {"phase": "result", "last_ids": [1], "menus": ["추어탕"], "categories": ["고기"]}
+r = chat._decide({"message": "추어탕 먹자던 애가 못 온대"}, _st, _city)[0]
+assert _st["menus"] == [] and _st["categories"] == ["고기"] and r["type"] != "reply", _st
+assert "고른 이유" in _say("첫 번째 집은 왜 골랐어요? 거기 매운 거 아니에요?", chat.new_state() | {"phase": "result", "last_ids": [1]})["message"]
+for t in ("채식 식당 아니면 안 간대", "친구가 못 온대 추어탕 먹을래", "고기 먹을 건데 친구가 못 온대"):
+    assert chat._drop_gone(chat.new_state(), t, _city) == t
+p = _ai("기차가 6시로 바뀌었어요. 좀 멀어도 돼요", prefs=["distance"], far=True)
+assert p["walk_min"] == 30 and not p["prefs"] and not p["far"], p
+assert _ai("혼자 오래된 집에서", moods=["골목안"])["moods"] == [] and _ai("골목에 숨은 집", moods=["골목안"])["moods"] == ["골목안"]
+p = chat.parse("해산물 알레르기 있어요. 추어탕은 어제 먹어서 빼주세요", _city)
+assert p["ex_categories"] == ["해산물"] and not p["categories"] and p["ex_menus"] == ["추어탕"] and not p["menus"], p
+assert chat._excluded(chat.new_state() | {"exclude_tags": ["뜨끈한국물"]}, dict(_city[0], good_price_menu="칼국수 7,000원"))
+_shops2 = [dict(_city[0], open_hours="11:00~20:00")]
+r = ans.answer("가격이랑 쉬는 날 알려줘요", _shops2, 0, 1, {})
+assert "5,000원" in r and "11:00~20:00" in r, r
+assert "제일 오래됐어유" in ans.answer("제일 오래된 데가 어디야?", _shops2, None, 1, {})
+from app.agent.speak import _years_ok
+assert not _years_ok("유천동 해산물 노포, 모범음식점 지정 40년") and _years_ok("인허가 기준 57년 된 두부두루치기집")
+# 아까·처음 추천한 집 다시 보기
+_rows3 = [dict(_city[0], id=i) for i in (1, 2, 3)]
+_ps = lambda last: chat.new_state() | {"phase": "result", "picks": [[1], [2], [3]], "last_ids": [last]}
+def _again(text, last=3):
+    r = chat._pick_again(_ps(last), text, _rows3)
+    return r and [it["nopo"]["id"] for it in r["items"]]
+for t in ("아까 처음 추천한 데 다시 보여줘", "처음에 추천해준 데 다시 보여줘", "처음 거 다시 보여줘", "맨 처음 보여준 집이 나았어", "처음 나온 집들 다시 보여줄래?"):
+    assert _again(t) == [1], t
+for t in ("아까 추천한 데 다시 보여줘", "아까 그 집 다시", "방금 전에 보여준 집 다시 보여줘"):
+    assert _again(t) == [2] and _again(t, 2) == [1] and _again(t, 1) == [1], t
+for t in ("처음부터 다시 추천해줘", "다른 데 보여 줘", "아까 추천한 데 말고 다시", "다시 골라줘", "처음 가는 동네인데 좋은 집 있어?", "아까 추천한 집 주차돼?"):
+    assert _again(t) is None, t
+assert chat._pick_again(chat.new_state(), "아까 추천한 데 다시 보여줘", _rows3) is None
+print("까다로운 대화 3개 ok")
 chat.understand = _und
 chat._ME.set(_pr)
 chat._closed_at, chat._walk, chat.to_public = _saved

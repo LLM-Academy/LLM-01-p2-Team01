@@ -2,7 +2,7 @@
 // 로그인한 사용자만 쓴다 (CLAUDE.md). 소셜 로그인이 붙기 전까지는 로그인 안내가 보이고,
 // "로그인 없이 미리 보기"를 누르면 예시 데이터(mocks/book.json)로 채운 화면을 볼 수 있다.
 // 카드는 "+ 등록하기"에서 가게를 고르고 가게 사진·메뉴 사진 두 장을 올리면, 그 가게가 맞는지 확인한 뒤 발급된다.
-//   ※ 지금은 확인 단계가 모양만 있다. 사진을 AI 로 확인하는 것은 로그인·서버 저장이 붙은 뒤에 backend/app/agent 에서 한다.
+//   로그인했으면 서버의 AI 가 가게 사진·메뉴 사진이 맞는지 본다 (backend/app/agent/photo.py). 미리 보기에서는 확인하지 않는다.
 // 카드 앞면은 달수, 뒷면은 메뉴 사진. 크게 보기에서 카드를 누르면 뒤집힌다.
 // 책(메뉴·지역구 도감)마다 스페셜 달수가 무작위로 한 집에 숨어 있고, 책을 채워 갈수록 달수 옷이 열린다 (lib/dex.js).
 // 로그인한 사람의 카드와 사진은 서버(/api/cards)에, 로그인 없이 미리 볼 때는 이 기기의 브라우저에만 저장된다.
@@ -113,7 +113,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
   const [views, setViews] = useState({}) // 고른 사진 미리 보기 주소
   const [step, setStep] = useState('form') // 'form' 사진 넣기 | 'check' 달수가 확인 중 | 'done' 발급 완료
   const [result, setResult] = useState(null) // 발급 결과 { special, skins }
-  // 사진 넣기: 휴대폰에서는 카메라·갤러리를 먼저 고른다. 컴퓨터는 바로 파일 창을 연다
+  // 사진 넣기: 안드로이드는 카메라·갤러리를 먼저 고른다. 아이폰은 자기 메뉴(보관함·찍기·파일)가 늘 떠서 바로 열고, 컴퓨터는 파일 창을 연다
   const [ask, setAsk] = useState(null) // 카메라·갤러리를 고르는 중인 사진 칸 ('out' | 'menu'). null 이면 닫힘
   const cameraRef = useRef(null)
   const galleryRef = useRef(null)
@@ -139,7 +139,8 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
 
   function startPick(kind) {
     kindRef.current = kind
-    if (window.matchMedia('(pointer: coarse)').matches) setAsk(kind)
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) // 아이패드는 맥이라고 한다
+    if (!ios && window.matchMedia('(pointer: coarse)').matches) setAsk(kind)
     else galleryRef.current?.click()
   }
 
@@ -157,7 +158,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
 
   async function submit() {
     setStep('check')
-    // 확인하는 동안 잠깐 기다린다 (AI 확인이 붙으면 여기서 서버 답을 기다린다)
+    // 서버의 사진 확인을 기다린다. 빨리 끝나도 화면이 번쩍이지 않게 잠깐은 보여 준다
     const [res] = await Promise.all([onDone(nopo, files), new Promise((r) => setTimeout(r, 1600))])
     if (!res) return setStep('form')
     setResult(res)
@@ -172,7 +173,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
             <>
               <img className="chk" src={avatar(false)} alt="" />
               <h3>달수가 사진을 보고 있어유…</h3>
-              <p className="muted">{nopo.name} 맞는지 확인하는 중이에유.</p>
+              <p className="muted">{me ? '가게 사진과 메뉴 사진이 맞는지 확인하는 중이에유.' : '미리 보기라서 사진은 확인하지 않아유.'}</p>
               <span className="dots">
                 <i />
                 <i />
@@ -181,7 +182,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
             </>
           ) : (
             <>
-              <h3>{result.special ? '✦ 스페셜 달수가 나왔어유!' : '맞네유! 카드 나왔어유'}</h3>
+              <h3>{result.special ? '✦ 스페셜 달수가 나왔어유!' : me ? '맞네유! 카드 나왔어유' : '카드 나왔어유'}</h3>
               <div className="issued">
                 <DexCard nopo={nopo} date={result.date} special={result.special} big />
               </div>
@@ -211,7 +212,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
     >
       <div className="dxreg">
         <h3>도감 카드 받기</h3>
-        <p className="muted">다녀온 노포를 고르고 가게 사진과 메뉴 사진을 올려 주셔유. 달수가 확인하고 카드를 줘유.</p>
+        <p className="muted">다녀온 노포를 고르고 가게 사진과 메뉴 사진을 올려 주셔유. {me ? '달수가 확인하고 카드를 줘유.' : '미리 보기라서 사진은 확인하지 않아유.'}</p>
 
         <b className="lb">1. 어느 집이에유?</b>
         {nopo ? (
@@ -279,7 +280,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
 
         {me && (
           <p className="pubnote">
-            <b>올린 사진은 노포지도에서 다른 사람에게도 보여유.</b> 내 이름은 안 나와유. 다른 사람 얼굴이 나오지 않은, 직접 찍은 사진만 올려 주셔유.
+            <b>올린 사진은 노포지도에서 다른 사람에게도 보여유.</b> 내 이름은 안 나와유. 다른 사람 얼굴이 나오지 않은, 직접 찍은 사진만 올려 주셔유. 가게·메뉴 사진이 맞는지는 AI(미국 Anthropic)가 확인해유.
           </p>
         )}
         <div className="dxact two">

@@ -4,6 +4,7 @@
 그러면 챗봇은 규칙과 정해 둔 문장으로 답한다. 그래서 AI 가 멈춰도 챗봇은 멈추지 않는다.
 """
 
+import base64
 import json
 import logging
 import os
@@ -51,8 +52,8 @@ def _take_turn(session_id):
         return True
 
 
-def ask_json(name, system, data, schema, session_id):
-    """매뉴얼(system)과 data 를 보내고 schema 모양의 답(dict)을 받는다. 못 받으면 None."""
+def ask_json(name, system, data, schema, session_id, images=()):
+    """매뉴얼(system)과 data 를 보내고 schema 모양의 답(dict)을 받는다. 못 받으면 None. images: [(사진 bytes, mime), ...]"""
     api_key = os.environ.get("LLM_API_KEY", "").strip()
     if not api_key:
         return None
@@ -68,7 +69,10 @@ def ask_json(name, system, data, schema, session_id):
             max_tokens=MAX_TOKENS,
             # 매뉴얼은 매번 같으므로 캐시에 두고 싸게 다시 읽는다
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            messages=[{"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
+            messages=[{"role": "user", "content": [
+                *({"type": "image", "source": {"type": "base64", "media_type": mime, "data": base64.b64encode(image).decode()}}
+                  for image, mime in images),
+                {"type": "text", "text": json.dumps(data, ensure_ascii=False)}]}],
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
             **options,
         )
