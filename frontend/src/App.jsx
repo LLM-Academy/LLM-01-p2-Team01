@@ -75,6 +75,7 @@ export default function App() {
   const [homeChat, setHomeChat] = useState(false) // 홈에서 "채팅하기"를 눌러 대화 중인지
   const [sheet, setSheet] = useState(false)
   const [detail, setDetail] = useState(null) // 상세 카드에 띄운 노포: { nopo, game }
+  const [reviewId, setReviewId] = useState(null) // 도감에서 "그래유"를 눌러 리뷰를 쓰러 온 노포 id
   const [toastText, setToastText] = useState('')
   const [toastOn, setToastOn] = useState(false)
   const toastTimer = useRef(null)
@@ -167,7 +168,8 @@ export default function App() {
       )}
       {tab === 'book' && (
         <section className="view on" id="v-book">
-          <BookPage needLogin={needLogin} openDetail={openDetail} toast={toast} />
+          <BookPage needLogin={needLogin} openDetail={openDetail} toast={toast}
+            onReview={(id) => { setReviewId(id); setTab('me') }} />
         </section>
       )}
 
@@ -175,7 +177,7 @@ export default function App() {
       {tab === 'me' &&
         (me ? (
           <section className="view on" id="v-me">
-            <MyPage toast={toast} />
+            <MyPage toast={toast} reviewId={reviewId} />
           </section>
         ) : (
           <section className="view on" id="v-me">
@@ -191,6 +193,7 @@ export default function App() {
             className={`t-${t.key}${tab === t.key ? ' on' : ''}`}
             onClick={() => {
               if (t.key === 'home') setHomeChat(false) // 홈을 누르면 언제나 날씨 수달 화면으로
+              setReviewId(null)
               setTab(t.key)
             }}
             aria-label={t.label}

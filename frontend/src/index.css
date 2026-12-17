@@ -163,7 +163,7 @@ nav.tabs button.on svg{background:#E6ECFA}
 .fil option{color:var(--ink);background:#fff}
 /* 노포 찾기: 돋보기를 누르면 그 줄 전체가 검색창으로 펼쳐진다 */
 .fil button.sch{display:flex;align-items:center;font-size:16px;padding:7px 12px}
-.mfind{position:relative;z-index:5;display:flex;align-items:center;gap:8px;margin:12px 16px 0 auto;height:38px;padding:0 5px 0 13px;background:#fff;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--ink);width:calc(100% - 32px);animation:mfind .22s ease-out}
+.mfind{position:relative;z-index:5;display:flex;align-items:center;gap:8px;margin:12px 16px 0;height:38px;padding:0 5px 0 13px;background:#fff;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--ink);width:calc(100% - 32px);animation:mfind .22s ease-out}
 @keyframes mfind{from{width:44px}}
 @media (prefers-reduced-motion:reduce){.mfind{animation:none}}
 .mfind input{flex:1;border:0;background:none;outline:0;font:500 16px var(--text);color:var(--ink);appearance:none}
@@ -253,7 +253,7 @@ select option:checked{background:var(--ink);color:#fff}
 
 /* 작은 글씨 깨짐 방지: Black Han Sans는 큰 제목에만, 작은 제목은 Pretendard 굵게 */
 :root{--sb:"Pretendard Variable",Pretendard,sans-serif;--mono:"Pretendard Variable",Pretendard,sans-serif}
-.card .crit,.cta,.sec,.mlist .row b,.saved .row b,.grades b,.sheet h3,.h-reply button{font-family:var(--sb)!important;font-weight:800;letter-spacing:-.02em}
+.course .hd,.card .crit,.cta,.sec,.mlist .row b,.saved .row b,.grades b,.sheet h3,.h-reply button{font-family:var(--sb)!important;font-weight:800;letter-spacing:-.02em}
 .card .crit{font-size:13px;padding:6px 10px 5px}
 .cta{font-size:15.5px}
 .sec{font-size:20px}
@@ -521,6 +521,7 @@ button.tc:active{transform:scale(.98)}
 .pickway>div>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pickway button{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:14px;padding:16px 8px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:14.5px;font-weight:700}
 .pickway button .ico{width:28px;height:28px;color:#3B6079}
+.pickway .yn button{padding:14px 8px}.pickway .yn .yes{background:var(--ink);color:#fff;box-shadow:none}
 .pickway .no{padding:12px;background:none;box-shadow:none;color:var(--sub)}
 .dxreg .dxact button{background:var(--bg)}.dxreg .dxact .go{background:var(--yellow)}
 button.tc.lock{cursor:pointer}
@@ -722,7 +723,7 @@ button.tc.lock{cursor:pointer}
 .devlogin button:disabled{opacity:.4}
 .my{padding:6px 16px 24px}
 .mycard{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:16px;margin-top:12px}.mycard:first-child{margin-top:0}
-.mycard h3{font:19px/1.3 var(--disp);padding-bottom:9px;border-bottom:1.5px dashed #CFC8B6;margin-bottom:4px}
+.mycard h3{font:800 19px/1.3 var(--sb);letter-spacing:-.02em;padding-bottom:9px;border-bottom:1.5px dashed #CFC8B6;margin-bottom:4px}
 /* 맨 위 카드: 차양 아래 파란 간판, 그 밑에 기록 */
 .mycard.sign{padding:0;overflow:hidden}.sign .mywho{position:relative;background:var(--blue);color:#fff;padding:32px 16px 16px}
 .sign .mywho:before{content:"";position:absolute;left:0;right:0;top:0;height:16px;background:radial-gradient(circle at 11px 0,transparent 10.5px,var(--blue) 11px) 0 5px/22px 11px repeat-x,repeating-linear-gradient(90deg,#DDBA6A 0 22px,#5E8C6C 22px 44px,#BE6A5E 44px 66px,#fff 66px 88px)}
@@ -895,9 +896,10 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .h-bub{position:absolute;left:calc(40*var(--u));--s:min(var(--e)*.05,7px);bottom:calc(1054*var(--u) + var(--g) + var(--s));width:max-content;min-width:calc(400*var(--u));max-width:calc(640*var(--u));box-sizing:border-box;word-break:keep-all;background:#FFFDF2;border-radius:calc(36*var(--u));padding:calc(52*var(--u)) calc(55*var(--u));box-shadow:0 6px 18px rgba(60,50,40,.16);animation:fadeUp .45s .15s both}
 @keyframes fadeUp{from{opacity:0;margin-bottom:-10px}to{opacity:1;margin-bottom:0}}
 .h-bub:after{content:"";position:absolute;left:calc(197*var(--u));top:calc(100% - 1px);width:calc(64*var(--u));height:calc(38*var(--u));margin-left:calc(-32*var(--u));background:#FFFDF2;clip-path:polygon(0 0,100% 0,82% 92%,74% 100%,66% 93%)}
-.h-bub p{font-size:calc(47*var(--u));line-height:1.42;font-weight:500;color:var(--ink);letter-spacing:-.02em}
-.h-bub p b{color:#17386E;font-weight:800;font-size:1.18em;line-height:1;white-space:nowrap}
-.h-bub .past{width:0;min-width:100%;font-size:calc(36*var(--u));color:#1D6278;margin-bottom:calc(14*var(--u));padding-bottom:calc(14*var(--u));border-bottom:1.5px dashed #E1DDD2}
+/* 달수 말은 손글씨(Nanum Pen Script). 작고 가는 글꼴이라 크게 쓰고 획을 살짝 두껍게 한다 */
+.h-bub p{font-family:var(--hand);font-size:calc(67*var(--u));line-height:1.12;font-weight:400;color:var(--ink);-webkit-text-stroke:.35px currentColor}
+.h-bub p b{color:#17386E;font-weight:400;-webkit-text-stroke-width:.6px;font-size:1.18em;line-height:1;white-space:nowrap}
+.h-bub .past{width:0;min-width:100%;font-size:calc(54*var(--u));color:#1D6278;margin-bottom:calc(14*var(--u));padding-bottom:calc(14*var(--u));border-bottom:1.5px dashed #E1DDD2}
 /* 채팅하기: 달수 말풍선 밑에 오는 두 번째 말풍선(내가 대답하는 쪽이라 오른쪽, 뾰족한 귀퉁이도 오른쪽 위) */
 .h-bub button{position:absolute;right:calc(100% - 1045*var(--u));top:calc(100% + 16*var(--u) + var(--s));display:flex;align-items:center;gap:calc(24*var(--u));font-weight:800;font-size:calc(70*var(--u));line-height:1;letter-spacing:-.02em;white-space:nowrap;color:#4A2E05;background:#F8C552;border-radius:calc(56*var(--u)) calc(14*var(--u)) calc(56*var(--u)) calc(56*var(--u));padding:calc(30*var(--u)) calc(66*var(--u)) calc(30*var(--u)) calc(60*var(--u));box-shadow:0 5px 14px rgba(110,75,10,.3);z-index:1}
 .h-bub button:before{content:"";position:absolute;inset:-5px -4px}
