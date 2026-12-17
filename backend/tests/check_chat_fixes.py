@@ -530,3 +530,22 @@ assert "가집" in chat.chat_answers.answer("이 중에 제일 오래된 집은?
 assert chat._excluded(chat.new_state() | {"max_price": 8000}, _two[0]) and not chat._excluded(chat.new_state() | {"max_price": 8000}, _two[1])
 assert _p("아내랑 애들이랑")["with"] == "아이" and chat.chat_answers.answer("제일 오래된 집이 어디야", [], None, 2, {}) != chat.chat_answers.NO_SHOPS
 print("앞말 기억하기 ok")
+
+# 넣고 빼는 말
+for t in "빼고|빼줘|뺄래|뺴고|제외하고|말고|말고 딴 거|아닌 걸로|없는 걸로|안 들어간 걸로|싫어|별로야|안 먹어|안 땡겨|지겨워|됐고|노노|패스|그만|없애줘|취소|필요 없어|금지|ㄴㄴ".split("|"):
+    assert _p(f"고기 {t}")["ex_categories"] == ["고기"] and not _p(f"고기 {t}")["categories"], t
+for t in ("고기 빼지 말고", "고기 싫지 않아", "고기 아니면 면 요리", "고기도 추가", "고기 넣어줘"):
+    assert "고기" in _p(t)["categories"] and not _p(t)["ex_categories"], t
+assert _p("중국집이랑 분식은 제외하고")["ex_categories"] == ["중식", "분식"] and _p("국밥, 칼국수, 냉면 다 빼고")["menus"] == []
+assert _p("고기도 추가")["adding"] and _p("고기도 있어?")["adding"] and not _p("나도 고기")["adding"]
+_st = chat.new_state() | {"max_walk_min": 10, "min_years": 50, "max_price": 10000, "moods": ["골목안"]}
+assert chat._drop_cond(_st, "거리 조건은 빼줘") == "" and _st["max_walk_min"] is None and _st["min_years"] == 50
+chat._drop_cond(_st, "가격은 빼고"), chat._drop_cond(_st, "분위기는 빼줘"), chat._drop_cond(_st, "오래된 조건 빼고")
+assert not (_st["max_price"] or _st["moods"] or _st["min_years"])
+_st = chat.new_state() | {"with": "부모", "exclude_categories": ["주점", "고기"]}
+assert chat._drop_cond(_st, "부모님은 빼고 나 혼자") == "나 혼자" and not _st["with"] and not _st["exclude_categories"]
+_gu = [{"dong": d, "district": "중구"} for d in ("은행동", "대흥동", "선화동")]
+_at = lambda **a: chat.new_state() | {"area": {"district": None, "dong": None, **a}}
+assert chat._edit_area(_at(dong="대흥동"), "선화동도 넣어줘", _gu).startswith("대흥동이랑 선화동에서")
+assert chat._edit_area(_at(dongs=["대흥동", "은행동"], alias="대흥동·은행동"), "은행동은 빼줘", _gu).startswith("대흥동에서")
+print("넣고 빼기 ok")
