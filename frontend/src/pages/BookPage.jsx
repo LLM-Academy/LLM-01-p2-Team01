@@ -106,13 +106,14 @@ const KINDS = [
 
 // 카드 발급 화면: 가게 고르기 → 가게 사진·메뉴 사진 올리기 → 달수가 확인 → 카드 발급
 // onDone(nopo, files) 는 발급 결과 { special, skins } 를 주거나, 저장에 실패하면 null
-function Register({ me, list, favorites, got, first, onDone, onClose }) {
+function Register({ me, list, favorites, got, first, onDone, onReview, onClose }) {
   const [nopo, setNopo] = useState(first || null)
   const [q, setQ] = useState('')
   const [files, setFiles] = useState({}) // { out: File, menu: File }
   const [views, setViews] = useState({}) // 고른 사진 미리 보기 주소
   const [step, setStep] = useState('form') // 'form' 사진 넣기 | 'check' 달수가 확인 중 | 'done' 발급 완료
   const [result, setResult] = useState(null) // 발급 결과 { special, skins }
+  const [askReview, setAskReview] = useState(false) // "리뷰도 남기시겠어유?" 창
   // 사진 넣기: 안드로이드는 카메라·갤러리를 먼저 고른다. 아이폰은 자기 메뉴(보관함·찍기·파일)가 늘 떠서 바로 열고, 컴퓨터는 파일 창을 연다
   const [ask, setAsk] = useState(null) // 카메라·갤러리를 고르는 중인 사진 칸 ('out' | 'menu'). null 이면 닫힘
   const cameraRef = useRef(null)
@@ -192,13 +193,28 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
                 </p>
               ))}
               <div className="dxact">
-                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={onClose}>
+                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={() => (result.isNew && me ? setAskReview(true) : onClose())}>
                   도감에 넣기
                 </button>
               </div>
             </>
           )}
         </div>
+        {askReview && (
+          <div className="pickway">
+            <div role="dialog" aria-modal="true" aria-label="리뷰 남기기">
+              <b>{nopo.name} 리뷰도 남기시겠어유?</b>
+              <div className="yn">
+                <button type="button" className="yes" autoFocus onClick={() => onReview(nopo.id)}>
+                  그래유
+                </button>
+                <button type="button" onClick={onClose}>
+                  나중에 할게유
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -320,7 +336,7 @@ function Register({ me, list, favorites, got, first, onDone, onClose }) {
   )
 }
 
-export default function BookPage({ needLogin, openDetail, toast }) {
+export default function BookPage({ needLogin, openDetail, toast, onReview }) {
   const [preview, setPreview] = useState(false)
   const { me } = useMe()
   const [favList, setFavList] = useState(null) // 로그인했으면 서버의 찜 (노포 id 목록)
@@ -429,7 +445,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
     setGot(next)
     // 이번 카드로 새로 열린 달수 옷 (책 id 목록)
     const skins = books.filter((b) => !skinUnlocked(haveIn(b), b.ids.length) && skinUnlocked(haveIn(b, next), b.ids.length)).map((b) => b.id)
-    return { special: specialIds.has(nopo.id), skins, date: next[nopo.id] }
+    return { special: specialIds.has(nopo.id), skins, date: next[nopo.id], isNew: !got[nopo.id] }
   }
 
   return (
@@ -713,7 +729,7 @@ export default function BookPage({ needLogin, openDetail, toast }) {
           </div>
         </div>
       )}
-      {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onClose={() => setReg(null)} />}
+      {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onReview={onReview} onClose={() => setReg(null)} />}
     </div>
   )
 }
