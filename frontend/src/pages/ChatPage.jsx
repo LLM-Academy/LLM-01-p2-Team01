@@ -620,6 +620,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                     <NopoCard
                       key={it.nopo.id}
                       nopo={it.nopo}
+                      dish={it.dish}
                       heart
                       criterion={it.criterion?.key}
                       label={it.criterion?.label || (e.prio ? `${prioLabel(e.prio)} 제일 중요하면` : '이 집도 괜찮아유')}

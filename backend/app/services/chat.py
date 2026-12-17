@@ -275,6 +275,7 @@ def parse(text, rows):
     if not text:
         return found
     text = re.sub(PAST_EVENT, " ", text)
+    text = re.sub(r"(?<![가-힣])국[숫수]\s*집", "국수 칼국수집", text)  # 국숫집이라고 하면 칼국수도 찾는다
 
     for pattern, key in PLACE_WORDS:
         m = re.search(pattern, text)
@@ -521,9 +522,29 @@ def _walk(state, row):
 DISHES = {"라면": r"(?<![가-힣])(떡|짬뽕|해물)?라면", "수제비": r"수제비", "콩나물국밥": r"콩나물\s*국밥"}  # 대표 메뉴 분류에 없어 가게 메뉴판에서 찾는 음식
 
 
+# 대표 메뉴 이름 그대로는 메뉴판에서 못 찾거나 엉뚱한 것까지 찾는 음식. 여기 없으면 '·'로 나눈 이름 그대로 찾는다
+ON_BOARD = {"찌개·백반": r"찌개|백반", "순대": r"순대(?!국)", "갈비": r"갈비(?!탕|찌개|만두)", "회": r"(모[듬둠]|광어|우럭|도미|활어)\s*회",
+            "소고기": r"등심(?!\s*돈)|한우\s*(구이|모듬|육회|소고기)|소고기", "돈가스·경양식": r"돈[가까]스(?!\s*김밥)|함박", "짜장·짬뽕": r"(짜장|짬뽕)(?!\s*라면)", "낙지·쭈꾸미": r"낙지|[쭈주]꾸미", "아귀·해물찜": r"(아귀|아구|해물)\s*찜",
+            "설렁탕·곰탕": r"설렁탕|곰탕", "분식": r"떡볶이|김밥|라볶이", "닭갈비·닭볶음": r"닭\s*갈비|닭\s*볶음|닭도리", "전·막걸리": r"파전|부침개|막걸리|빈대떡"}
+NOODLES = r"국수|냉면|밀면|짬뽕|짜장|자장|우동|소바|쫄면|수제비|라면|울면|기스면"
+
+
 def _dish(state, row):
-    """메뉴판에서 찾은 음식 이름. 사리로만 파는 집은 아니다."""
-    return next((d for d in state["menus"] if d in DISHES and any(d in m["name"] and "사리" not in m["name"] for m in row.get("menus") or [])), None)
+    """대표 메뉴는 아니지만 메뉴판에 있는 음식 이름. 사리나 후식으로만 파는 집은 아니다."""
+    board = [m["name"] for m in row.get("menus") or [] if not re.search(r"사리|후식|추가|셀프", m["name"])]
+    for want in state["menus"] + ["면"] * ("면" in state["categories"] and row["category"] != "면"):
+        if want == row["menu_keyword"]:
+            return None
+        pattern = NOODLES if want == "면" else ON_BOARD.get(want) or "|".join(map(re.escape, want.split("·")))
+        found = next((name for name in board if re.search(pattern, name)), None)
+        if found:
+            return want if want in DISHES else re.sub(r"\s*\(.*?\)|\s*[(\[].*$", "", found).strip() or want
+    return None
+
+
+def _main_food(state, row):
+    """찾는 음식이 주된 집인가. 메뉴판에만 있는 집은 이 집들 다음에 보여 준다."""
+    return row["menu_keyword"] in state["menus"] or row["category"] in state["categories"] or not _dish(state, row)
 
 
 COLD_MENU = r"냉면|밀면|막국수|콩국수|물회"
@@ -1114,6 +1135,7 @@ def _item(state, row, criterion, reason, widened=None):
         "reason": reason,
         "distance_m": minutes * WALK_M_PER_MIN if minutes is not None else None,
         "walk_min": minutes,
+        "dish": dish,  # 대표 메뉴는 아니지만 메뉴판에 있어서 고른 음식
         "distance_from": {"name": name, "kind": kind},
         "widened": widened,
     }
@@ -1173,7 +1195,7 @@ def _none_note(state, rows, items, food_done=False):
     what = "·".join(dict.fromkeys(w for v in state["menus"] + state["categories"] or state["tags"] for w in v.split("·")))
     when = "그때" if state["when"] else "지금"
     if food_done:
-        why = f"{when} 문 연 {what} 노포는 다 보여 드렸어유."
+        why = f"{where + '엔 ' if food else ''}{when} 문 연 {what + ' ' if what else ''}노포는 {'더 없어유' if food else '다 보여 드렸어유'}."
     elif not here:
         why = f"{where}엔 노포가 없어유."
     elif not food and any(_food_ok(state, r) and _area_ok(state, r) for r in rows):
@@ -1210,11 +1232,12 @@ def _food_or_near(state, rows, rejected, after_another):
         # 동네 이름만 말했으면 그 동네 노포들의 한가운데에서 잰다
         here = [r for r in rows if _area_ok(state, r) and r.get("lat") and r.get("lng")] or near
         lat, lng = (sum(r[k] for r in here) / len(here) for k in ("lat", "lng"))
-        food.sort(key=lambda r: _walk_from(lat, lng, r))
+        food.sort(key=lambda r: _walk_from(lat, lng, r) + (0 if _main_food(state, r) else 10))
         near.sort(key=lambda r: (-_bonus(r, state), _walk_from(lat, lng, r)))
     else:
         for pool in (food, near):
-            pool.sort(key=lambda r: _walk(state, r)[0] if _walk(state, r)[0] is not None else 9999)
+            # 메뉴판에만 있는 집은 10분 더 먼 것으로 쳐서, 비슷한 거리면 전문인 집이 먼저 나온다
+            pool.sort(key=lambda r: (_walk(state, r)[0] if _walk(state, r)[0] is not None else 9999) + (0 if _main_food(state, r) else 10))
     return food, near
 
 
@@ -1240,7 +1263,9 @@ def recommend(state, rows, message, after_another=False):
     exact = [r for r in candidates(state, rows) if r["id"] not in rejected]
     steps = WIDEN_STEPS
     split = None
-    if not candidates(state, rows) and (state["menus"] or state["categories"] or state["tags"]) and (state["from"] or any(state["area"].values())):
+    # 싫다고 한 집만 남았을 때도 없는 것으로 본다. 그래야 같은 음식을 조금 더 멀리서라도 찾아 준다
+    disliked_all = bool(candidates(state, rows)) and all(r["id"] in state["rejected_ids"] for r in candidates(state, rows))
+    if (disliked_all or not candidates(state, rows)) and (state["menus"] or state["categories"] or state["tags"]) and (state["from"] or any(state["area"].values())):
         split = _food_or_near(state, rows, rejected, after_another)
     if split:
         pass  # "다른 데"를 눌러도 두 갈래로 다음 집을 보여 준다
@@ -1261,7 +1286,7 @@ def recommend(state, rows, message, after_another=False):
         if state["when_said"]:
             when_note = None  # 같은 날짜로 다시 추천할 땐 또 말하지 않는다
         state["when_said"] = True
-    tiers = [(None, exact)]
+    tiers = [(None, [r for r in exact if _main_food(state, r)]), (None, [r for r in exact if not _main_food(state, r)])]
     relax, labels = [], []
     if not exact and not split:
         for step, label in steps:
@@ -1297,12 +1322,15 @@ def recommend(state, rows, message, after_another=False):
     res = {"type": "result", "message": message, "widened_note": note, "when_note": when_note, "items": items,
            "state": state, "examples": AFTER_EXAMPLES}
     if not any(r["id"] not in state["rejected_ids"] for r in candidates(state, rows)):
-        res["_none"] = _none_note(state, rows, items, food_done=bool(split) and after_another and not split[0])
+        res["_none"] = _none_note(state, rows, items, food_done=disliked_all or bool(split) and after_another and not split[0])
     if before and set(before) == set(ids):  # 같은 집을 다시 보여 주면서 "다시 골랐어유"라고 하지 않는다
         res["_none"] = ("말씀하신 조건을 넣어도 같은 집이 나와유. 다른 집을 보려면 '더 추천받기'를 눌러 봐유." if before == ids
                         else "조건에 맞는 집은 그대로라서 순서만 바꿔 놨어유. 첫 번째가 말씀하신 기준에 제일 가까워유.")
     elif exact and len(items) < 3:
         res["_few"] = f"조건에 딱 맞는 데는 {'이제 ' if after_another else ''}{len(items)}곳이에유. 더 보고 싶으면 '더 추천받기'를 눌러 봐유."
+    if any(it["dish"] for it in items) and not split and not (state["menus"] and set(state["menus"]) <= set(DISHES)):
+        what = "·".join(dict.fromkeys(w for v in state["menus"] + state["categories"] for w in v.split("·")))
+        res["_few"] = f"{what} 전문인 집이 모자라서, 메뉴판에 있는 집도 같이 골랐어유."
     return res
 
 
@@ -1354,7 +1382,7 @@ def _meets(state, row, keys):
         "price": row["is_good_price"],
         "hygiene": row["is_model_restaurant"] or row["is_food_safe"],
         # 말한 메뉴가 있으면 그 메뉴 집만, 없으면 대표 메뉴가 알려진 집만
-        "menu": row["menu_keyword"] in state["menus"] if state["menus"] else row["menu_keyword"],
+        "menu": row["menu_keyword"] in state["menus"] or _dish(state, row) if state["menus"] else row["menu_keyword"],
         "mood": _mood_tags(row),
     }
     return [k for k in keys if ok[k]]
@@ -1382,6 +1410,8 @@ def priority_page(state, rows, message):
     if not page:
         state["phase"] = "result"
         return _reply(state, "이 근처 노포는 여기까지 다 보여 드렸어유. 조건을 바꿔 말하거나 지도에서 찾아 봐유", [])
+    if not start and (state["menus"] or state["categories"]) and not any(_food_ok(state, r) for r in page):
+        message = "말씀하신 음식은 이 근처에 더 없어서, 다른 음식까지 넣어 줄 세워 봤어유."
     items = []
     keys = key.split("+")
     names = {i[3:]: lb for i, lb in PRIORITY_OPTIONS}
@@ -1632,6 +1662,11 @@ def handle(req, user_id=None):
     fixed = resp.pop("_fixed", False)  # 가게 이름을 대고 물은 답은 사실 그대로 쓴다
     if (options and state["pending"] != "area") or (resp["type"] == "result" and state["phase"] == "result" and not fixed):
         speak(resp, options, context, again, rows, req.get("session_id"))
+        by_id = {r["id"]: r for r in rows}
+        for it in resp.get("items", []):  # 두부두루치기집을 왜 칼국수에 추천했는지 AI ② 가 빼먹지 못하게 한다
+            dish = _dish(state, by_id[it["nopo"]["id"]])
+            if dish and dish not in it["reason"]:
+                it["reason"] += f" · 메뉴에 {dish} 있음"
     if none:
         resp["message"], resp["widened_note"] = none, None
     if few:
@@ -1738,6 +1773,35 @@ def _pick_again(state, message, rows):
             "state": state, "examples": AFTER_EXAMPLES, "_fixed": True}
 
 
+# 보여 준 집이 통째로 싫다는 말: "맘에 안 들어", "별론데", "이거 두 개 싫다니까?". 음식이나 거리가 섞이면 아니다
+DISLIKE = (r"\s*((아니|아|음|흠|이거|이것들?|여기|거기|얘네|이\s*집들?|집|추천|둘|셋|두|세|네|다|전부|모두|개|곳|군데|영|좀|진짜|너무|그냥|나|난|저|전)"
+           r"(는|은|도|가|이|들|한|해준)?\s*)*((맘|마음)에\s*(안|들지)\s*\S*|별로\S*|별론\S*|싫\S*)[\s.!?~ㅠㅜㅡ;]*")
+# "여긴 면이 아니잖아": 빼 달라는 말이 아니라 그 음식을 달라는 말이다
+NOT_THAT = r"(\S+?)\s*(집|가게|종류)?(이|가|은|는|도)?\s*(아니(잖|네|라고|라니|거든)|아닌데)"
+
+
+def _complaint(state, message, rows):
+    """보여 준 집이 마음에 안 든다는 말. 그 집들은 다시 보여 주지 않는다. 그런 말이 아니면 None."""
+    if not state["last_ids"]:
+        return None
+    if re.fullmatch(DISLIKE, message):
+        _add(state["rejected_ids"], state["last_ids"] + state["shown_ids"])  # 앞에서 넘긴 집도 다시 꺼내지 않는다
+        return recommend(state, rows, "그 집들은 빼고 다시 골랐어유.", after_another=True)
+    m = re.search(NOT_THAT, message)
+    p = parse(m.group(1) + "집", rows) if m else None
+    if m and re.search(r"(면|국수|국숫)$", m.group(1)):
+        p["menus"], p["categories"] = [], ["면"]
+    if not p or not (p["menus"] or p["categories"]):
+        return None
+    state["menus"], state["categories"], state["tags"] = [], [], []
+    apply_parsed(state, {**parse("", rows), "menus": p["menus"], "categories": p["categories"]})
+    _add(state["rejected_ids"], [r["id"] for r in rows if r["id"] in state["last_ids"] and not (_food_ok(state, r) and _main_food(state, r))])
+    state["side"], state["phase"] = "menu", "result"  # 근처의 다른 음식은 섞지 않는다
+    res = recommend(state, rows, "말씀하신 음식으로만 다시 골랐어유.", after_another=True)
+    res["_note"] = "제가 엉뚱한 집을 드렸네유, 죄송해유."
+    return res
+
+
 SECOND_ROUND = r"(?<![\d가-힣])(2\s*차|이차)(?![원선])(?!\S*\s*(말고|빼고|안\s|됐|없))"
 
 
@@ -1791,6 +1855,8 @@ def _decide(req, state, rows):
     if message and not option_id and _has(RESTART, message):
         return _reply(new_state(), "처음부터 다시 찾아 볼게유. 가고 싶은 동네, 먹고 싶은 거, 누구랑 가는지 아는 것만 말해 줘유.", FIRST_EXAMPLES), ""
     if message and not option_id and (res := _pick_again(state, message, rows)):
+        return res, ""
+    if message and not option_id and (res := _complaint(state, message, rows)):
         return res, ""
     if message and not option_id and (res := _second_round(state, message, rows)):
         return res, ""
