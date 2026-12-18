@@ -91,4 +91,16 @@ assert c._has(c.ONE, "몰라 알아서 해줘") and not c._has(c.ONE, "알아서
 one = {"id": 1, "name": "생일집", "dong": "중동", "district": "동구", "menu_keyword": "국밥", "category": "밥·국", "license_date": c.date(1979, 1, 1),
        "is_good_price": True, "is_model_restaurant": False, "is_food_safe": False, "menus": []}
 assert ans.answer("왜 그 집이야?", [one], None, 1, {}).startswith("생일집: 중동, 국밥")
+
+# 둔산동에 고깃집이 없고 15분 안에 다른 집도 없으면: 구 전체가 아니라 가까운 고깃집부터 (도마동이 탄방동보다 먼저 나왔다)
+def gogi(i, dong, lat, cat="고기"):
+    return {"id": i, "name": f"집{i}", "dong": dong, "district": "서구", "category": cat, "menu_keyword": None, "tag_names": [], "menus": [], "lat": lat, "lng": 127.38}
+
+
+st = c.new_state() | {"categories": ["고기"], "area": {"district": "서구", "dong": "둔산동"}}
+town = [gogi(1, "둔산동", 36.350, "분식"), gogi(2, "도마동", 36.315), gogi(3, "탄방동", 36.343), gogi(4, "변동", 36.325, "분식")]
+saved, c.candidates = c.candidates, lambda state, rows, relax=(): [r for r in rows if ("food" in relax or c._food_ok(state, r)) and c._area_ok(state, r, relax)]
+food, near = c._food_or_near(st, town, {1}, False)
+c.candidates = saved
+assert [r["id"] for r in food] == [3, 2] and near == []
 print("그거 말고 ok")
