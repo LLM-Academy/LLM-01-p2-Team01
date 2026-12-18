@@ -337,6 +337,7 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
 
 export default function BookPage({ needLogin, openDetail, toast, onReview }) {
   const [preview, setPreview] = useState(false)
+  const [story, setStory] = useState(false) // 달수 이야기 펼치기
   const { me } = useMe()
   const [favList, setFavList] = useState(null) // 로그인했으면 서버의 찜 (노포 id 목록)
   const { list, error } = useNopo()
@@ -531,6 +532,8 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
             </p>
           )}
         </div>
+      ) : story ? (
+        <DalsuStory img={skin ? skinImg(skin) : avatar(false)} onBack={() => setStory(false)} />
       ) : (
         <>
 {!me && (
@@ -543,6 +546,20 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
         </button>
       </div>
       )}
+
+      {/* 달수 프로필: 마이페이지 맨 위 카드와 같은 모양 */}
+      <div className="mycard sign dalsu-pf">
+        <div className="mywho">
+          <img className="myav" src={skin ? skinImg(skin, true) : avatar()} alt="달수" />
+          <div>
+            <b>달수</b>
+            <small>대전 노포 골목의 단골 수달</small>
+          </div>
+          <button type="button" onClick={() => (setStory(true), padRef.current?.scrollIntoView())}>
+            이야기 보기
+          </button>
+        </div>
+      </div>
 
       <p className="sec" style={{ padding: 0 }}>
         모은 현황{' '}
@@ -729,6 +746,84 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
         </div>
       )}
       {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onReview={onReview} onClose={() => setReg(null)} />}
+    </div>
+  )
+}
+
+// 달수 이야기: 마이페이지 안쪽 화면처럼 넘어가는 캐릭터 소개 페이지
+const DALSU_INFO = [
+  ['이름', '달수'],
+  ['고향', '대전 갑천'],
+  ['하는 일', '노포 골목의 단골이자 막내 일꾼'],
+  ['자주 가는 곳', '대전역 앞, 중앙시장, 은행동·대흥동 골목'],
+  ['좋아하는 것', '칼국수, 두부두루치기, 보리차, 오래된 간판'],
+  ['싫어하는 것', '음식 남기기, "대전은 노잼"이라는 말'],
+  ['자랑거리', '통통한 배. 노포 음식을 너무 맛있게 먹어서 생겼어유'],
+]
+const DALSU_ITEMS = [
+  ['머리 수건', 'M4 13.5C4 8.8 7.6 5 12 5s8 3.8 8 8.5zM4 13.5h16M20 13.5l2 3.5M20 13.5l2.5-1.8', '처음 일을 도운 칼국숫집 사장님이 묶어 준 수건'],
+  ['쪽빛 앞치마', 'M9 3.5h6V7l3.5 2.5V20.5h-13V9.5L9 7zM9 7c1.5 1 4.5 1 6 0M9.5 13.5h5v3.5h-5zM5.5 9.5L3 8M18.5 9.5L21 8', '여러 노포에서 돌려 입다 물려받은 앞치마'],
+  ['양은 주전자', 'M5.5 19.5h11l-1.2-8H6.7zM6.7 11.5C6.7 8.5 8.9 6.5 11 6.5s4.3 2 4.3 5M11 6.5V4.5M15.8 14l4.2-3.5v2.2M6.2 14c-2.2 0-2.7 3.2-.6 3.6', '"일단 물부터 한 잔 해유" 손님을 반기는 마음'],
+  ['은색 국자', 'M3.5 12.5h8a4 4 0 0 1-8 0zM10 12.5L20.5 3.5', '국물 맛을 보는 도구. 믿고 추천하는 눈'],
+]
+function DalsuStory({ img, onBack }) {
+  return (
+    <div className="dstory">
+      <button type="button" className="myback" onClick={onBack}>
+        ‹ 도감
+      </button>
+      <div className="mycard sign dst-hero">
+        <div>
+          <img src={img} alt="달수" />
+          <small>대전 노포 골목의 단골 수달</small>
+          <h2>달수</h2>
+          <p>
+            <span>#느긋함</span>
+            <span>#늘웃음</span>
+            <span>#정직함</span>
+          </p>
+        </div>
+      </div>
+      <section className="mycard">
+        <h3>프로필</h3>
+        <dl className="dst-info">
+          {DALSU_INFO.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="mycard">
+        <h3>노포에 온 날</h3>
+        <p className="dst-text">
+          어느 겨울밤, 갑천을 따라 헤엄치던 달수는 처음으로 원도심까지 올라왔어유. 추위에 떨던 달수에게 골목 끝 칼국숫집 사장님이 따뜻한 보리차 한 잔을 내밀었고, 그날 먹은 국수 한 그릇에 반했어유.
+        </p>
+        <p className="dst-text">
+          그 뒤로 밤마다 골목에 올라와 설거지를 돕고, 국물 맛을 보고, 손님을 안내했어유. 그렇게 노포 골목의 단골이자 막내 일꾼이 됐어유.
+        </p>
+      </section>
+      <section className="mycard">
+        <h3>달수가 들고 있는 것</h3>
+        <ul className="dst-items">
+          {DALSU_ITEMS.map(([k, d, v]) => (
+            <li key={k}>
+              <b>
+                <Ico d={d} />
+                {k}
+              </b>
+              <span>{v}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="mycard">
+        <h3>달수의 말버릇</h3>
+        <p className="dst-say">뭐가 땡겨유?</p>
+        <p className="dst-say">찾아 놨어유.</p>
+        <p className="dst-say">가기 전에 한번 확인해 봐유.</p>
+      </section>
     </div>
   )
 }
