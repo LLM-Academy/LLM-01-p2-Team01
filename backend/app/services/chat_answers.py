@@ -20,7 +20,13 @@ MEAT_MENUS = PORK_MENUS + ["갈비", "국밥", "닭갈비·닭볶음", "백숙·
 FISH_MENUS = ["회", "아귀·해물찜", "낙지·쭈꾸미", "생선구이", "복어"]
 TOUGH_MENUS = ["곱창·막창", "족발·보쌈", "갈비", "삼겹살", "오리", "낙지·쭈꾸미", "치킨·통닭"]  # 이가 안 좋으면 씹기 힘든 음식
 PORK_WORDS = r"돼지|삼겹|오겹|목살|순대|족발|보쌈|감자탕|뼈해장|머리고기|돈가스|돈까스|탕수육|제육"
+# 가게 이름이나 대표 메뉴에서 해산물이 보이는 말. 짬뽕·삼선은 해물이 들어간다
+FISH_WORDS = (r"해물|해산물|바지락|동죽|물총|조개|홍합|꼬막|전복|(?<!얼)굴(?!다리|림)|새우|오징어|낙지|[쭈주]꾸미|문어|해삼|꽃게|게장|대게|바다|짬뽕|삼선"
+              r"|생선|고등어|갈치|동태|명태|북어|황태|코다리|아귀|아구|복어|장어|추어|미꾸라지|광어|우럭|회덮|물회|모[듬둠]\s*회|횟집|오뎅|어묵|멸치")
+FISH_SAID = r"해산물|해물|생선|조개|새우|갑각류|갑각|(?<![가-힣])[굴게](?=\s|[을를은는도이])|바지락|오징어|낙지|홍합|shellfish|shrimp|seafood"
+ALLERGY = r"알레르기|알러지|알레지|allerg"
 CAUTIONS = {
+    "fish": "이름이나 대표 메뉴에 해산물이 보이는 집은 뺐는데, 다른 메뉴나 육수에 들어가는지까지는 몰라유. 가기 전에 꼭 전화로 물어봐 줘유.",
     "pork": "돼지고기가 주메뉴인 집은 뺐는데, 다른 메뉴나 육수에 들어가는지까지는 몰라유. 가기 전에 꼭 물어봐 줘유.",
     "veg": "육수나 양념에 고기·생선이 들어가는지는 몰라유. 가기 전에 꼭 물어봐 줘유.",
     "allergy": "알레르기 재료가 들어가는지는 제가 확인을 못 해유. 가기 전에 꼭 전화로 물어봐 줘유.",
@@ -40,7 +46,9 @@ def cautions(message):
         found.append("pork")
     if re.search(r"채식|비건|vegan|vegetarian", message, re.I):
         found.append("veg")
-    if re.search(r"알레르기|알러지|알레지|allerg", message, re.I):
+    if re.search(rf"({FISH_SAID}).{{0,12}}({ALLERGY}|못\s*(먹|드))|({ALLERGY}).{{0,12}}({FISH_SAID})", message, re.I):
+        found.append("fish")
+    elif re.search(ALLERGY, message, re.I):
         found.append("allergy")
     if re.search(r"(?<![가-힣])(이|이빨|치아)(가|는)?\s*(좀\s*|많이\s*)?(안\s*좋|약하|아프|시리|없으)|틀니|임플란트|부드러운\s*(거|걸|음식|것)", message):
         found.append("soft")
@@ -89,6 +97,13 @@ def sells_pork(row):
     return re.search(PORK_WORDS, " ".join([row["name"], *main])) is not None
 
 
+def sells_fish(row):
+    """가게 이름이나 대표 메뉴, 착한가격 메뉴에 해산물이 보이나. '칼국수'가 바지락칼국수인지는 이렇게 봐야 안다."""
+    menus = row.get("menus") or []
+    main = [m["name"] for m in menus if m["is_main"]] or [m["name"] for m in menus[:3]]
+    return re.search(FISH_WORDS, " ".join([row["name"], row.get("good_price_menu") or "", *main])) is not None
+
+
 def answer(message, shops, picked, total, pop):
     """답할 말. 여기서 답할 말이 아니면 None.
     shops: 방금 추천한 집(DB 행), picked: "두 번째"처럼 짚은 순서(0부터) 또는 None, total: 전체 노포 수, pop: 별점·찜."""
@@ -121,7 +136,7 @@ def answer(message, shops, picked, total, pop):
     closed = has(r"닫았|닫으면|닫혔|폐업|망했|없어졌")
     choose = has(CHOOSE)
     phone = has(r"전화\s*번호|연락처|전화\s*좀")
-    why = has(r"왜.{0,8}(추천|골랐|이\s*집|여기)|근거")
+    why = has(r"왜.{0,8}(추천|골랐|고른|[이그]\s*집|여기|거기)|근거")
     old = has(r"인허가|언제\s*(생겼|생긴|열었|개업|부터)|몇\s*년\s*(됐|된|되)")
     stars = has(r"별점|평점|후기|리뷰")
     price = has(PRICE)
@@ -186,7 +201,8 @@ def answer(message, shops, picked, total, pop):
     if stars:
         return f"우리 앱에 모인 별점이에유. {each(rating)}."
     if why:
-        return "거리, 착한가격, 위생 인증, 업력 같은 기록을 보고 골랐어유. 집마다 고른 이유는 카드에 적어 놨어유."
+        one = f"{shops[0]['name']}: {about(shops[0])}. " if len(shops) == 1 else ""
+        return one + "거리, 착한가격, 위생 인증, 업력 같은 기록을 보고 골랐어유. 집마다 고른 이유는 카드에 적어 놨어유."
     if phone:
         return "전화번호는 제가 안 가지고 있어유. 카드의 '자세히'에서 '지도'를 누르면 볼 수 있어유."
     if parking and any(r["parking"] for r in shops):
