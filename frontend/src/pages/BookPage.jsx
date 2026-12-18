@@ -800,6 +800,7 @@ function DalsuStory({ img, onBack }) {
       </section>
       <section className="mycard">
         <h3>노포에 온 날</h3>
+        <img className="dst-pic" src="/img/gapcheon.webp" alt="갑천 자전거길과 강가 풍경" />
         <p className="dst-text">
           어느 겨울밤, 갑천을 따라 헤엄치던 달수는 처음으로 원도심까지 올라왔어유. 추위에 떨던 달수에게 골목 끝 칼국숫집 사장님이 따뜻한 보리차 한 잔을 내밀었고, 그날 먹은 국수 한 그릇에 반했어유.
         </p>
