@@ -149,6 +149,9 @@ OUT = (r"(?:말고|말구|대신|[빼뺴](?!지|먹|곡|빼)|뺄|뺐|뺀|제외|
        r"|필요\s*없|됐(?:고|어|다)|좀\s*그래|못\s*(?:먹|드)|안\s*(?:먹|드|땡|당|할)|안\s*들어간(?!\s*\S+\s*(?:싫|말고|빼))|질렸|질려|질린|질리|물려|물린|안\s*(?:돼|되)(?!\S*\?)"
        r"|알레르기|알러지|알레지|(?:어제|그제|방금|아까)\s*먹)")
 NEGATION = rf"(?:집|가게|류|요리)?\s*(?:거|것|건|걸|게|종류|쪽)?(?:은|는|이|가|도|만|를|을)?\s*(?:(?:둘|셋)?\s*(?:다|전부|모두)\s*)?{OUT}"  # "매운 거 말고", "해산물 알레르기"
+THAT_OUT = rf"(?<![가-힣])(그거|그것|그건|이거|이것|저거|그\s*(집|가게|데|곳)들?|거기|걔네)\S{{0,2}}\s*{OUT}"  # "그거 말고": 앞에서 보여 준 것을 바꿔 달라는 말
+THAT_SHOP = r"(?<![가-힣])그\s*(집|가게|데|곳)|거기|다른\s*(데|곳|집|가게)|딴\s*(데|곳|집)|[가-힣]집"  # 가게를 바꾸는 말 ("다른 칼국숫집")
+THAT_FOOD = r"다른\s*(거|것|음식|메뉴|종류)|딴\s*(거|음식)|음식|메뉴|먹고\s*싶|땡겨|당겨"  # 음식을 바꾸는 말
 ALSO_OUT = rf"(?:집|류)?\s*(?:이랑|랑|하고|와|과|이나|나)\s*[가-힣]{{1,6}}{NEGATION}|(?:,?\s*[가-힣]{{1,6}}){{1,4}}\s+(?:(?:둘|셋)\s*)?(?:다|전부|모두)\s*{OUT}"  # "중국집이랑 분식은 제외", "국밥, 칼국수, 냉면 다 빼고"
 ALSO_IN = r"(?:집|류|요리|거|것)?\s*도(?![가-힣])"  # "국밥도": 앞에서 말한 음식에 더한다
 PUT_IN = r"추가|포함|더해|더하|끼워|끼우|껴|같이\s*(?:넣|찾|봐)"
@@ -2107,9 +2110,22 @@ def _decide(req, state, rows):
     if message and not option_id:
         if plain["ordinal"] is not None and plain["ordinal"] < len(state["last_ids"]) and "하나" not in message:
             state["focus"] = state["last_ids"][plain["ordinal"]]
-        elif _has(r"거기|거긴|그\s*집|그곳", message) and state["focus"] in state["last_ids"]:
+        elif _has(r"거기|거긴|그\s*집|그곳|그거|그것|그건", message) and state["focus"] in state["last_ids"]:
             plain["ordinal"] = state["last_ids"].index(state["focus"])
-            plain["another"] = plain["another"] or _has(rf"(거기|그\s*집|그곳){NEGATION}", message)
+            plain["another"] = plain["another"] or _has(rf"(거기|그\s*집|그곳|그거|그것|그건){NEGATION}", message)
+        elif state["last_ids"] and _has(THAT_OUT, message):
+            # "그거 말고": 가게를 바꾸는지 음식을 바꾸는지 말에서 찾고, 모르면 묻는다
+            foods = state["menus"] or state["categories"]
+            if plain["menus"] or plain["categories"] or not foods or _has(THAT_SHOP, message):
+                plain["another"] = True
+            elif _has(THAT_FOOD, message):
+                _add(plain["ex_menus"], state["menus"])
+                _add(plain["ex_categories"], state["categories"])
+                plain["another"] = True
+            else:
+                food = foods[0]
+                return _reply(state, f"가게만 바꿔 볼까유, 아니면 {food} 말고 다른 음식으로 찾아 볼까유?",
+                              ["다른 집 보여 줘", f"{food} 말고 다른 음식"]), ""
         if res := _follow_up(state, message, rows, plain):
             return res, ""
         said = any(plain[k] for k in ("place", "districts", "dongs", "menus", "categories", "tags", "ex_menus", "ex_categories", "ex_tags",
@@ -2193,6 +2209,13 @@ def _fix_ai(p, plain, state, message):
             _remove(state[banned], back)  # "고기도 괜찮아"는 빼지 말라는 말이지, 고기만 찾으라는 말이 아니다
             p[k], p["again"] = [x for x in p[k] if x not in back], True
     p["adding"] = plain["adding"]
+    for k in ("menus", "categories", "tags", "moods"):
+        said = [x for x in plain[k] if x not in plain["ex_" + k]]  # "그거 말고 다른 칼국숫집": 칼국수는 찾는 것이다
+        p["ex_" + k] = [x for x in p["ex_" + k] if x not in said]
+    if state["last_ids"] and _has(THAT_OUT, message):
+        p["another"], p["offtopic"], p["unknown_data"] = True, False, False
+        for k in ("ex_menus", "ex_categories", "ex_tags", "ex_moods"):
+            p[k] = [x for x in p[k] if x in plain[k]]  # 손님이 직접 말한 것만 뺀다
     if plain["ordinal"] is not None and plain["another"]:
         p["ordinal"], p["another"], p["offtopic"], p["unknown_data"] = plain["ordinal"], True, False, False
     if "해장국" in message:
