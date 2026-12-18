@@ -316,6 +316,7 @@ def parse(text, rows):
         return found
     text = re.sub(PAST_EVENT, " ", text)
     text = re.sub(r"(?<![가-힣])국[숫수]\s*집", "국수 칼국수집", text)  # 국숫집이라고 하면 칼국수도 찾는다
+    text = re.sub(r"국숫(?=\s*집)", "국수", text)  # "칼국숫집"도 칼국수집이다
 
     for pattern, key in PLACE_WORDS:
         m = re.search(pattern, text)
@@ -395,7 +396,7 @@ def parse(text, rows):
         found["prefs"] = [k for k in found["prefs"] if k != "price"]
 
     found["far"] = _has(r"멀|먼\s*데|가까운\s*데로|더\s*가까", text) and not _has(r"안\s*멀|멀리\S{0,2}\s*못|멀면\s*(안|못|싫|힘)|멀어도", text)
-    found["another"] = _has(r"다른\s*(데|곳|집|거)|딴\s*(데|곳|집)|또\s*(보여|추천)|더\s*(보여|추천)", text)
+    found["another"] = _has(r"다른\s*(데|곳|집|거|[가-힣]+집)|딴\s*(데|곳|집)|또\s*(보여|추천)|더\s*(보여|추천)", text)
     for pattern, idx in ORDINALS:
         if _has(pattern, text):
             found["ordinal"] = idx
@@ -2434,6 +2435,7 @@ def _decide_after_place(req, state, rows, message, p):
                 state["priority_offset"] = 0
                 names = dict((i[3:], lb) for i, lb in PRIORITY_OPTIONS)
                 return priority_page(state, rows, f"{'·'.join(names[k] for k in said)} 기준으로 줄 세워 봤어유.")
+        was = json.dumps([state[k] for k in COND])
         anything = _has(r"아무거나", message) and not _understood(parse(message, rows)) and bool(state["menus"] or state["categories"] or state["tags"])
         if anything:
             p["another"] = False  # 음식은 이제 아무거나 좋다는 말
@@ -2443,6 +2445,8 @@ def _decide_after_place(req, state, rows, message, p):
         if (p["districts"] or p["dongs"] or p.get("near") or p.get("alias") or p.get("spot_area")) and not p["place"]:
             state["from"] = None  # 동네를 바꾸면 앞에서 말한 출발지(대전역 등)에서 재지 않는다
         changed = apply_parsed(state, p)
+        if p["another"] and json.dumps([state[k] for k in COND]) == was:
+            changed = False  # 칼국수 추천 뒤 "다른 칼국숫집": 같은 음식을 또 말한 것이지 조건을 바꾼 게 아니다
         if p["place"] and not (p["districts"] or p["dongs"]) and not any(_area_ok(state, r) for r in rows):
             state["area"] = new_state()["area"]  # 새 출발지에서 걸어갈 수 없는 동네가 앞말에서 남아 있으면 잊는다 (둔산동 → 대전역 출발)
         if p["far"] and not state["from"] and not state["area"].get("spot"):
