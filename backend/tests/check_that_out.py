@@ -14,6 +14,7 @@ def fake_understand(message, state, rows, sid):
 
 
 c.understand = fake_understand
+decide_message = c._decide_message  # run() 이 바꿔 끼우기 전의 진짜 함수
 rows = [{"id": i, "name": f"집{i}", "menu_keyword": "칼국수" if i <= 7 else "국밥", "category": "면" if i <= 7 else "밥·국",
          "dong": "정동", "district": "동구", "tag_names": [], "menus": []} for i in range(1, 13)]
 
@@ -36,4 +37,22 @@ for msg in ("그거 말고 다른 칼국숫집", "그 집들 말고", "그거 �
 for msg in ("그거 말고 다른 음식", "그거 말고 다른 거 먹고 싶어"):
     assert "ex_menus=['칼국수']" in run(msg), (msg, run(msg))  # 음식을 바꾼다
 assert "ordinal=1" in run("그거 말고", focus=2)  # 짚은 집이 있으면 그 집만 바꾼다
+
+
+def skips_shown(msg):
+    """추천까지 갔을 때 앞에서 보여 준 집을 빼고 찾는지 (after_another)."""
+    st = c.new_state()
+    st.update(menus=["칼국수"], phase="result", last_ids=[1, 2, 3], shown_ids=[1, 2, 3])
+    c._decide_message, saved = decide_message, c.recommend
+    c.recommend = lambda state, rows, message, after_another=False, **kw: {"type": "result", "state": state, "after": after_another, "menus": state["menus"]}
+    res, _ = c._decide({"message": msg, "mode": "chat"}, st, rows)
+    c.recommend = saved
+    return res["after"], res["menus"]
+
+
+assert c.parse("그거 말고 다른 칼국숫집", rows)["menus"] == ["칼국수"]
+assert skips_shown("그거 말고 다른 칼국숫집") == (True, ["칼국수"])  # 같은 음식을 또 말해도 조건을 바꾼 게 아니다
+assert skips_shown("다른 칼국숫집 보여 줘") == (True, ["칼국수"])
+assert skips_shown("그거 말고 다른 집") == (True, ["칼국수"])
+assert skips_shown("그거 말고 국밥") == (False, ["국밥"])  # 음식을 바꾸면 새 조건으로 찾는다
 print("그거 말고 ok")
