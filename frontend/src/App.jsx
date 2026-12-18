@@ -10,6 +10,7 @@ import BookPage from './pages/BookPage.jsx'
 import MyPage from './pages/MyPage.jsx'
 import MyGuest from './pages/MyGuest.jsx'
 import { MeContext, api, setLike } from './lib/me.js'
+import { forget, useKept } from './lib/shared.js'
 
 const TABS = [
   {
@@ -71,7 +72,7 @@ function useFitStage() {
 }
 
 export default function App() {
-  const [tab, setTab] = useState('home')
+  const [tab, setTab] = useKept('tab', 'home')
   const [homeChat, setHomeChat] = useState(false) // 홈에서 "채팅하기"를 눌러 대화 중인지
   const [sheet, setSheet] = useState(false)
   const [detail, setDetail] = useState(null) // 상세 카드에 띄운 노포: { nopo, game }
@@ -93,6 +94,7 @@ export default function App() {
 
   // 마이페이지: 로그인한 사용자 (쿠키). 소셜 로그인 전에는 로컬 테스트 로그인(DEV_LOGIN=1)만 있다
   const [me, setMe] = useState(null)
+  const [meReady, setMeReady] = useState(false) // 로그인했는지 알기 전에는 도감·마이페이지를 그리지 않는다 (로그인 안내가 깜빡인다)
   const [devLogin, setDevLogin] = useState(false)
   const [devNick, setDevNick] = useState('')
   // 찜·코스 저장·단골은 로그인한 사용자만 (CLAUDE.md)
@@ -101,7 +103,8 @@ export default function App() {
     () =>
       api('/me')
         .then(setMe)
-        .catch(() => setMe(null)),
+        .catch(() => setMe(null))
+        .finally(() => setMeReady(true)),
     [],
   )
   useEffect(() => {
@@ -166,7 +169,7 @@ export default function App() {
           <CoursePage needLogin={needLogin} />
         </section>
       )}
-      {tab === 'book' && (
+      {tab === 'book' && meReady && (
         <section className="view on" id="v-book">
           <BookPage needLogin={needLogin} openDetail={openDetail} toast={toast}
             onReview={(id) => { setReviewId(id); setTab('me') }} />
@@ -174,7 +177,7 @@ export default function App() {
       )}
 
       {/* 마이페이지 탭: 로그인했으면 내 마이페이지, 아니면 로그인 안내와 미리 보기 */}
-      {tab === 'me' &&
+      {tab === 'me' && meReady &&
         (me ? (
           <section className="view on" id="v-me">
             <MyPage toast={toast} reviewId={reviewId} />
@@ -194,6 +197,7 @@ export default function App() {
             onClick={() => {
               if (t.key === 'home') setHomeChat(false) // 홈을 누르면 언제나 날씨 수달 화면으로
               setReviewId(null)
+              if (t.key !== tab) forget('book_preview', 'book_story') // 다른 탭에 다녀오면 첫 화면부터
               setTab(t.key)
             }}
             aria-label={t.label}

@@ -14,6 +14,34 @@ export function store(key, value) {
   localStorage.setItem('nopo_' + key, JSON.stringify(value))
 }
 
+// 새로고침해도 남는 화면 상태. 탭을 닫으면 지워져서, QR로 새로 들어오면 홈부터 보인다
+export function useKept(key, init) {
+  const [value, setValue] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('nopo_' + key)) ?? init
+    } catch {
+      return init
+    }
+  })
+  const keep = (v) => {
+    setValue(v)
+    try {
+      sessionStorage.setItem('nopo_' + key, JSON.stringify(v))
+    } catch {
+      // 저장을 막아 둔 브라우저: 새로고침하면 홈으로 갈 뿐이다
+    }
+  }
+  return [value, keep]
+}
+
+export function forget(...keys) {
+  try {
+    keys.forEach((k) => sessionStorage.removeItem('nopo_' + k))
+  } catch {
+    // 저장을 막아 둔 브라우저에는 지울 것도 없다
+  }
+}
+
 export async function getJson(url, ms) {
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), ms)

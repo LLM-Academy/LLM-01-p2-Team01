@@ -55,4 +55,40 @@ assert skips_shown("그거 말고 다른 칼국숫집") == (True, ["칼국수"])
 assert skips_shown("다른 칼국숫집 보여 줘") == (True, ["칼국수"])
 assert skips_shown("그거 말고 다른 집") == (True, ["칼국수"])
 assert skips_shown("그거 말고 국밥") == (False, ["국밥"])  # 음식을 바꾸면 새 조건으로 찾는다
+
+# 해산물 알레르기: 이름·대표 메뉴·착한가격 메뉴에 해산물이 보이면 빼고, "여기도 ○○ 팔아유"에도 쓰지 않는다
+from app.services import chat_answers as ans
+for msg in ("새우 못 먹어", "해산물 알레르기 있어", "알레르기가 있어서 조개는 안 돼", "굴 알레르기"):
+    assert ans.cautions(msg) == ["fish"], msg
+for msg in ("해산물 말고", "회식인데 못 먹는 거 없어", "이게 못 먹을 정도야?", "칼국수 먹고 싶어"):
+    assert "fish" not in ans.cautions(msg), msg
+shop = lambda name, *menus, good=None: {"name": name, "good_price_menu": good, "menus": [{"name": m, "is_main": True, "price": None} for m in menus]}
+assert ans.sells_fish(shop("신가네해물손칼국수")) and ans.sells_fish(shop("본가칼국수", "바지락칼국수")) and ans.sells_fish(shop("본가칼국수", good="바지락칼국수"))
+assert not ans.sells_fish(shop("전통칼국수", "칼국수", "수육(소)")) and not ans.sells_fish(shop("굴다리식당", "백반"))
+assert c._dish(c.new_state() | {"menus": ["짜장·짬뽕"], "cautions": ["fish"]}, shop("집", "삼선짜장") | {"menu_keyword": None, "category": "중식"}) is None
+
+
+def fixed(msg, last=(1, 2, 3), good=()):
+    """_fix_ai 를 거친 뒤의 (p, state)."""
+    st = c.new_state()
+    st.update(menus=["칼국수"], last_ids=list(last), phase="result" if last else "asking")
+    shops = [r | {"is_good_price": r["id"] in good} for r in rows]
+    p = fake_understand(msg, st, rows, None)
+    c._fix_ai(p, c.parse(msg, rows), st, msg, shops)
+    return p, st
+
+
+# 추천 전에 달수가 물을 때 "그거 말고": 찾던 칼국수는 빼지 않는다
+p, _ = fixed("그거 말고", last=())
+assert not p["ex_menus"] and not p["another"]
+assert not fixed("그거 말고 딴집", last=())[0]["ex_menus"]
+# "너무 비싸": 착한가격업소가 아닌 집만 다시 안 보여 준다. 짚은 집이 있으면 그 집만
+assert fixed("너무 비싸", good=(2,))[1]["rejected_ids"] == [1, 3]
+assert fixed("첫 번째는 너무 비싸")[1]["rejected_ids"] == [1]
+assert fixed("비싸도 돼")[1]["rejected_ids"] == [] and fixed("비싸지 않아?")[1]["rejected_ids"] == []
+# 알아서 골라 달라는 말, 한 집을 고른 이유
+assert c._has(c.ONE, "몰라 알아서 해줘") and not c._has(c.ONE, "알아서 해줘 다시")
+one = {"id": 1, "name": "생일집", "dong": "중동", "district": "동구", "menu_keyword": "국밥", "category": "밥·국", "license_date": c.date(1979, 1, 1),
+       "is_good_price": True, "is_model_restaurant": False, "is_food_safe": False, "menus": []}
+assert ans.answer("왜 그 집이야?", [one], None, 1, {}).startswith("생일집: 중동, 국밥")
 print("그거 말고 ok")

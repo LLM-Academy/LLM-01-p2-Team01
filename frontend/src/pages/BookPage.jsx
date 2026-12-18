@@ -13,7 +13,7 @@ import DexCard, { DexCardBack } from '../components/DexCard.jsx'
 import mock from '../mocks/book.json'
 import { api, useMe } from '../lib/me.js'
 import { skinImg, skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, uploadCard, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
-import { avatar, store, useNopo } from '../lib/shared.js'
+import { avatar, store, useKept, useNopo } from '../lib/shared.js'
 
 // 업력 등급 (기획서 4-3 노포 도감). 한정판(모은 노포가 문을 닫았을 때)은 아직 해당 노포가 없어 모은 현황에서 뺐다
 const TIERS = [
@@ -336,8 +336,8 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
 }
 
 export default function BookPage({ needLogin, openDetail, toast, onReview }) {
-  const [preview, setPreview] = useState(false)
-  const [story, setStory] = useState(false) // 달수 이야기 펼치기
+  const [preview, setPreview] = useKept('book_preview', false)
+  const [story, setStory] = useKept('book_story', false) // 달수 이야기 펼치기
   const { me } = useMe()
   const [favList, setFavList] = useState(null) // 로그인했으면 서버의 찜 (노포 id 목록)
   const { list, error } = useNopo()

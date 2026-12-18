@@ -274,7 +274,7 @@ assert chat.parse("서구청 근처", [])["districts"] == [] and chat.parse("유
 
 # 돼지고기·채식·알레르기: 뺄 수 있는 만큼 빼고, 확인 못 한다고 알린다
 assert ans.cautions("돼지고기 못 먹어") == ans.cautions("I don't eat pork") == ans.cautions("할랄") == ["pork"] and ans.cautions("돼지고기 먹자") == []
-assert ans.cautions("애가 새우 알레르기 있어요") == ["allergy"] and ans.cautions("주차되는 데") == ["info"] and ans.cautions("비건") == ["veg"]
+assert ans.cautions("애가 새우 알레르기 있어요") == ["fish"] and ans.cautions("땅콩 알레르기") == ["allergy"] and ans.cautions("주차되는 데") == ["info"] and ans.cautions("비건") == ["veg"]
 _s = chat.new_state() | {"cautions": ["pork"]}
 _rows = [{"menu_keyword": m, "dong": None, "district": None} for m in ("국밥", "칼국수", "순대", "소고기")]
 _pork = lambda name, *menus: ans.sells_pork({"name": name, "menus": [{"name": m, "is_main": True} for m in menus]})
