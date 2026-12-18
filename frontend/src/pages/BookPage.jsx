@@ -686,7 +686,7 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
         </button>
         {books.map((b) => {
           const have = haveIn(b)
-          const open = skinUnlocked(have, b.ids.length)
+          const open = skinUnlocked(have, b.ids.length) || (!me && PREVIEW_SKINS.includes(b.id))
           const steps = stagesOf(b.ids.length)
           const img = skinOf(b.id)
           return (
@@ -700,7 +700,7 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
                 toast?.('홈 화면 달수가 갈아입었어유')
               }}
             >
-              <span className={`sk s${Math.round((stageOf(have, b.ids.length) / steps.length) * 3)}`}>
+              <span className={`sk s${open ? 3 : Math.round((stageOf(have, b.ids.length) / steps.length) * 3)}`}>
                 <img className={img} src={skinImg(img, true)} alt="" />
               </span>
               <b>{bookName(b.key)}</b>
@@ -749,6 +749,9 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
     </div>
   )
 }
+
+// 로그인 없이 미리 보기에서도 입혀 볼 수 있게 처음부터 열어 두는 옷
+const PREVIEW_SKINS = ['menu:칼국수', 'gu:중구']
 
 // 달수 이야기: 마이페이지 안쪽 화면처럼 넘어가는 캐릭터 소개 페이지
 const DALSU_INFO = [
