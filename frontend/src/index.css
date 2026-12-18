@@ -748,7 +748,7 @@ button.tc.lock{cursor:pointer}
 .dst-hero p{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0}.dst-hero p span{background:rgba(255,255,255,.17);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
 .dst-info{margin:6px 0 0}.dst-info>div{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.dst-info>div:first-child{border-top:0}
 .dst-info dt{flex:0 0 78px;font-weight:700;font-size:13.5px;color:var(--sub)}.dst-info dd{margin:0;font-size:14.5px;line-height:1.5;word-break:keep-all}
-.dst-text{margin:8px 0 0;font-size:15px;line-height:1.7;color:var(--ink2);word-break:keep-all}
+.dst-pic{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center 60%;border-radius:14px;margin:10px 0 4px}.dst-text{margin:8px 0 0;font-size:15px;line-height:1.7;color:var(--ink2);word-break:keep-all}
 .dst-items{display:grid;grid-template-columns:1fr 1fr;gap:8px;list-style:none;padding:0;margin:10px 0 0}
 .dst-items li{background:var(--bg);border-radius:14px;padding:12px}.dst-items b{display:flex;align-items:center;gap:6px;font-size:14.5px;color:var(--blue)}.dst-items .ico{width:22px;height:22px;flex:none}.dst-items span{display:block;margin-top:4px;font-size:12.5px;line-height:1.45;color:var(--ink2);word-break:keep-all}
 .dst-say{position:relative;margin:12px 0 0 8px;background:var(--bg);border-radius:16px;padding:11px 14px;font:22px/1.35 var(--hand);color:var(--ink)}
