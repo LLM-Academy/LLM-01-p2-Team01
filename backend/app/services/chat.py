@@ -1330,7 +1330,7 @@ def _food_or_near(state, rows, rejected, after_another):
         here = [r for r in rows if _area_ok(state, r) and r.get("lat") and r.get("lng")] or near
         lat, lng = (sum(r[k] for r in here) / len(here) for k in ("lat", "lng"))
         far = lambda r: _walk_from(lat, lng, r)
-        near = [r for r in near if _area_ok(state, r) or r.get("lat") and far(r) <= DEFAULT_RADIUS]  # 둔산동이라는데 먼 도마동을 "거리가 중요하다면"에 넣지 않는다
+        near = [r for r in near if _area_ok(state, r) or r.get("lat") and far(r) <= 15]  # 둔산동이라는데 먼 도마동을 "거리가 중요하다면"에 넣지 않는다
         if not near and not after_another:
             return None
         food.sort(key=lambda r: (2 if far(r) > SPECIALTY_WALK else 0 if _main_food(state, r) else 1, far(r)))
