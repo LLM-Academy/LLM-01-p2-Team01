@@ -103,4 +103,11 @@ saved, c.candidates = c.candidates, lambda state, rows, relax=(): [r for r in ro
 food, near = c._food_or_near(st, town, {1}, False)
 c.candidates = saved
 assert [r["id"] for r in food] == [3, 2] and near == []
+
+# 해장: 육개장도 파는 고깃집은 국밥집보다 뒤이고, 무엇을 파는지 말한다
+st = c.new_state() | {"tags": ["해장"]}
+meat = gogi(5, "오정동", 36.35) | {"tag_names": ["해장"], "menus": [{"name": "육회비빔밥, 육개장, 곰탕", "price": None, "is_main": True}]}
+soup = gogi(6, "중동", 36.33, "밥·국") | {"tag_names": ["해장"], "menus": [{"name": "순대국밥", "price": None, "is_main": True}]}
+assert c._dish(st, meat) == "육개장" and not c._main_food(st, meat) and c._main_food(st, soup)
+assert c._dish(c.new_state(), meat) is None
 print("그거 말고 ok")
