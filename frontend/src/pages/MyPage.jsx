@@ -3,7 +3,7 @@
 // 로그인한 사용자만 (CLAUDE.md). 데이터는 /api/me* (docs/api.md "마이페이지")
 import { useEffect, useRef, useState } from 'react'
 import { PRIO, api, setLike, shrinkImage, useMe } from '../lib/me.js'
-import { avatar } from '../lib/shared.js'
+import { avatar, useNopo } from '../lib/shared.js'
 import Ico from '../components/Ico.jsx'
 import { SavedCourses } from './CoursePage.jsx'
 import { ReviewEditor } from '../components/Review.jsx'
@@ -27,7 +27,7 @@ const when = (iso) => {
 }
 
 // reviewId: 도감에서 카드를 받고 리뷰를 쓰러 온 노포. 다녀온 곳을 바로 열고 그 집의 리뷰 칸을 펼쳐 둔다
-export default function MyPage({ toast, reviewId }) {
+export default function MyPage({ toast, reviewId, openDetail }) {
   const { me, setMe, needLogin, refreshMe } = useMe()
   const [view, setView] = useState(reviewId ? 'visited' : 'home')
   const [askOut, setAskOut] = useState(false) // 로그아웃 확인 창
@@ -126,10 +126,10 @@ export default function MyPage({ toast, reviewId }) {
           </button>
           <h2 className="mytitle">{TITLE[view]}</h2>
           {view === 'taste' && <TasteDetail me={me} onPref={() => go('pref')} />}
-          {view === 'favorites' && <NopoList kind="favorites" toast={toast} empty="아직 저장한 노포가 없어유. 추천 카드의 ♡를 눌러 보세요." />}
-          {view === 'courses' && <SavedCourses />}
-          {view === 'visited' && <NopoList kind="cards" toast={toast} empty="다녀온 노포를 표시하면 도감이 채워져유." book reviewId={reviewId} />}
-          {view === 'history' && <HistoryList toast={toast} />}
+          {view === 'favorites' && <NopoList kind="favorites" toast={toast} openDetail={openDetail} empty="아직 저장한 노포가 없어유. 추천 카드의 ♡를 눌러 보세요." />}
+          {view === 'courses' && <SavedCourses openDetail={openDetail} />}
+          {view === 'visited' && <NopoList kind="cards" toast={toast} openDetail={openDetail} empty="다녀온 노포를 표시하면 도감이 채워져유." book reviewId={reviewId} />}
+          {view === 'history' && <HistoryList toast={toast} openDetail={openDetail} />}
           {view === 'pref' && <PrefForm toast={toast} />}
           {view === 'profile' && <ProfileForm toast={toast} />}
           {view === 'account' && <Account toast={toast} />}
@@ -231,7 +231,7 @@ function useLoad(path) {
   return [data, setData, err, reload]
 }
 
-function NopoRow({ n, onHeart, onVisit, onReview, toast, writing }) {
+function NopoRow({ n, onOpen, onHeart, onVisit, onReview, toast, writing }) {
   const [rate, setRate] = useState(writing)
   const row = useRef(null)
   useEffect(() => {
@@ -245,7 +245,7 @@ function NopoRow({ n, onHeart, onVisit, onReview, toast, writing }) {
         <small>{tier(n.years)}</small>
       </div>
       <div className="bd">
-        <b>{n.name}</b>
+        <b>{onOpen ? <button type="button" className="nmb" onClick={onOpen}>{n.name}</button> : n.name}</b>
         <small>
           {n.district} {n.dong} · {n.category} · {n.years}년째
         </small>
@@ -277,7 +277,8 @@ function NopoRow({ n, onHeart, onVisit, onReview, toast, writing }) {
   )
 }
 
-function NopoList({ kind, toast, empty, book, reviewId }) {
+function NopoList({ kind, toast, empty, book, reviewId, openDetail }) {
+  const { list: all } = useNopo() // 상세 창에는 노포 목록의 전체 정보가 필요하다
   const { refreshMe } = useMe()
   const [list, setList, err] = useLoad(`/${kind}`)
   if (err) return <p className="mynote">{err}</p>
@@ -314,7 +315,7 @@ function NopoList({ kind, toast, empty, book, reviewId }) {
       ) : (
         <div className="mybox list">
           {list.map((n) => (
-            <NopoRow key={n.id} n={n} toast={toast} writing={n.id === reviewId} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')}
+            <NopoRow key={n.id} n={n} onOpen={openDetail && all?.some((x) => x.id === n.id) && (() => openDetail(all.find((x) => x.id === n.id)))} toast={toast} writing={n.id === reviewId} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')}
               onReview={(x, on) => setList((l) => l.map((y) => (y.id === x.id ? { ...y, reviewed: on } : y)))} />
           ))}
         </div>
@@ -323,7 +324,9 @@ function NopoList({ kind, toast, empty, book, reviewId }) {
   )
 }
 
-function HistoryList({ toast }) {
+function HistoryList({ toast, openDetail }) {
+  const { list: all } = useNopo() // 상세 창에는 노포 목록의 전체 정보가 필요하다
+  const full = (n) => openDetail && all?.find((x) => x.id === n.id)
   const { refreshMe } = useMe()
   const [list, setList, err] = useLoad('/me/history')
   const [ask, setAsk] = useState(false) // '모두 지우기' 확인 창
@@ -354,7 +357,7 @@ function HistoryList({ toast }) {
             {h.nopo.map((n, j) => (
               <li key={n.id}>
                 <b>
-                  {j + 1}. {n.name}
+                  {j + 1}. {full(n) ? <button type="button" className="nmb" onClick={() => openDetail(full(n))}>{n.name}</button> : n.name}
                 </b>
                 <span>
                   {n.district} · ♥{n.likes}

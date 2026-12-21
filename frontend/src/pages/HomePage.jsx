@@ -2,7 +2,7 @@
 // 배경(가게)은 /img/home_bg.webp, 메뉴판은 /img/home_board.webp 이고, 날씨·말풍선·메뉴판 글씨는 그 위에 진짜 글씨로 얹는다.
 // 대전 날씨는 하루 4번(7·11·17·21시)만 새로 불러와, 같은 시간대엔 누구나 같은 날씨·문구를 본다.
 // 문구는 서버의 날씨 AI가 쓴다(/api/weather). 못 받으면 아래 WX 에 날씨별로 정해 둔 음식을 권한다.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { skinImg, useSkin } from '../lib/dex.js'
 import { avatar, getJson, store } from '../lib/shared.js'
 
@@ -161,6 +161,23 @@ function fxOf(kind, txt) {
   return 'cloud'
 }
 
+// 말풍선은 달수 머리 위에 붙어 위로 자란다. 문구가 길거나 화면이 짧아 간판에 닿으면
+// 넓고 촘촘하게(tight) → 지난 날씨 말 빼기(short) → 글씨 줄이기(--k) 순서로 들어갈 때까지 맞춘다
+const FITS = [['', 1], ['tight', 1], ['tight', 0.93], ['tight short', 1], ['tight short', 0.93], ['tight short', 0.86], ['tight short', 0.8], ['tight short', 0.72], ['tight short', 0.64]]
+function fitBubble(el) {
+  if (!el.offsetParent) return // 대화 중이거나 다른 탭
+  const sign = document.querySelector('.bar.shop')
+  if (!sign) return
+  const top = sign.getBoundingClientRect().bottom
+  for (const [cls, k] of FITS) {
+    el.classList.remove('tight', 'short')
+    if (cls) el.classList.add(...cls.split(' '))
+    el.style.setProperty('--k', k)
+    // 떠오르는 움직임(margin) 중에 재도 다 뜬 자리로 계산한다
+    if (el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).marginBottom) >= top + 6) return
+  }
+}
+
 // 날씨 포스터의 그림. 포스터에 "비"·"구름" 글씨가 없으니 그림이 실제 날씨와 꼭 같아야 한다
 const WX_ICON = { 맑음: 'sun', 구름: 'cloud', 안개: 'fog', 비: 'rain', 눈: 'snow', 천둥: 'bolt' }
 
@@ -168,6 +185,19 @@ const WX_ICON = { 맑음: 'sun', 구름: 'cloud', 안개: 'fog', 비: 'rain', �
 export default function HomePage({ active, chatting, onChat, children }) {
   const [wx, setWx] = useState(null) // null = 불러오는 중, {fail:true} = 실패
   const [hop, setHop] = useState(false)
+  const bub = useRef(null)
+  useLayoutEffect(() => fitBubble(bub.current), [wx, active, chatting])
+  useEffect(() => {
+    const el = bub.current
+    const fit = () => fitBubble(el)
+    const ro = new ResizeObserver(fit)
+    ro.observe(el.closest('#v-home'))
+    document.fonts.addEventListener('loadingdone', fit) // 손글씨 글꼴이 늦게 오면 글 크기가 달라진다
+    return () => {
+      ro.disconnect()
+      document.fonts.removeEventListener('loadingdone', fit)
+    }
+  }, [])
   const skin = useSkin() // 도감에서 해금해 입힌 달수 옷. 없으면 기본 앞치마
 
   useEffect(() => {
@@ -248,7 +278,7 @@ export default function HomePage({ active, chatting, onChat, children }) {
             <i key={i} style={style} />
           ))}
         </div>
-        <div className="h-bub">
+        <div className="h-bub" ref={bub}>
           {loading ? (
             <span className="dots">
               <i />

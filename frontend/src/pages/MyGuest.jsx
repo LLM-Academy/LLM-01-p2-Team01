@@ -64,7 +64,7 @@ function makeDemo(list) {
   }
 }
 
-function Preview({ needLogin, toast, onClose }) {
+function Preview({ needLogin, toast, onClose, openDetail }) {
   const { list, error } = useNopo()
   const demo = useMemo(() => (list ? makeDemo(list) : null), [list])
   const [ready, setReady] = useState(false) // 예시 답을 걸어 둔 뒤에 마이페이지를 그린다
@@ -91,7 +91,7 @@ function Preview({ needLogin, toast, onClose }) {
       </div>
       {demo && ready ? (
         <MeContext.Provider value={ctx}>
-          <MyPage toast={toast} />
+          <MyPage toast={toast} openDetail={openDetail} />
         </MeContext.Provider>
       ) : (
         <p className="muted pad">{error ? '예시 화면을 못 불러왔어유.' : '불러오는 중…'}</p>
@@ -100,9 +100,9 @@ function Preview({ needLogin, toast, onClose }) {
   )
 }
 
-export default function MyGuest({ needLogin, toast }) {
+export default function MyGuest({ needLogin, toast, openDetail }) {
   const [preview, setPreview] = useState(false)
-  if (preview) return <Preview needLogin={needLogin} toast={toast} onClose={() => setPreview(false)} />
+  if (preview) return <Preview needLogin={needLogin} toast={toast} openDetail={openDetail} onClose={() => setPreview(false)} />
   return (
     <div className="me-login">
       <p>로그인하면 찜, 도감, 추천 기록을 볼 수 있어유.</p>

@@ -90,7 +90,36 @@ export default function App() {
   }, [])
 
   // 노포 카드의 이름·"자세히"를 누르면 상세 카드를 연다. game 은 챗봇에서 말한 경기 시각(분)
-  const openDetail = useCallback((nopo, game = null) => setDetail({ nopo, game }), [])
+  const openDetail = useCallback((nopo, game = null) => {
+    setDetail({ nopo, game })
+    if (!window.history.state?.detail) window.history.pushState({ ...window.history.state, detail: true }, '')
+  }, [])
+  // 닫기 버튼으로 닫아도 방문 기록에 빈 칸이 남지 않게 한 칸 뒤로 간다
+  const closeDetail = () => {
+    setDetail(null)
+    if (window.history.state?.detail) window.history.back()
+  }
+
+  // 휴대폰 뒤로 가기: 탭·대화·상세 창을 하나씩 되돌린다. 주소는 그대로 두고 방문 기록에만 남긴다
+  const firstPlace = useRef(true)
+  useEffect(() => {
+    const now = window.history.state
+    if (firstPlace.current) window.history.replaceState({ tab, homeChat }, '')
+    else if (now?.tab !== tab || now?.homeChat !== homeChat) window.history.pushState({ tab, homeChat }, '')
+    firstPlace.current = false
+  }, [tab, homeChat])
+  useEffect(() => {
+    const onPop = (e) => {
+      setDetail(null)
+      if (!e.state?.tab) return
+      setHomeChat(e.state.homeChat)
+      if (e.state.tab === tab) return
+      setReviewId(null)
+      setTab(e.state.tab)
+    }
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [tab, setTab])
 
   // 마이페이지: 로그인한 사용자 (쿠키). 소셜 로그인 전에는 로컬 테스트 로그인(DEV_LOGIN=1)만 있다
   const [me, setMe] = useState(null)
@@ -113,7 +142,7 @@ export default function App() {
     const login = new URLSearchParams(window.location.search).get('login')
     if (login) {
       toast(login === 'ok' ? '로그인했어유' : '로그인을 못 했어유. 다시 해 봐유')
-      window.history.replaceState(null, '', window.location.pathname)
+      window.history.replaceState(window.history.state, '', window.location.pathname)
     }
     api('/auth/config')
       .then((c) => setDevLogin(c.dev_login))
@@ -133,12 +162,25 @@ export default function App() {
     }
   }
 
+  // 다른 탭에서 가운데 말풍선을 누르면 보던 화면(대화 중이었으면 그 대화)으로 돌아오고, 홈에서 누르면 대화를 연다.
+  // 간판(toFirst)은 언제나 날씨 수달 화면으로
+  function goTab(key, toFirst) {
+    if (toFirst) setHomeChat(false)
+    else if (key === 'home' && tab === 'home') setHomeChat(true)
+    setReviewId(null)
+    if (key !== tab) forget('book_preview', 'book_story') // 다른 탭에 다녀오면 첫 화면부터
+    setTab(key)
+  }
+
   return (
     <MeContext.Provider value={meCtx}>
     <div className="phone">
       {/* 홈에서는 머리줄이 큰 가게 간판이 된다 (index.css 의 .bar.shop). 대화 중과 다른 탭에서는 작은 머리줄 */}
       <header className={`bar${tab === 'home' && !homeChat ? ' shop' : ''}`}>
-        <span className="logo"><img src="/img/logo.webp" alt="오늘의 노포" /></span>
+        {/* 간판을 누르면 홈으로. 홈에서는 간판이 배경 그림이라 누를 것이 없다 */}
+        <button type="button" className="logo" aria-label="오늘의 노포, 홈으로" disabled={tab === 'home' && !homeChat} onClick={() => goTab('home', true)}>
+          <img src="/img/logo.webp" alt="" />
+        </button>
         <span className="sub">
           대전 30년 넘은
           <br />
@@ -166,7 +208,7 @@ export default function App() {
       )}
       {tab === 'course' && (
         <section className="view on" id="v-course">
-          <CoursePage needLogin={needLogin} />
+          <CoursePage needLogin={needLogin} openDetail={openDetail} />
         </section>
       )}
       {tab === 'book' && meReady && (
@@ -180,11 +222,11 @@ export default function App() {
       {tab === 'me' && meReady &&
         (me ? (
           <section className="view on" id="v-me">
-            <MyPage toast={toast} reviewId={reviewId} />
+            <MyPage toast={toast} reviewId={reviewId} openDetail={openDetail} />
           </section>
         ) : (
           <section className="view on" id="v-me">
-            <MyGuest needLogin={needLogin} toast={toast} />
+            <MyGuest needLogin={needLogin} toast={toast} openDetail={openDetail} />
           </section>
         ))}
 
@@ -194,12 +236,7 @@ export default function App() {
             key={t.key}
             type="button"
             className={`t-${t.key}${tab === t.key ? ' on' : ''}`}
-            onClick={() => {
-              if (t.key === 'home') setHomeChat(false) // 홈을 누르면 언제나 날씨 수달 화면으로
-              setReviewId(null)
-              if (t.key !== tab) forget('book_preview', 'book_story') // 다른 탭에 다녀오면 첫 화면부터
-              setTab(t.key)
-            }}
+            onClick={() => goTab(t.key)}
             aria-label={t.label}
           >
             <svg viewBox="0 0 24 24">{t.icon}</svg>
@@ -214,7 +251,7 @@ export default function App() {
           key={detail.nopo.id}
           nopo={detail.nopo}
           game={detail.game}
-          onClose={() => setDetail(null)}
+          onClose={closeDetail}
           onSave={(n) =>
             me
               ? api(`/favorites/${n.id}`, { method: 'POST' })

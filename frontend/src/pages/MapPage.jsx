@@ -31,6 +31,7 @@ const DOT_ON = { color: '#fff', weight: 3, fillColor: '#B04A10', fillOpacity: 1 
 
 // 목록 정렬. 같으면 오래된 집이 먼저. 찜·별점이 없는 집은 뒤로 간다
 const SORTS = {
+  fit: ['검색에 맞는 순', () => 0], // 검색했을 때만 고를 수 있다. 순서는 searchNopo 가 정한다
   old: ['오래된 순', () => 0],
   new: ['최신순', (a, b) => b.license_year - a.license_year],
   likes: ['좋아요 많은 순', (a, b, s) => (s[b.id]?.likes || 0) - (s[a.id]?.likes || 0)],
@@ -108,6 +109,10 @@ export default function MapPage({ needLogin, openDetail }) {
   const shown = (list || [])
     .filter((n) => (gu === '전체' || n.district === gu) && (cat === '전체' || n.category === cat) && (!onlyIds || onlyIds.has(n.id)))
     .sort((a, b) => SORTS[sort][1](a, b, scores) || a.license_year - b.license_year)
+  if (found && sort === 'fit') {
+    const at = new Map([...found.ids].map((id, i) => [id, i]))
+    shown.sort((a, b) => at.get(a.id) - at.get(b.id))
+  }
   // 좋아요·별점 순일 때만 그 숫자를 줄에 붙인다
   const scoreOf = (n) => {
     const s = scores[n.id]
@@ -173,6 +178,7 @@ export default function MapPage({ needLogin, openDetail }) {
     setQ(null)
     setFound(null)
     setDrop(false)
+    if (sort === 'fit') setSort('old')
   }
   // 엔터: 가게 이름이 맞는 집이 하나뿐이면 그 집으로, 아니면 모두 보기
   function submitSearch(e) {
@@ -189,6 +195,7 @@ export default function MapPage({ needLogin, openDetail }) {
     setPicked(null) // 앞서 고른 집 카드를 치운다
     pickedId.current = null
     setFound({ q: q.trim(), ids: new Set(hits.map((h) => h.n.id)) })
+    setSort('fit')
   }
 
   // 코스를 펴고 카드 창 안에서 그 자리로 내려간다 (바깥 목록은 움직이지 않는다)
@@ -387,6 +394,7 @@ export default function MapPage({ needLogin, openDetail }) {
               setQ(e.target.value)
               setDrop(true)
               setFound(null)
+              if (sort === 'fit') setSort('old')
             }}
             onFocus={() => setDrop(true)}
             onClick={() => setDrop(true)}
@@ -430,6 +438,7 @@ export default function MapPage({ needLogin, openDetail }) {
           className={`fav${favOnly ? ' on' : ''}`}
           aria-pressed={favOnly}
           onClick={() => {
+            unpick() // 목록이 바뀌면 앞서 고른 집 카드를 치운다
             if (!favOnly) {
               setGu('전체')
               setCat('전체')
@@ -439,7 +448,7 @@ export default function MapPage({ needLogin, openDetail }) {
         >
           ♥ 찜한 곳
         </button>
-        <select className={gu === '전체' ? '' : 'on'} aria-label="지역" value={gu} onChange={(e) => setGu(e.target.value)}>
+        <select className={gu === '전체' ? '' : 'on'} aria-label="지역" value={gu} onChange={(e) => (unpick(), setGu(e.target.value))}>
           {GUS.map((g) => (
             <option key={g} value={g}>
               {g === '전체' ? '대전 전체' : g}
@@ -451,7 +460,7 @@ export default function MapPage({ needLogin, openDetail }) {
       {/* 업종 그림 메뉴 (배달앱처럼 그림을 눌러 고른다) */}
       <div className="catg">
         {CATS.map((c) => (
-          <button key={c} type="button" className={c === cat ? 'on' : ''} onClick={() => setCat(c)}>
+          <button key={c} type="button" className={c === cat ? 'on' : ''} onClick={() => (unpick(), setCat(c))}>
             <CatIcon cat={c} />
             {c}
           </button>
@@ -475,7 +484,7 @@ export default function MapPage({ needLogin, openDetail }) {
             {list ? `${found ? `'${found.q}' ` : favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} {favOnly && !me && <small>예시</small>}
           </button>
           <select aria-label="정렬 순서" value={sort} onChange={(e) => changeSort(e.target.value)}>
-            {Object.entries(SORTS).map(([k, [label]]) => (
+            {Object.entries(SORTS).filter(([k]) => k !== 'fit' || found).map(([k, [label]]) => (
               <option key={k} value={k}>
                 {label}
               </option>

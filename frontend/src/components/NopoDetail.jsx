@@ -132,7 +132,10 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
                   </>
                 ) : (
                   <>
-                    영업시간 정보 없음 · 전화로 확인
+                    영업시간 정보 없음 ·{' '}
+                    <a href={kakao} target="_blank" rel="noopener noreferrer">
+                      카카오맵에서 전화번호 보기
+                    </a>
                     {nopo.closed_days && (
                       <>
                         <br />
