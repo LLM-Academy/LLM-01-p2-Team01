@@ -34,6 +34,7 @@ MAX_QUESTIONS = 4      # 첫 질문 포함 최대 질문 수 (기획서 4-3, CLA
 DEFAULT_RADIUS = 30    # 출발지를 말하면 걸어서 30분 안에서 찾는다 (30분 넘으면 "도보 이동 어려움")
 LONG_WALK = 20        # 이만큼 걸어도 된다고 하면 추천에서 거리 카드를 맨 뒤로 보낸다
 NEAR_RADIUS = 15       # "○○ 근처" 보기를 고르면 걸어서 15분 안
+NEXT_DONG_WALK = 10    # 말한 동의 노포에서 걸어서 10분 안이면 옆 동 집도 같이 본다
 REFUSE = "그건 제가 잘 모르겠어유. 대전 노포 찾는 건 자신 있으니께 그거 물어봐 줘유."
 
 FIRST_EXAMPLES = [
@@ -73,7 +74,7 @@ RANK_LABELS = {
 
 DISTRICTS = ["중구", "동구", "서구", "유성구", "대덕구"]
 PLACE_WORDS = [
-    (r"대전역", "daejeon_station"),
+    (r"(?<!서)대전역", "daejeon_station"),
     (r"성심당", "sungsimdang"),
     (r"볼파크|야구장|야구|경기\s*(전|보|보러|끝)|한화", "ballpark"),
 ]
@@ -82,7 +83,7 @@ NEAR = r"근처|앞|주변|부근"
 # 랜드마크 태그 (pipeline 대전_랜드마크.csv, DB 태그 "○○근처" = 걸어서 10~15분). 대전역·성심당·볼파크는 걷는 시간 칸이 따로 있어 PLACE_WORDS 로 간다
 # (말, 이름, 구, 위도, 경도) — 좌표는 같은 CSV 의 카카오 좌표. 거리는 여기서 재고, 근처가 모자라면 같은 구 안에서만 넓힌다
 NEAR_TAGS = [
-    (r"복합\s*터미널|동부\s*터미널|대전\s*터미널", "복합터미널", "동구", 36.35032, 127.43675),
+    (r"복합\s*터미널|동부\s*터미널|대전\s*터미널|(?<![가-힣])(?<!남부 )(?:(?:고속|시외)?\s*버스\s*)?터미널", "복합터미널", "동구", 36.35032, 127.43675),
     (r"도마\s*(큰)?\s*시장", "도마시장", "서구", 36.31637, 127.38175),
     (r"유성\s*온천", "유성온천", "유성구", 36.35372, 127.34145),
     (r"충남대|충대", "충남대", "유성구", 36.36188, 127.34463),
@@ -103,6 +104,7 @@ def _load_aliases():
 
 
 ALIASES = _load_aliases()
+PLACE_ALIASES = ("카이스트", "시청", "정부청사", "서대전역", "한남대", "대전대", "목원대", "배재대")  # 동네이면서 건물이라 거기서부터 걷는 시간을 잰다
 AREA_CHOICES = ("둔산", "유성")  # "어느 동네로 가셔유?" 보기에 더 넣는 동네
 
 OUTSIDE_WORDS = r"세종|청주|천안|공주|논산|계룡|옥천|서울|부산|대구|광주|인천|울산|수원|전주|제주|강릉|여수|경주"
@@ -145,8 +147,8 @@ WITH_WORDS = [
 # 누구랑 가는지 묻는 보기 (시연 프로토타입과 같은 4가지)
 WITH_OPTIONS = [("혼자", "혼자"), ("친구", "친구·연인"), ("부모", "가족·어른이랑"), ("여럿", "여럿이")]
 WALK_OPTIONS = [(10, "10분 안"), (20, "20분 안")]
-OUT = (r"(?:말고|말구|대신|[빼뺴](?!지|먹|곡|빼)|뺄|뺐|뺀|제외|싫(?!지\s*않|\S*\s*\S*\s*아니)|별로|아니(?!면)|아닌|없는|피하|피해|사양|취소|금지|패스|노노|ㄴㄴ|그만|관[둬두둘]|지겨|지우|지워|없애"
-       r"|필요\s*없|됐(?:고|어|다)|좀\s*그래|못\s*(?:먹|드)|안\s*(?:먹|드|땡|당|할)|안\s*들어간(?!\s*\S+\s*(?:싫|말고|빼))|질렸|질려|질린|질리|물려|물린|안\s*(?:돼|되)(?!\S*\?)"
+OUT = (r"(?:냄새\S*\s*(?:안|덜|싫)|말고|말구|대신|[빼뺴](?!지|먹|곡|빼)|뺄|뺐|뺀|제외|싫(?!지\s*않|\S*\s*\S*\s*아니)|별로|아니(?!면)|아닌|없는|피하|피해|사양|취소|금지|패스|노노|ㄴㄴ|그만|관[둬두둘]|지겨|지우|지워|없애"
+       r"|필요\s*없|됐(?:고|어|다)|좀\s*(?:그래|\.\.|…)|못\s*(?:먹|드)|안\s*(?:먹|드|땡|당|할)|안\s*들어간(?!\s*\S+\s*(?:싫|말고|빼))|질렸|질려|질린|질리|물려|물린|안\s*(?:돼|되)(?!\S*\?)"
        r"|알레르기|알러지|알레지|(?:어제|그제|방금|아까)\s*먹)")
 NEGATION = rf"(?:집|가게|류|요리)?\s*(?:거|것|건|걸|게|종류|쪽)?(?:은|는|이|가|도|만|를|을)?\s*(?:(?:둘|셋)?\s*(?:다|전부|모두)\s*)?{OUT}"  # "매운 거 말고", "해산물 알레르기"
 THAT_OUT = rf"(?<![가-힣])(그거|그것|그건|이거|이것|저거|그\s*(집|가게|데|곳)들?|거기|걔네)\S{{0,2}}\s*{OUT}"  # "그거 말고": 앞에서 보여 준 것을 바꿔 달라는 말
@@ -195,6 +197,8 @@ def _menu_words(rows):
     spicy = SPICY_MENUS & {r["menu_keyword"] for r in rows}
     for w in ("매운", "맵고", "맵게", "매콤", "얼큰"):
         words.setdefault(w, set()).update(spicy)
+    for w, menu in (("밀면", "냉면"), ("돈까스", "돈가스·경양식"), ("만둣국", "만두"), ("파전", "전·막걸리"), ("부침개", "전·막걸리"), ("매운탕", "아귀·해물찜")):
+        words.setdefault(w, set()).add(menu)
     return words
 
 
@@ -266,6 +270,7 @@ PEOPLE = r"\d{1,2}\s*분\s*(을|를|이|께서)?\s*(모시|모셔|모실|이서|
 
 
 TRAIN = r"기차|열차|KTX|SRT|버스|비행기"
+SHORT_TIME = r"\d\s*분\s*(밖에|만\s*있|남)|\d\s*분\s*(안|내)에?\s*(먹|끝|해결)"
 TRAIN_WALK = 10  # 한 시간 반 안에 기차를 타야 하면 걸어서 10분 안에서 찾는다
 # "점심 아니 저녁", "유천동 아니 은행동": 같은 종류를 고쳐 말하면 앞엣것은 버린다
 CORRECTED = [rf"(?<![가-힣]){kind}\S{{0,2}}\s*(?:아니다|아니야|아니|아냐)[,\s]+(?=(?:아\s*)?{kind})"
@@ -315,6 +320,7 @@ def parse(text, rows):
     if not text:
         return found
     text = re.sub(PAST_EVENT, " ", text)
+    text = re.sub(r"(?<![가-힣])술\S?\s*안\s*(파|하|마시)\S*", "주점 말고", text)
     text = re.sub(r"(?<![가-힣])국[숫수]\s*집", "국수 칼국수집", text)  # 국숫집이라고 하면 칼국수도 찾는다
     text = re.sub(r"국숫(?=\s*집)", "국수", text)  # "칼국숫집"도 칼국수집이다
 
@@ -346,7 +352,7 @@ def parse(text, rows):
 
     ends = {}
     for word, menus in _menu_words(rows).items():
-        pattern = rf"(?<![가-힣]){word}(?=$|[^가-힣]|[가를랑이도는나요로])" if len(word) == 1 else re.escape(word)
+        pattern = rf"(?<![가-힣]){word}(?=$|[^가-힣]|[가를랑이도는나요로])" if len(word) == 1 else re.escape(word) + ("(?!탕)" if word == "매운" else "")
         for m in re.finditer(pattern, text):
             ends.setdefault(m.start(), []).append((m.end(), menus))
     for start, hits in ends.items():
@@ -357,6 +363,9 @@ def parse(text, rows):
             for menu in menus:
                 if menu not in found[target]:
                     found[target].append(menu)
+    for menu in [m for m in found["menus"] if m in found["ex_menus"]]:
+        if any(not _negated(text, m.start(), m.end()) for w in menu.split("·") for m in re.finditer(w, text)):
+            found["ex_menus"].remove(menu)  # "짬뽕 말고 짜장": 둘 다 '짜장·짬뽕'이다
     collect(CATEGORY_WORDS, "categories", "ex_categories")
     collect(FOOD_TAG_WORDS, "tags", "ex_tags")
     collect(MOOD_TAG_WORDS, "moods", "ex_moods")
@@ -368,15 +377,17 @@ def parse(text, rows):
     m = re.search(r"(\d{2})\s*년\s*(넘|이상|된|짜리|째|도\s*(돼|되|괜찮|좋))", text)
     found["min_years"] = int(m.group(1)) if m else None
     m = re.search(r"(\d{1,2})\s*분\s*(안|이내|거리|정도|까지|내)?", text)
-    if m and not re.search(r"시\s*\d{1,2}\s*분", text) and not _has(PEOPLE, text):  # "6시 30분"은 걷는 시간이 아니다
+    if _has(SHORT_TIME, text):
+        found["walk_min"] = TRAIN_WALK  # "40분밖에 없어"는 40분을 걷겠다는 말이 아니다
+    elif m and not re.search(r"시\s*\d{1,2}\s*분", text) and not _has(PEOPLE, text):  # "6시 30분"은 걷는 시간이 아니다
         found["walk_min"] = int(m.group(1))
-    elif _has(r"많이\s*(못|안)\s*걷|멀리\S{0,2}\s*못|멀면\s*(안|못|싫|힘)|걷기\s*싫|조금만\s*걷", text):
+    elif _has(r"많이\s*(못|안)\s*걷|멀리\S{0,2}\s*못|멀면\s*(안|못|싫|힘)|걷기\s*싫|조금만\s*걷|목발|깁스|다리\S{0,2}\s*(다쳐|다쳤|아파|아프)|걷기\s*힘", text):
         found["walk_min"] = 10
     elif _has(FAR_OK, text):
         found["walk_min"] = DEFAULT_RADIUS
     if _has(NOT_SPICY, text) and not _has(r"못\s*\S+\s*(건|거|것)\S?\s*아니(야|에|고)|안\s*매운\s*\S*\s*(말고|싫)", text):
         found["ex_menus"] += [m for m in sorted(SPICY_MENUS - {"짜장·짬뽕"}) if m not in found["ex_menus"] and not re.search(m.split("·")[0], text)]
-        found["menus"] = [m for m in found["menus"] if m not in found["ex_menus"]]
+        found["menus"] = [m for m in found["menus"] if m not in found["ex_menus"] and (m != "짜장·짬뽕" or _has(r"짜장|자장|짬뽕|중국집|중식", text))]
     if _has(r"(밀가루|글루텐|gluten).{0,8}(못|안\s|안돼|안되|빼|말고|싫|알레르기|알러지|free|끊)", text):
         found["ex_menus"] += [m for m in ("칼국수", "국수", "짜장·짬뽕", "만두", "전·막걸리", "돈가스·경양식") if m not in found["ex_menus"]]
         found["menus"] = [m for m in found["menus"] if m not in found["ex_menus"]]
@@ -473,6 +484,8 @@ def _set_with(state, who):
         # 어른과 가면 조용한 곳: 시끄럽기 쉬운 주점·고깃집을 뺀다. 고기나 술을 먹자고 직접 말했으면 빼지 않는다
         said = state["categories"] + (["고기"] if set(state["menus"]) & MEATS else [])
         _add(state["exclude_categories"], [c for c in ("주점", "고기") if c not in said])
+    elif who == "아이" and "주점" not in state["categories"]:
+        _add(state["exclude_categories"], ["주점"])
     elif who == "여럿":
         _add(state["exclude_moods"], ["작은가게"])
 
@@ -484,6 +497,8 @@ def apply_parsed(state, p):
         if state["walk_said"] and (state["from"] or {}).get("key") != p["place"]:
             state["max_walk_min"] = state["walk_said"]  # 출발지가 바뀌어도 "10분 안"은 그대로다
         state["from"] = {"key": p["place"], "name": LANDMARKS[p["place"]]["name"], "said": p["place_said"]}
+        if state["area"].get("spot") and not state["area"]["district"] or state["area"].get("near"):
+            state["area"] = {"district": None, "dong": None}  # "서대전역" 뒤에 "대전역으로 갈래": 앞에서 말한 건물은 잊는다
         changed = True
     if p.get("spot_area"):
         sp = p["spot_area"]
@@ -496,6 +511,11 @@ def apply_parsed(state, p):
     elif p.get("alias"):
         name, dongs, gus = p["alias"]
         state["area"] = {"district": None, "dong": None, "dongs": dongs, "alias": name, "districts": gus}
+        g = _geocode(name) if name in PLACE_ALIASES else None
+        if g and g["daejeon"]:
+            if not p["place"]:
+                state["from"] = None  # "대전역" 뒤에 "서대전역으로": 대전역에서 재지 않는다
+            state["area"]["spot"] = {"name": name, "lat": g["lat"], "lng": g["lng"], "exact": True}
         changed = True
     elif p["dongs"]:
         dong, district = p["dongs"][0]
@@ -583,11 +603,12 @@ def _walk(state, row):
     return row[best[1]["column"]], best[1]["name"], "landmark"
 
 
-DISHES = {"라면": r"(?<![가-힣])(떡|짬뽕|해물)?라면", "수제비": r"수제비", "콩나물국밥": r"콩나물\s*국밥"}  # 대표 메뉴 분류에 없어 가게 메뉴판에서 찾는 음식
+DISHES = {"라면": r"(?<![가-힣])(떡|짬뽕|해물)?라면", "수제비": r"수제비", "콩나물국밥": r"콩나물\s*국밥", "닭발": r"닭발",
+          "죽": r"(?<![가-힣])(전복|호박|팥|닭|야채|녹두|옥수수)?죽(?![겠도음순을는인여])", "피자": r"피자(?!빵|돈)|이탈리안|이태리", "콩국수": r"콩\s*국수", "매운탕": r"매운탕"}  # 대표 메뉴 분류에 없어 가게 메뉴판에서 찾는 음식
 
 
 # 대표 메뉴 이름 그대로는 메뉴판에서 못 찾거나 엉뚱한 것까지 찾는 음식. 여기 없으면 '·'로 나눈 이름 그대로 찾는다
-ON_BOARD = {"찌개·백반": r"찌개|백반", "순대": r"순대(?!국)", "갈비": r"갈비(?!탕|찌개|만두)", "회": r"(모[듬둠]|광어|우럭|도미|활어)\s*회",
+ON_BOARD = {"죽": r"(?<!동)죽(?!순)", "피자": r"피자(?!빵|돈)", "찌개·백반": r"찌개|백반", "순대": r"순대(?!국)", "갈비": r"갈비(?!탕|찌개|만두)", "회": r"(모[듬둠]|광어|우럭|도미|활어)\s*회",
             "소고기": r"등심(?!\s*돈)|한우\s*(구이|모듬|육회|소고기)|소고기", "돈가스·경양식": r"돈[가까]스(?!\s*김밥)|함박", "짜장·짬뽕": r"(짜장|짬뽕)(?!\s*라면)", "낙지·쭈꾸미": r"낙지|[쭈주]꾸미", "아귀·해물찜": r"(아귀|아구|해물)\s*찜",
             "설렁탕·곰탕": r"설렁탕|곰탕", "분식": r"떡볶이|김밥|라볶이", "닭갈비·닭볶음": r"닭\s*갈비|닭\s*볶음|닭도리", "전·막걸리": r"파전|부침개|막걸리|빈대떡"}
 NOODLES = r"국수|냉면|밀면|짬뽕|짜장|자장|우동|소바|쫄면|수제비|라면|울면|기스면"
@@ -601,8 +622,10 @@ def _dish(state, row):
     for want in state["menus"] + ["면"] * ("면" in state["categories"] and row["category"] != "면"):
         if want == row["menu_keyword"]:
             return None
+        out = [w for m in state["exclude_menus"] for w in m.split("·") if len(w) > 1 and w not in want]
         pattern = NOODLES if want == "면" else ON_BOARD.get(want) or "|".join(map(re.escape, want.split("·")))
-        found = next((name for name in board if re.search(pattern, name)), None)
+        names = board + [row["name"]] if want in DISHES and len(want) > 2 else board  # 강촌매운탕처럼 이름에만 적힌 집
+        found = next((name for name in names if re.search(pattern, name) and not any(w in name for w in out)), None)  # "칼국수 말고 국수"에 칼국수를 내밀지 않는다
         if found:
             return want if want in DISHES else re.sub(r"\s*\(.*?\)|\s*[(\[].*$", "", found).strip() or want
     if "해장" in state["tags"] and not state["menus"] and "해장" in row["tag_names"] and row["category"] != "밥·국":
@@ -671,6 +694,31 @@ def _excluded(state, row):
             or any(t in row["tag_names"] for t in state["exclude_moods"]))
 
 
+def _dong_names(state):
+    area = state["area"]
+    return area.get("dongs") or ([area["dong"]] if area.get("dong") else [])
+
+
+_SPOTS = ContextVar("spots", default={})  # 동 → 그 동 노포들의 좌표 (handle 에서 한 번 만든다)
+_BESIDE = {}  # (집 좌표, 동) → 옆 동 집인가. 좌표는 그대로라 한 번만 잰다
+
+
+def _beside(state, row):
+    """말한 동은 아니지만 바로 옆인가. 말한 건물에서 걸어서 15분 안이거나, 그 동의 노포에서 10분 안."""
+    if not row.get("lat"):
+        return False
+    spot = state["area"].get("spot")
+    if spot and _walk_from(spot["lat"], spot["lng"], row) <= NEAR_RADIUS:
+        return True
+    for dong in _dong_names(state):
+        key = (row["lat"], row["lng"], dong)
+        if key not in _BESIDE:
+            _BESIDE[key] = any(_walk_from(lat, lng, row) <= NEXT_DONG_WALK for lat, lng in _SPOTS.get().get(dong, ()))
+        if _BESIDE[key]:
+            return True
+    return False
+
+
 def _area_ok(state, row, relax=()):
     """지역 조건. 'distance' 로 넓히면 동 → 같은 구, 걷는 시간 → 30분. 'region' 이면 대전 전체."""
     if "region" in relax:
@@ -678,20 +726,20 @@ def _area_ok(state, row, relax=()):
     area = state["area"]
     spot = area.get("spot") or {}
     # 걷는 시간을 말했으면 동네를 바꿔도 거기서부터 그 시간 안에서 찾는다. 건물·랜드마크 근처일 때만 잴 수 있다
-    said = None if state["from"] or not (spot.get("walk") or area.get("near")) else state["walk_said"]
+    said = None if state["from"] or not (spot.get("walk") or spot.get("exact") or area.get("near")) else state["walk_said"]
     if spot and (said or spot.get("walk")) and "distance" not in relax:
         if not row.get("lat") or _walk_from(spot["lat"], spot["lng"], row) > (said or spot["walk"]):
             return False
     if area.get("near") and not said and "distance" not in relax and f"{area['near']}근처" not in row["tag_names"]:
         return False
-    if area.get("districts") and row["district"] not in area["districts"]:
-        return False  # 별칭 동네가 모자라 넓혀도 그 구 안에서만
-    if area.get("dongs") and "distance" not in relax and row["dong"] not in area["dongs"]:
-        return False
-    if area.get("dong") and "distance" not in relax and row["dong"] != area["dong"]:
-        return False
-    if area.get("district") and row["district"] != area["district"]:
-        return False
+    dongs = _dong_names(state)
+    if not (dongs and (row["dong"] in dongs or _beside(state, row))):  # 바로 옆 동은 구가 달라도 같이 본다
+        if dongs and "distance" not in relax:
+            return False
+        if area.get("districts") and row["district"] not in area["districts"]:
+            return False  # 별칭 동네가 모자라 넓혀도 그 구 안에서만
+        if area.get("district") and row["district"] != area["district"]:
+            return False
     if state["from"]:
         limit = DEFAULT_RADIUS if "distance" in relax else (state["max_walk_min"] or DEFAULT_RADIUS)
         minutes = _walk(state, row)[0]
@@ -740,7 +788,7 @@ def _where(state):
         return f"{area['near']} 근처"
     if area.get("alias"):
         return f"{area['alias']} 쪽"
-    return area.get("dong") or area.get("district") or "대전"
+    return f"{area['dong']} 근처" if area.get("dong") else area.get("district") or "대전"
 
 
 def _summary(state, cands):
@@ -1247,19 +1295,25 @@ def pick_three(state, tiers):
     based = state["from"] or any(_walk(state, r)[2] == "said" for _, pool in tiers for r in pool[:1])
     order = [k for k in order if (based or k != "distance") and not (k == "price" and state["no_price"])]
     items, used, used_keys = [], set(), []
+    # 걸어서 15분(손님이 더 말했으면 그 시간)이 넘는 집은 "가까운 집"으로 고르지 않고, 3곳을 채우는 데도 쓰지 않는다
+    limit = max(NEAR_RADIUS, state["walk_said"] or 0)
+    fits = lambda r: not based or (_walk(state, r)[0] or 0) <= limit
     picked = []
     for widened, pool in tiers:
         pool = [r for r in pool if r["id"] not in used]
-        keys = [k for k in order if k not in used_keys] + (["distance", "years"] if based else ["any"]) * 3
-        for key in keys:
+        main = [k for k in order if k not in used_keys]
+        for i, key in enumerate(main + (["distance", "years"] if based else ["any"]) * 3):
             if len(items) >= 3 or not pool:
                 break
-            row = _pick_one(key, pool, state)
-            if row is None:
+            row = _pick_one(key, pool if i < len(main) else [r for r in pool if fits(r)], state)
+            if row is None or key == "distance" and not fits(row) and (key not in state["prefs"] or items):
                 continue
             better = any(r["license_date"] < row["license_date"] if key == "years"
                          else (_walk(state, r)[0] or 0) < (_walk(state, row)[0] or 0) for r in picked)
             left = "남은 " if better or state["rejected_ids"] else ""
+            dongs = _dong_names(state)
+            if key == "years" and dongs and not state["area"].get("spot") and sum(len(rest) for _, rest in tiers) > 1:  # 옆 동까지 보니 어디서 가장 오래됐는지 밝힌다
+                left = f"{row['dong'] if row['dong'] in dongs and len(dongs) == 1 else '그 동네' if row['dong'] in dongs else '옆 동네'} {left}"
             reason = _reason(key, row, left)
             if key == "distance" and any((_walk(state, r)[0] or 0) < (_walk(state, row)[0] or 0) for _, rest in tiers for r in rest if r["id"] not in used):
                 reason = f"{left}가까운 집 중 내 취향·인기에 맞는 집"
@@ -1274,10 +1328,10 @@ def pick_three(state, tiers):
     # 20분 넘게 걸어도 된다는 손님에게 "걷기 귀찮다면"부터 보여 주지 않는다. "가까운 데"·"좀 멀다"라고 했으면 그대로 맨 앞
     if (state["max_walk_min"] or 0) >= LONG_WALK and "distance" not in state["prefs"]:
         items.sort(key=lambda it: (it["widened"] is not None, it["dish"] is not None, (it["criterion"] or {}).get("key") == "distance"))
-    # 다른 기준으로 고른 집이 더 가까우면 "걷기 귀찮다면"을 붙이지 않는다
+    # 걸어서 15분이 넘거나, 다른 기준으로 고른 집이 더 가까우면 "걷기 귀찮다면"을 붙이지 않는다
     walks = [it["walk_min"] for it in items if it["walk_min"] is not None]
     for it in items:
-        if (it["criterion"] or {}).get("key") == "distance" and (it["walk_min"] is None or it["walk_min"] > min(walks)):
+        if (it["criterion"] or {}).get("key") == "distance" and (it["walk_min"] is None or it["walk_min"] > min(walks + [NEAR_RADIUS])):
             it["criterion"] = None
     return items
 
@@ -1291,6 +1345,8 @@ def _none_note(state, rows, items, food_done=False):
     where = _where({**state, "from": None})
     if state["from"] and where == "대전":
         where = f"{state['from']['name']}에서 걸어서 {state['max_walk_min'] or DEFAULT_RADIUS}분 안"
+    elif not state["from"] and state["walk_said"] and (state["area"].get("spot") or {}).get("exact") and state["area"].get("alias"):
+        where = f"{state['area']['alias']}에서 걸어서 {state['walk_said']}분 안"
     here = [r for r in rows if not _excluded(state, r) and _area_ok(state, r)]
     food = [r for r in here if _food_ok(state, r)]
     what = "·".join(dict.fromkeys(w for v in state["menus"] + state["categories"] or state["tags"] for w in v.split("·")))
@@ -1300,16 +1356,19 @@ def _none_note(state, rows, items, food_done=False):
     elif not here:
         why = f"{where.replace(' 근처', ' 바로 옆')}엔 노포가 없어유."  # "충남대 근처엔 없어유" 하고 걸어서 10분 집을 보여 주면 앞뒤가 안 맞는다
     elif not food and any(_food_ok(state, r) and _area_ok(state, r) for r in rows):
-        why = f"빼 달라고 하신 걸 빼면 {where}엔 맞는 {what} 노포가 없어유."
+        why = f"{where}엔 말씀하신 조건에 맞는 {what} 노포가 없어유."
     elif not food:
         why = f"{where}엔 {what} 노포가 없어유."
     elif all(_closed_at(r, state["when"] or _now_when()) for r in food):
         why = f"{where}에 {what + ' ' if what else ''}노포가 {len(food)}곳 있는데 {when} 문 연 데가 없어유."
     elif state["moods"] and all(it["widened"] == "분위기" for it in items):
-        return f"{where}에 {'·'.join(state['moods'])} 조건까지 맞는 노포는 없어유. 대신 그 동네 다른 집으로 골라 봤어유. {OTHER_AREA}"
+        return f"{where}에 {'·'.join(state['moods'])} 조건까지 맞는 노포는 없어유. 대신 그 근처 다른 집으로 골라 봤어유. {OTHER_AREA}"
     else:
         why = f"{where}엔 말씀하신 조건에 딱 맞는 노포가 없어유."
     by = {label: "·".join(it["nopo"]["name"] for it in items if (it.get("criterion") or {}).get("label") == label) for label in ("음식이 중요하다면", "거리가 중요하다면")}
+    nearby = "·".join(it["nopo"]["name"] for it in items if (it.get("criterion") or {}).get("label") == NEARBY)
+    if nearby:
+        return f"{why} 대신 가까운 {nearby} 어때유? {OTHER_AREA}"
     if any(by.values()):
         return " ".join([why, *(f"{label} {names}" + (" 어때유?" if label[0] == "거" or not by["거리가 중요하다면"] else ",") for label, names in by.items() if names)])
     dongs = "·".join(dict.fromkeys(it["nopo"]["dong"] for it in items if it["nopo"]["dong"]))
@@ -1340,7 +1399,16 @@ def _food_or_near(state, rows, rejected, after_another):
     else:
         for pool in (food, near):
             pool.sort(key=lambda r: (_food_rank(state, r), _walk(state, r)[0] if _walk(state, r)[0] is not None else 9999))
-    return food, near
+        far = lambda r: _walk(state, r)[0] if _walk(state, r)[0] is not None else 9999
+        near = [r for r in near if far(r) <= DEFAULT_RADIUS]
+    if state["side"] == "menu":
+        return food, near  # 손님이 "음식이 더 중요해"라고 골랐으면 멀어도 보여 준다
+    # 걸어서 30분이 넘으면 근처에 없는 것이다. 신탄진에서 매운탕을 찾는데 138분 걸리는 집을 내밀지 않는다
+    food = [r for r in food if far(r) <= DEFAULT_RADIUS]
+    return (food, near) if food or near else None
+
+
+NEARBY = "대신 가까운 집"
 
 
 def _split_items(state, food, near):
@@ -1352,7 +1420,7 @@ def _split_items(state, food, near):
         for r in rows:
             what = r["menu_keyword"] or r["category"]
             it = _item(state, r, key, f"{r['dong'] or r['district']}의 {what} 노포 · 인허가 기준 {date.today().year - r['license_date'].year}년", widened)
-            it["criterion"]["label"] = label
+            it["criterion"]["label"] = label if food or state["side"] else NEARBY  # 견줄 음식 집이 없으면 "거리가 중요하다면"이 안 맞는다
             items.append(it)
     return items
 
@@ -1388,7 +1456,11 @@ def recommend(state, rows, message, after_another=False):
         if state["when_said"]:
             when_note = None  # 같은 날짜로 다시 추천할 땐 또 말하지 않는다
         state["when_said"] = True
-    tiers = [(None, [r for r in exact if _food_rank(state, r) == k]) for k in (0, 1, 2)]
+    dongs = _dong_names(state)
+    # 동네 이름만 말했으면 그 동 집부터, 그다음 바로 옆 동. 건물까지 말했으면 거기서 가까운 순이라 나누지 않는다
+    out = lambda r: bool(dongs) and r["dong"] not in dongs
+    late = lambda r: out(r) and not state["area"].get("spot")
+    tiers = [(None, [r for r in exact if (_food_rank(state, r), late(r)) == (k, o)]) for k in (0, 1, 2) for o in (False, True)]
     relax, labels = [], []
     if not exact and not split:
         for step, label in steps:
@@ -1424,16 +1496,20 @@ def recommend(state, rows, message, after_another=False):
     res = {"type": "result", "message": message, "widened_note": note, "when_note": when_note, "items": items,
            "state": state, "examples": AFTER_EXAMPLES}
     if not any(r["id"] not in state["rejected_ids"] for r in candidates(state, rows)):
-        res["_none"] = _none_note(state, rows, items, food_done=disliked_all or bool(split) and after_another and not split[0])
-    if before and set(before) == set(ids):  # 같은 집을 다시 보여 주면서 "다시 골랐어유"라고 하지 않는다
+        res["_none"] = _none_note(state, rows, items, food_done=disliked_all or bool(split) and after_another and not split[0] and any(r["id"] in rejected and _food_ok(state, r) for r in rows))
+    if before and set(before) == set(ids) and not (res.get("_none") and not split and "분 안엔" in res["_none"]):  # 같은 집을 다시 보여 주면서 "다시 골랐어유"라고 하지 않는다
         res["_none"] = ("말씀하신 조건을 넣어도 같은 집이 나와유. 다른 집을 보려면 '더 추천받기'를 눌러 봐유." if before == ids
                         else "조건에 맞는 집은 그대로라서 순서만 바꿔 놨어유. 첫 번째가 말씀하신 기준에 제일 가까워유.")
     elif exact and len(items) < 3:
-        res["_few"] = f"조건에 딱 맞는 데는 {'이제 ' if after_another else ''}{len(items)}곳이에유. 더 보고 싶으면 '더 추천받기'를 눌러 봐유."
+        res["_few"] = (f"나머지는 좀 걸어야 해서 {len(items)}곳만 골랐어유. 더 걸어도 괜찮으면 '더 추천받기'를 눌러 봐유." if len(exact) > len(items)
+                       else f"조건에 딱 맞는 데는 {'이제 ' if after_another else ''}{len(items)}곳이에유. 더 보고 싶으면 '더 추천받기'를 눌러 봐유.")
     if any(it["dish"] for it in items) and not split and not (state["menus"] and set(state["menus"]) <= set(DISHES)):
         what = "·".join(dict.fromkeys(w for v in state["menus"] + state["categories"] or state["tags"] for w in v.split("·")))
         near = f"걸어서 {max(SPECIALTY_WALK, state['max_walk_min'] or 0)}분 안에는 " if based_walk(state) else ""
         res["_few"] = f"{near}{what} 전문인 집이 모자라유. 대신 여기도 팔아유."
+    beside = "·".join(dict.fromkeys(it["nopo"]["dong"] for it in items if it["nopo"]["dong"] and it["widened"] is None and out(it["nopo"])))
+    if beside:
+        res["_few"] = " ".join(filter(None, [res.get("_few"), f"바로 옆 {beside}까지 같이 봤어유."]))
     return res
 
 
@@ -1749,6 +1825,11 @@ def handle(req, user_id=None):
     _FORECAST.set(req.get("forecast") or {})
     # 내가 별점 2점 이하 준 집은 다시 추천하지 않는다
     rows = [r for r in all_confirmed() if r["id"] not in me["disliked"]]
+    spots = {}
+    for r in rows:
+        if r.get("lat") and r["dong"]:
+            spots.setdefault(r["dong"], []).append((r["lat"], r["lng"]))
+    _SPOTS.set(spots)
     state = _load_state(req.get("state"))
     again = state["phase"] != "asking"
     resp, context = _decide(req, state, rows)
@@ -1782,6 +1863,11 @@ def handle(req, user_id=None):
         unpriced = state["max_price"] and [it["nopo"]["name"] for it in resp["items"] if not _prices(by_id[it["nopo"]["id"]])]
         warn = [tail] * bool(tail) + [chat_answers.CAUTIONS[c] for c in state["cautions"] if c in chat_answers.CAUTIONS]
         _remove(state["cautions"], ["info"])  # 시설 이야기는 한 번만 알린다
+        asked = state["when"]
+        odd_hour = asked and asked["min"] is not None and (asked["min"] < 600 or asked["min"] >= 1260 or _has(r"(열|여|문)\S*\s*\?", req.get("message") or ""))
+        unknown = odd_hour and [it["nopo"]["name"] for it in resp["items"] if not (by_id[it["nopo"]["id"]].get("naver_hours") or by_id[it["nopo"]["id"]].get("open_hours"))]
+        if unknown:
+            warn.append(f"{', '.join(unknown)}: 영업시간 정보가 없어서 그때 여는지는 몰라유. 전화해 보고 가유.")
         if unpriced:
             warn.append(f"{', '.join(unpriced)}: 가격 정보가 없어서 {state['max_price']:,}원 안인지는 몰라유.")
         if not fixed and not state["no_price"] and not state["max_price"] and _has(MONEY, req.get("message") or "") and not any(it["nopo"]["good_price"] for it in resp["items"]):
@@ -1794,6 +1880,7 @@ def handle(req, user_id=None):
 TOO_DEAR = r"비싸(?!도|지\s*않|면)|비싼데(?!\s*(로|도))|비싸네|더\s*(싼|저렴)|(가격|돈)\S{0,2}\s*부담"
 MONEY = r"비싸|비싼|싼\s*(데|곳|집|거)|싸게|저렴|가성비|예산|\d\s*(만|천)?\s*원|[만천]\s*원"
 RESTART = r"처음부터\s*(다시|새로|할|하)|(다시|새로)\s*시작|초기화|리셋"
+NEXT_AREA = r"(옆|이웃|주변|근처)\s*(동네|동(?![가-힣]))|(동네|지역|범위)\S{0,2}\s*(좀\s*)?넓혀"
 CHANGE_AREA = (r"(동네|지역|장소|위치)\S{0,2}\s*((좀|다시|다른\s*(데|곳)\S*)\s*)*(바꾸|바꿔|바꿀|바꼈|변경|옮기|옮길|다시\s*(고르|고를|골라|선택|정하|정할))"
                r"|(다른|딴)\s*(동네|지역)|(이|그)\s*(동네|지역)\S?\s*(말고|싫|별로|아니)|여기\S?\s*(말고|싫|별로)"
                r"|(다른|딴)\s*(데|곳)(으로|로)\s*(가|갈|바꾸|바꿔|바꿀|옮)")
@@ -2084,6 +2171,7 @@ def _decide(req, state, rows):
     message = (req.get("message") or "").strip()
     for pattern in CORRECTED:
         message = re.sub(pattern, "", message)
+    message = re.sub(r"(?<!노은)(?<!노은 )(오정동?\s*)?농수산물?\s*(도매)?\s*시장", "오정동", message)  # 카카오가 전주 농수산시장을 준다
     if message and not option_id and not req.get("course_start"):
         if state["hint"] and _has(r"(거기|그\s*동네|그쪽)(로|으로|서)", message) and not state["last_ids"]:
             message = re.sub(r"거기|그\s*동네|그쪽", state["hint"], message, count=1).replace("동로", "동으로")
@@ -2111,6 +2199,8 @@ def _decide(req, state, rows):
         return res, ""
     if message and not option_id and (res := _second_round(state, message, rows)):
         return res, ""
+    if message and not option_id and state["last_ids"] and _dong_names(state) and _has(NEXT_AREA, message):
+        return recommend(state, rows, "옆 동네까지 넓혀서 다시 골랐어유.", after_another=True), ""
     if message and not option_id and _wants_other_area(state, message):
         _forget_area(state)
         if not _names_area(message, rows):
@@ -2152,13 +2242,19 @@ def _decide(req, state, rows):
             text = chat_answers.answer(message, [shop], None, len(rows), _ME.get()["pop"]) or f"{shop['name']}, 저도 아는 집이에유. {chat_answers.about(shop)}."
             return {"type": "result", "message": text, "widened_note": None, "items": [_item(state, shop, None, f"{shop['dong']} 노포 · 인허가 기준 {date.today().year - shop['license_date'].year}년")],
                     "state": state, "examples": AFTER_EXAMPLES, "_fixed": True}, ""
+        if _has(r"(제일|가장|젤)\s*오래된\s*(노포|집|가게|식당|데|곳)?\S{0,2}\s*(어디|뭐|알려|추천|\?|$)", message) and (not said or "대전" in message) and not state["last_ids"] and not any(state["area"].values()):
+            top = sorted(rows, key=lambda r: (r["license_date"], r["id"]))[:3]
+            state["last_ids"], state["phase"], state["pending"] = [r["id"] for r in top], "result", None
+            _add(state["shown_ids"], state["last_ids"])
+            return {"type": "result", "message": "대전에서 인허가가 제일 오래된 노포 세 곳이에유. 지금 문을 열었는지는 따로 안 봤어유.", "widened_note": None, "state": state, "examples": AFTER_EXAMPLES, "_fixed": True,
+                    "items": [_item(state, r, None, f"{r['dong']} 노포 · 인허가 기준 {date.today().year - r['license_date'].year}년") for r in top]}, ""
         odd = re.search(chat_answers.NOT_OLD, message)
-        if odd and not any(odd.group() in f"{r['name']} {' '.join(m['name'] for m in r.get('menus') or [])}" for r in rows):
+        if odd and not any(re.search(rf"{odd.group()}(?!당)", f"{r['name']} {' '.join(m['name'] for m in r.get('menus') or [])}") for r in rows):
             return _reply(state, f"{odd.group()} 하는 노포는 제가 아는 집 중엔 없어유. 칼국수나 국밥, 고기처럼 다른 걸 말해 주면 찾아 볼게유."), ""
         # 조건이 섞인 말은 추천으로 간다. 추천한 뒤 "칼국수 얼마야", "왜 골랐어"만 예외
         if not said or (state["last_ids"] and _has(r"얼마(?!나)|얼만|왜\s*(추천|골랐|고른)", message)):
             by_id = {r["id"]: r for r in rows}
-            if state["last_ids"] and _has(r"(걸어서|도보).{0,6}(얼마|몇\s*분)|얼마나\s*걸(려|리|어)", message):
+            if state["last_ids"] and _has(r"(걸어서|도보).{0,6}(얼마|몇\s*분)|얼마나\s*걸(려|리|어)|몇\s*분|(걸어|걸을|걷기)\S*\s*(만\s*(해|하|한가)|괜찮|수\s*있(어|나|을))", message):
                 ids = state["last_ids"] if plain["ordinal"] is None else state["last_ids"][plain["ordinal"]:][:1]
                 walks = [(by_id[i]["name"], *_walk(state, by_id[i])[:2]) for i in ids if i in by_id]
                 told = [f"{name}: {frm}에서 걸어서 {m}분" for name, m, frm in walks if m is not None and m <= 60]
@@ -2166,6 +2262,8 @@ def _decide(req, state, rows):
                     return _reply(state, " / ".join(told) + "쯤이에유. 다른 데서 출발하시면 카드의 '길찾기'를 눌러 봐유."), ""
             tell = lambda: chat_answers.answer(message, [by_id[i] for i in state["last_ids"] if i in by_id], plain["ordinal"], len(rows), _ME.get()["pop"])
             text = tell()
+            if not state["last_ids"] and plain["ordinal"] is not None and _has(r"집|가게|식당", message):
+                text = chat_answers.NO_SHOPS  # 아직 보여 준 집이 없는데 "두 번째 집"을 묻는다
             if text == chat_answers.NO_SHOPS and (state["from"] or any(state["area"].values()) or state["menus"] or state["categories"]):
                 # 들은 조건이 있으면 "아직 없어유"만 되풀이하지 않고 그걸로 먼저 찾은 뒤 답한다
                 _add(state["cautions"], chat_answers.cautions(message))
@@ -2248,7 +2346,8 @@ def _fix_ai(p, plain, state, message, rows=()):
         p["menus"] = plain["menus"] or p["menus"]
     if _has(r"한정식|백반|기사\s*식당|가정식", message):
         p["menus"], p["categories"] = ["찌개·백반"], []
-    dishes = [d for d, word in DISHES.items() if (m := re.search(word, message)) and not _negated(message, m.start(), m.end())]
+    dishes = [d for d, word in DISHES.items() if (m := re.search(word, message)) and not _negated(message, m.start(), m.end())
+              and not (state["last_ids"] and re.match(r"\S{0,2}\s*없으면", message[m.end():]))]  # "라면 없으면 짬뽕"은 짬뽕을 찾는 말이다
     if dishes:
         p["menus"], p["categories"], p["tags"] = dishes, [], []  # AI 는 목록에 없는 라면을 칼국수로 바꿔 적는다
         p["ex_menus"] = [m for m in p["ex_menus"] if m in plain["ex_menus"]]
@@ -2260,6 +2359,10 @@ def _fix_ai(p, plain, state, message, rows=()):
     if _has(NOT_SPICY, message) and plain["ex_menus"]:
         p["ex_menus"] = p["ex_menus"] + [m for m in plain["ex_menus"] if m not in p["ex_menus"]]
         p["menus"] = [m for m in p["menus"] if m not in p["ex_menus"]]
+        if len(SPICY_MENUS & set(state["menus"])) > 1:  # "매운 거"로 넣은 메뉴 묶음이면 짬뽕도 같이 잊는다
+            _remove(state["menus"], SPICY_MENUS)
+            if not _has(r"짜장|자장|짬뽕|중국집|중식", message):
+                _remove(p["menus"], SPICY_MENUS)
         p["offtopic"] = p["unknown_data"] = False
     if state["cautions"] and _has(r"고기\S?\s*(괜찮|먹어도|먹을\s*수)", message) and not _has(r"고기\s*(말고|빼)", message):
         plain["categories"] = [c for c in plain["categories"] if c != "고기"]
@@ -2274,8 +2377,13 @@ def _fix_ai(p, plain, state, message, rows=()):
         p["ex_menus"] = p["ex_menus"] + ["소고기"]
         p["offtopic"] = p["unknown_data"] = False
     if p.get("by_ai"):
-        if _has(PEOPLE, message):
+        if p["place"] == "daejeon_station" and not plain["place"] and _has(r"[가-힣]{2}(?<!기차)역", message):
+            p["place"] = None  # "중앙로역"을 대전역으로 적는다
+        if _has(PEOPLE, message) or _has(SHORT_TIME, message):
             p["walk_min"] = plain["walk_min"]
+        dong = p["dongs"][0][0] if p["dongs"] else None
+        if dong and dong[:-1] not in message and state["area"].get("near") and any(r["dong"] == dong and _area_ok(state, r) for r in rows):
+            p["dongs"], p["districts"] = [], []  # "더 저렴한 데"에 앞에서 말한 유성온천을 봉명동으로 되풀이해 적는다
         if plain["menus"] and p["menus"] and not dishes and not set(plain["menus"]) & set(p["menus"] + p["ex_menus"]):
             p["menus"] = list(plain["menus"])  # "삼겹살"이라고 했는데 돈가스로 적는다
         if plain["quiet"] and "주점" in state["categories"] and "주점" not in plain["ex_categories"]:
@@ -2400,7 +2508,7 @@ def _decide_message(req, state, rows, message, p):
         name = p.get("spot") or _spot_name(message.replace(p["dongs"][0][0], " "))
         g = _geocode(name) if name and name not in p["dongs"][0][0] else None
         if g and g["daejeon"] and g["dong"] == p["dongs"][0][0]:
-            p["dong_spot"] = {"name": g["name"], "lat": g["lat"], "lng": g["lng"]}
+            p["dong_spot"] = {"name": g["name"], "lat": g["lat"], "lng": g["lng"], "exact": True}
     elif not (p["place"] or p["districts"] or p["dongs"] or p["outside"] or p["here"] or p["another"] or p["far"]
               or p["offtopic"] or p["unknown_data"]):
         said = _unknown_place(state, p, message, rows)
@@ -2491,6 +2599,8 @@ def _decide_after_place(req, state, rows, message, p):
             return again
         if _has(r"상관\s*없|아무거나|괜찮|둘\s*다", message):
             return _reply(state, "그럼 위에 있는 집 중에서 편한 데로 가시면 돼유. 다른 집도 보려면 '더 추천받기'를 눌러 봐유.")
+        if _has(r"(안|못)\s*(먹|드)", message):
+            return _reply(state, "그 재료가 들어가는지는 제가 확인을 못 해유. 가기 전에 꼭 전화로 물어봐 줘유.")
         return _reply(state, "제가 잘 못 알아들었어유. '좀 멀다', '국물 말고', '다른 데 보여 줘'처럼 말해 봐유.")
 
     # 묻는 중

@@ -10,6 +10,9 @@ from app.agent.understand import PENDING, conditions
 MAX_MESSAGE = 90
 # 매뉴얼에서 쓰지 말라고 한 센 사투리와 어색한 끝말. 나오면 그 문장은 쓰지 않는다
 BAD_TONE = r"구먼|디유|는디|겄|슈|군유|나유[,.]|…|\.\.|[요다][.?!,]|[요다]$"
+# 가게를 사람처럼 높이거나("연세 있는 집", "노포가 있으시네유") 말이 안 되는 문장. 시험 대화에서 실제로 나온 것들이다
+ODD = (r"(연세|나이)\S{0,2}\s*(있|드신|많|지긋|드셨)\S*\s*(집|가게|노포|데|곳|식당)|(노포|집|가게|식당)[가이은는도]?\s*(\S+\s*)?(있으시|계시|계셔|많으시)"
+       r"|찾아지|찾아\s*볼\s*만한|여쭤보긴|봐\s*보|\d+곳,\s*\d+곳|(주세|골라\s*보세|줘)유\?|있을\s*것\s*같아")
 # 데이터에 없어서 알 수 없는 평가
 UNKNOWN_CLAIM = r"맛있|맛집|조용한|조용히|조용하|넉넉|[시먹]기[는도]? ?(좋|편|괜찮)"
 # #뜨끈한국물 태그를 붙인 기준과 같다 (pipeline/make_tags.py 의 SOUP)
@@ -51,7 +54,7 @@ def speak(resp, options, context, again, rows, session_id):
 def _clean_message(text, data, resp):
     """AI 가 쓴 말에서 어긋난 문장만 빼고 두 문장까지 남긴다. 쓸 만한 게 없으면 빈 글자."""
     text = re.sub(r"(는구먼|구먼|는군|군)유", "네유", text.strip())  # 가시는구먼유 → 가시네유
-    bad = f"{BAD_TONE}|{UNKNOWN_CLAIM}"
+    bad = f"{BAD_TONE}|{ODD}|{UNKNOWN_CLAIM}"
     if resp["type"] == "question":
         facts = data
     else:
