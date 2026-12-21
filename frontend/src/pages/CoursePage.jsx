@@ -30,7 +30,7 @@ function toCourse(c, byId) {
 }
 
 // 저장한 코스 (마이페이지에서도 쓴다): 서버에는 노포·들를 곳 이름·출발지만 있어서 여기서 다시 그린다
-export function SavedCourses() {
+export function SavedCourses({ openDetail }) {
   const { list: nopo } = useNopo()
   const [rows, setRows] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -55,13 +55,14 @@ export function SavedCourses() {
           title={r.title}
           savedId={r.id}
           onRemove={() => setRows((prev) => prev.filter((x) => x.id !== r.id))}
+          onPick={openDetail}
         />
       ))}
     </CardRow>
   )
 }
 
-export default function CoursePage({ needLogin }) {
+export default function CoursePage({ needLogin, openDetail }) {
   const { list, error } = useNopo()
   const { me } = useMe()
   const [view, setView] = useState('popular') // 'popular' 인기 코스 | 'saved' 저장한 코스
@@ -102,12 +103,12 @@ export default function CoursePage({ needLogin }) {
           {!list && <p className="muted">{error ? '코스를 못 불러왔어유.' : '불러오는 중…'}</p>}
           <CardRow key={area} what="코스">
             {popular.map((c) => (
-              <CourseReceipt key={c.id} course={c.course} title={c.title} savedId={saved[TAG + c.id]} />
+              <CourseReceipt key={c.id} course={c.course} title={c.title} savedId={saved[TAG + c.id]} onPick={openDetail} />
             ))}
           </CardRow>
         </>
       ) : me ? (
-        <SavedCourses />
+        <SavedCourses openDetail={openDetail} />
       ) : (
         <p className="muted">
           코스를 저장하려면 로그인해 주세요.{' '}

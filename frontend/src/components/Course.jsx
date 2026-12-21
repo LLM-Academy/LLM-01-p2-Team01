@@ -127,7 +127,7 @@ export function CourseSwipe({ courses }) {
   )
 }
 
-export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemove }) {
+export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemove, onPick }) {
   const pts = course.stops
   const { walks } = course // 미리 계산해 둔 실제 걷는 길 (pipeline/make_walks.py)
   const legs = pts.map((p, i) =>
@@ -147,7 +147,7 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
           {pts.map((p, i) => (
             <li key={p.n + i}>
               <span className={`pin p-${p.t}`}>{i + 1}</span>
-              <b>{p.n}</b>
+              <b>{onPick && p.nopo ? <button type="button" className="nmb" onClick={() => onPick(p.nopo)}>{p.n}</button> : p.n}</b>
               <span className="leg">{legs[i] == null ? '출발' : `${walks[i - 1] ? '' : '약 '}${legs[i]}분`}</span>
               {p.t !== 'start' && <small>{p.c}</small>}
             </li>

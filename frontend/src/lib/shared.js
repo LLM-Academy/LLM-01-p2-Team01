@@ -255,6 +255,7 @@ export function buildCourse(nopo, off = 0, start = null, names = null) {
     n: nopo.name,
     c: `노포 · ${nopo.menu || nopo.category} · 인허가 기준 ${nopo.years}년`,
     t: 'nopo',
+    nopo,
     lat: nopo.lat,
     lng: nopo.lng,
   })
