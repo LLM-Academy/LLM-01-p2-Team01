@@ -239,7 +239,7 @@ function NopoRow({ n, onOpen, onHeart, onVisit, onReview, toast, writing }) {
   }, [writing])
   return (
     <>
-    <div className="myrow" ref={row}>
+    <div className={`myrow${onOpen ? ' tap' : ''}`} ref={row}>
       <div className={`th t-${tier(n.years)}`}>
         {n.license_year}
         <small>{tier(n.years)}</small>
