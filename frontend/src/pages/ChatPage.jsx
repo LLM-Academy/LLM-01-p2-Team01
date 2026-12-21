@@ -274,7 +274,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
   function chooseMode(m) {
     setMode(m)
     setEntries((prev) => prev.map((e) => (e.k === 'mode' && !e.used ? { ...e, used: true, pick: m } : e)))
-    push(E('me', { text: MODE[m] }))
+    // 고른 버튼만 눌린 모양으로 남기고, 같은 말을 내 말풍선으로 또 보내지 않는다
     think(() => {
       push(E('bot', { text: SAY.first }))
       if (m === 'choice') push(E('chips', FIRST_CHIPS))

@@ -2,7 +2,7 @@
 // 코스 고르기는 lib/shared.js 의 buildCourse·buildCourses.
 import { useEffect, useRef, useState } from 'react'
 import CardRow from './CardRow.jsx'
-import { ATTR, TILE, naverWalk, toMin, walkMin } from '../lib/shared.js'
+import { ATTR, TILE, kakaoWalk, naverWalk, toMin, walkMin } from '../lib/shared.js'
 import { loadKakao } from '../lib/kakao.js'
 import { api, useMe } from '../lib/me.js'
 
@@ -78,7 +78,15 @@ function CourseMap({ stops, walks }) {
       undo()
     }
   }, [stops, walks])
-  return <div className="cmap" ref={ref} />
+  // 작은 지도를 누르면 카카오맵이 이 코스 걷는 길을 크게 보여 준다
+  return (
+    <div className="cmap-wrap">
+      <div className="cmap" ref={ref} />
+      <a className="cmap-big" href={kakaoWalk(stops)} target="_blank" rel="noopener noreferrer" aria-label="카카오맵에서 이 코스 크게 보기">
+        <span>카카오맵에서 크게 보기 ↗</span>
+      </a>
+    </div>
+  )
 }
 
 // "코스 저장": 로그인한 사람만. 한 번 더 누르면 저장을 푼다. 다른 코스로 바뀌면 새로 그리도록 부르는 쪽이 key 를 준다
@@ -140,8 +148,8 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
         <b className="hd">{title || (pts[0].t === 'start' ? `${pts[0].n}에서 출발하는 코스` : `${course.nopo.name}에서 시작하는 코스`)}</b>
         <CourseMap stops={pts} walks={walks} />
         <div className="th">
-          <span>들르는 곳</span>
-          <span>걷기</span>
+          <span>코스</span>
+          <span>도보</span>
         </div>
         <ol>
           {pts.map((p, i) => (
@@ -154,7 +162,7 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
           ))}
         </ol>
         <div className="sum">
-          <span>걷는 시간 합계</span>
+          <span>총 도보 시간</span>
           <b>약 {total}분</b>
         </div>
         <a className="kmap" href={naverWalk(pts)} target="_blank" rel="noopener noreferrer">
@@ -170,7 +178,6 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
             <SaveCourse course={course} id={savedId} onRemove={onRemove} />
           </div>
         )}
-        <p className="disc">영업시간은 가기 전에 확인해 주세요</p>
         {/* 길 데이터 사용 조건(ODbL)이라 지우면 안 된다 */}
         <a className="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           길·장소 정보 © OpenStreetMap contributors · 한국관광공사

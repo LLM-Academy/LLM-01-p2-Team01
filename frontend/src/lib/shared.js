@@ -91,6 +91,13 @@ export function naverWalk(stops) {
   return `https://map.naver.com/p/directions/${from}/${at(stops.at(-1))}/${via}/walk`
 }
 
+// 카카오맵 걷는 길찾기 주소 (출발 → 경유 → 도착 순서). 폰에서는 카카오맵 앱이나 모바일 지도로 열린다
+// 이름 안의 , / 는 주소 구분자라 빈칸으로 바꾼다
+export function kakaoWalk(stops) {
+  const at = (p) => `${encodeURIComponent(p.n.replace(/[,/]/g, ' '))},${p.lat},${p.lng}`
+  return `https://map.kakao.com/link/by/walk/${stops.map(at).join('/')}`
+}
+
 // 캐릭터: 달수 (12/16 새 그림). 앱에 나오는 기본 달수는 모두 여기서 가져간다
 export const avatar = (small = true) => `/img/dalsu${small ? '_s' : ''}.webp`
 
