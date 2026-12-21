@@ -323,7 +323,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
     if (data.type === 'question') {
       const [summary, q] = splitQuestion(data.message)
       out.push(E('bot', { text: summary, q }))
-      out.push(E('cnt', { text: `질문 ${data.state?.question_count ?? 1} / 최대 4` }))
+      out.push(E('cnt', { text: `질문 ${data.state?.question_count ?? 1} / 최대 4${data.left ? ` · ${data.left}곳 남음, 3곳 이하면 바로 추천해유` : ''}` }))
       if (curMode === 'choice' && chips) out.push(E('chips', chips))
       setPhase(curMode === 'choice' && chips ? 'choice' : data.state?.pending || 'first')
     } else if (data.type === 'result') {
@@ -332,6 +332,7 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
       if (data.widened_note) out.push(E('bot', { text: data.widened_note }))
       const prio = data.state?.phase === 'priority' ? data.state.priority : null
       out.push(E('cards', { items: data.items, prio, game: game.current }))
+      if (!me && !entries.some((e) => e.k === 'login')) out.push(E('login')) // 한 대화에 한 번만
       setLastItems(data.items)
       scrollTo.current = out[0].id
       if (curMode === 'choice') {
@@ -603,6 +604,13 @@ export default function ChatPage({ needLogin, openDetail, toast, onHome }) {
                     <Ico name="pencil" /> {MODE.chat}
                   </button>
                 </div>
+              )
+            case 'login':
+              return me ? null : (
+                <button key={e.id} type="button" className="lg-tip" onClick={needLogin}>
+                  <span>로그인하고 취향을 골라 두면 거기 맞는 집을 먼저 골라 드려유</span>
+                  <b>로그인</b>
+                </button>
               )
             case 'cnt':
               return (

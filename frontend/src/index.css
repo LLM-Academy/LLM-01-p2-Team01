@@ -300,6 +300,8 @@ select option:checked{background:var(--ink);color:#fff}
 .m.bot.cont{margin-top:-4px}
 .opts,.cta{margin-left:58px}
 .cnt{margin-left:58px}
+.lg-tip{display:flex;align-items:center;gap:10px;margin-left:58px;padding:10px 13px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:13px;line-height:1.45;color:var(--ink2);text-align:left}
+.lg-tip b{flex:none;color:var(--blue)}
 .opts.ex button:before{content:none}
 .pick-hd{display:flex;align-items:baseline;gap:8px;margin:2px 0 -2px}
 .pick-hd span{font:26px/1 var(--disp);color:var(--red);transform:rotate(-2deg);display:inline-block;background:var(--yellow);padding:7px 12px 5px;border-radius:6px;box-shadow:0 4px 10px rgba(243,194,27,.35)}

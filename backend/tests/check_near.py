@@ -3,6 +3,8 @@
 backend 폴더에서: python -m tests.check_near
 """
 
+import json
+import re
 from datetime import date
 
 from app.services import chat as c
@@ -60,6 +62,18 @@ assert 2 in ids(ask([shop(1, "둔산동", 0), shop(2, "오정동", 8, district="
 rows = [shop(1, "탄방동", 26), shop(2, "봉명동", 60), shop(3, "탄방동", 14, category="밥·국")]
 assert ids(ask(rows, spot={"walk": 15}, categories=["주점"])) == [1, 3]
 
+# 옆 동네까지 넓혀도 30분 넘는 집은 내밀지 않고, 가까운 다른 음식을 보여 준다
+rows = [shop(1, "둔산동", 5, menu_keyword="칼국수"), shop(2, "탄방동", 44, menu_keyword="칼국수"), shop(3, "탄방동", 9)]
+assert ids(ask(rows, spot={"walk": 15}, dong="둔산동", menus=["칼국수"], shown_ids=[1], after=True)) == [3]
+# 초밥은 메뉴판에서 찾는다. 유부초밥만 파는 집은 아니다
+sushi = [shop(1, "둔산동", 5, menus=[{"name": "모듬초밥"}]), shop(2, "둔산동", 5, menus=[{"name": "유부초밥"}])]
+assert ids(ask(sushi, dong="둔산동", menus=["초밥"])) == [1]
+assert re.search(c.DISHES["초밥"], "스시") and not re.search(c.DISHES["초밥"], "유부초밥") and set(c.DISHES) >= {"스파게티", "햄버거"}
+# 왜 더 묻는지: 질문에는 남은 집 수를 싣고, 3곳 이하면 묻지 않는다
+st = c.new_state()
+st["area"] = {"district": "서구", "dong": "둔산동"}
+many = [shop(i, "둔산동", 5, menu_keyword=["칼국수", "국밥"][i % 2]) for i in range(6)]
+assert c._ask(json.loads(json.dumps(st)), "choice", many)["left"] == 6 and c._ask(st, "choice", many[:3])["type"] == "result"
 # 7) AI ① 이 배포 앱에서 잘못 읽은 말
 rows = [shop(1, "은행동", 5, menu_keyword="짜장·짬뽕"), shop(2, "은행동", 5, menu_keyword="두루치기")]
 
