@@ -7,12 +7,12 @@ import re
 
 THANKS = r"고마|고맙|감사|땡큐|thank|ㄱㅅ|수고"
 BYE = r"(아|야|아니|그냥|이제)?\s*(됐어|됐다|됐고|안\s*먹\S*|그만\S*|꺼져\S*)(\s*(됐어|안\s*(먹|해)\S*|그만\S*|할래|요|유))*[\s.!~ㅋㅠ]*"
-PRICE = r"얼마(?!나)|얼만|가격\S*\s*(알려|어떻|어떤|궁금)|가격(이랑|하고|과|,)|메뉴판|메뉴\S*\s*(뭐|뭘|알려|보여|어떤)|how\s*much|price"
-NO_DATA = r"예약|웨이팅|대기|줄\s*(서|길)|콜키지|반려|애견|강아지|와이파이|화장실|카드\s*되|놀이방|놀이터|아기\s*의자|유아|계단|엘리베|문턱|룸\s*(있|되)|개인실|포장|배달|흡연|콘센트|조미료|24\s*시간"
+PRICE = r"얼마(?!나)|얼만|가격\S*\s*(알려|어떻|어떤|궁금)|가격(이랑|하고|과|,)|메뉴판|how\s*much|price"
+NO_DATA = r"예약|웨이팅|대기|줄\s*(서|길)|콜키지|반려|애견|강아지|와이파이|화장실|카드\s*되|놀이방|놀이터|아기\s*의자|유아|계단|엘리베|문턱|룸\s*(있|되)|개인실|포장|배달(?!\s*(중|기사|일|하다|갔))|흡연|콘센트|조미료|24\s*시간"
 PARKING = r"주차|차\s*(를\s*)?(댈|대고|세울|세워)"
 CHOOSE = r"(번째?|번|여기|거기|그\s*집|이\s*집)\s*(으로|로)?\s*(할게|할래|갈게|갈래|가자|결정|정했)|(번째|그|이)\s*(집|데|곳)?\s*(이|가)?\s*(낫겠|좋겠|맘에\s*들|마음에\s*들)"
 NO_SHOPS = "아직 골라 드린 집이 없어유. 동네나 먹고 싶은 걸 말해 주면 먼저 찾아 볼게유."
-NOT_OLD = r"파스타|스파게티|피자|햄버거|버거|초밥|스시|쌀국수|마라탕|마라샹궈|스테이크|타코|샐러드|브런치|카레|라멘"  # 노포에 없을 수 있는 음식. AI 가 파스타를 칼국수로 바꿔 듣는다
+NOT_OLD = r"파스타|스파게티|햄버거|버거|초밥|스시|쌀국수|마라탕|마라샹궈|스테이크|타코|샐러드|브런치|카레|라멘|일식|태국\s*음식|베트남\s*음식"  # 노포에 없을 수 있는 음식. AI 가 파스타를 칼국수로 바꿔 듣는다
 
 # 재료·시설처럼 잘못 믿으면 곤란한 조건. 맞춰서 빼 보되, 확인하지 못한다는 것을 추천할 때마다 알린다
 PORK_MENUS = ["삼겹살", "순대", "감자탕", "두루치기", "두부두루치기", "족발·보쌈", "돈가스·경양식", "짜장·짬뽕", "곱창·막창", "만두"]
@@ -50,13 +50,13 @@ def cautions(message):
         found.append("fish")
     elif re.search(ALLERGY, message, re.I):
         found.append("allergy")
-    if re.search(r"(?<![가-힣])(이|이빨|치아)(가|는)?\s*(좀\s*|많이\s*)?(안\s*좋|약하|아프|시리|없으)|틀니|임플란트|부드러운\s*(거|걸|음식|것)", message):
+    if re.search(r"(?<![가-힣])(이|이빨|치아)(가|는)?\s*(좀\s*|많이\s*)?(안\s*좋|약하|아프|시리|없으)|틀니|임플란트|부드러운\s*(거|걸|음식|것)|(?<![가-힣])이\S?\s*(뽑|뺐)|씹는\s*(거|것|게)|씹기", message):
         found.append("soft")
     if re.search(r"(안|덜)\s*짠|짠\s*(거|것|건|음식).{0,6}(" + NO + r")|싱거운|저염|당뇨|고혈압", message):
         found.append("salt")
     if re.search(r"(기차|열차|KTX|SRT|버스|비행기)", message, re.I) and re.search(r"(시간|분)\s*(반\s*)?(뒤|후|남|안에)", message):
         found.append("train")
-    if re.search(r"휠체어|유모차|wheelchair|(계단|문턱).{0,8}(못|없|힘들)", message, re.I):
+    if re.search(r"휠체어|유모차|목발|wheelchair|(계단|문턱).{0,8}(못|없|힘들)", message, re.I):
         found.append("step")
     if re.search(f"{NO_DATA}|{PARKING}", message):
         found.append("info")
@@ -125,7 +125,7 @@ def answer(message, shops, picked, total, pop):
         return f"급하시면 {shops[0]['name']}부터 가 봐유. 카드에 있는 '길찾기'를 누르면 가는 길이 바로 나와유."
 
     route = has(r"어떻게\s*가|가는\s*(길|법|방법)|길\s*(찾|알려|안내)|몇\s*번\s*버스|버스\s*(뭐|몇)|directions?")
-    hours = has(r"영업\s*시간|몇\s*시.{0,6}(열|닫|문|영업|까지)|언제.{0,4}(열|닫|쉬)|쉬는\s*날|휴무|정기\s*휴")
+    hours = has(r"영업\s*시간|몇\s*시.{0,6}(열|닫|문|영업|까지)|언제.{0,4}(열|닫|쉬)|쉬는\s*날|휴무|정기\s*휴|열려\s*있|문\s*열었")
     parking = has(PARKING)
     if has(r"광고|협찬|돈\s*받"):
         return "광고 아니에유. 인허가 기록이랑 착한가격·위생 인증 같은 자료를 보고 골라유."
@@ -140,10 +140,10 @@ def answer(message, shops, picked, total, pop):
     old = has(r"인허가|언제\s*(생겼|생긴|열었|개업|부터)|몇\s*년\s*(됐|된|되)")
     stars = has(r"별점|평점|후기|리뷰")
     price = has(PRICE)
-    oldest = has(r"(그|이|셋|둘|집)\s*중.{0,8}오래|(제일|가장|젤)\s*오래된\s*(집|데|곳)(은|이)?\s*\?") or (shops and has(r"(제일|가장)\s*오래된\s*\S{1,3}\s*(어디|뭐|어느)") and not has(r"대전"))
+    oldest = has(r"(그|이|셋|둘|집)\s*중.{0,8}오래|(제일|가장|젤)\s*오래된\s*(집|데|곳)(은|이)?\s*\?|oldest") or (shops and has(r"(제일|가장)\s*오래된\s*\S{1,3}\s*(어디|뭐|어느)") and not has(r"대전"))
     more = has(r"자세히|자세한|더\s*알려|설명해|어떤\s*(집|곳|데)(이|야|인|예)|주소")
-    famous = has(r"(뭐|뭘|뭐가|무슨\s*\S+)\s*(유명|잘\s*해|잘하|시켜|시키)|대표\s*메뉴|유명한\s*(거|게|메뉴)|famous|special(ty|ity)")
-    where = shops and has(r"어느\s*(동네|동|구)|무슨\s*동|어디에?\s*(있어|있는|야|예요|에유)")
+    famous = has(r"(뭐|뭘|뭐가|무슨\s*\S+)\s*(유명|잘\s*해|잘하|시켜|시키)|대표\s*메뉴|유명한\s*(거|게|메뉴)|뭐\s*(파|팔)|메뉴\S*\s*(뭐|뭘|알려|보여|어떤)|famous|special(ty|ity)")
+    where = shops and has(r"어느\s*(동네|동|구)|무슨\s*동|어디에?\s*(있어|있는|야|예요|에유)|(거기|그\s*집|번째)\S*.{0,4}(어디|워디)")
     dropped = has(r"왜\s*(뺐|빠졌|없어|안\s*(나|보))")
     if dropped and shops:
         return "조건을 바꿔 다시 고르면서 빠졌어유. 다시 보고 싶으면 '아까 추천한 데 다시 보여 줘'라고 해 봐유."
@@ -158,7 +158,9 @@ def answer(message, shops, picked, total, pop):
         return f"그중에는 {r['name']}이 제일 오래됐어유. 인허가 {r['license_date'].year}년이에유."
     if best:
         return " / ".join(f"{r['name']}: {about(r)}" for r in shops) + ". 어디가 더 낫다고는 못 하겠고, 마음 가는 데로 가시면 돼유."
-    if picked is not None and picked < len(shops):
+    if picked is not None and picked >= len(shops):
+        return f"방금은 {len(shops)}곳만 보여 드렸어유. 몇 번째 집인지 다시 말해 줘유."
+    if picked is not None:
         shops = [shops[picked]]
 
     if famous:

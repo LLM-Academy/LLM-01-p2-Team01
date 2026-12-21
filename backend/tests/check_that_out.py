@@ -102,7 +102,7 @@ town = [gogi(1, "둔산동", 36.350, "분식"), gogi(2, "도마동", 36.315), go
 saved, c.candidates = c.candidates, lambda state, rows, relax=(): [r for r in rows if ("food" in relax or c._food_ok(state, r)) and c._area_ok(state, r, relax)]
 food, near = c._food_or_near(st, town, {1}, False)
 c.candidates = saved
-assert [r["id"] for r in food] == [3, 2] and near == []
+assert [r["id"] for r in food] == [3] and near == []  # 걸어서 30분이 넘는 도마동은 끼워 넣지 않는다
 
 # 해장: 육개장도 파는 고깃집은 국밥집보다 뒤이고, 무엇을 파는지 말한다
 st = c.new_state() | {"tags": ["해장"]}

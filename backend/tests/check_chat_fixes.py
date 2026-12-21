@@ -209,7 +209,7 @@ s = chat.new_state() | {"area": {"district": "유성구", "dong": "봉명동"}, 
 _saved = chat._excluded, chat._closed_at
 chat._excluded, chat._closed_at = (lambda s, r: False), (lambda r, w: True)
 _items = [{"nopo": {"dong": "어은동"}, "widened": "거리"}]
-assert chat._none_note(s, [_shop], _items).startswith("봉명동엔 냉면 노포가 없어유. 대신 어은동에서"), chat._none_note(s, [_shop], _items)
+assert chat._none_note(s, [_shop], _items).startswith("봉명동 근처엔 냉면 노포가 없어유. 대신 어은동에서"), chat._none_note(s, [_shop], _items)
 assert "1곳 있는데 지금 문 연 데가 없어유" in chat._none_note(s | {"menus": ["국밥"]}, [_shop], _items)
 chat._excluded, chat._closed_at = _saved
 print("동네 바꾸기·없다고 말하기 ok")
@@ -340,16 +340,19 @@ chat.understand, chat.recommend = _saved
 # 말한 동네에 그 음식이 없으면 "음식이 중요하다면 / 거리가 중요하다면" 두 갈래로 보여 주고, 하나를 고르면 그쪽만
 _mk = lambda i, dong, gu, menu, lat: {"id": i, "name": f"집{i}", "dong": dong, "district": gu, "category": "밥·국", "menu_keyword": menu, "tag_names": [], "lat": lat, "lng": 127.4,
                                       "license_date": chat.date(1980, 1, 1), "is_good_price": False, "is_model_restaurant": False, "is_food_safe": False}
-_city = [_mk(1, "유천동", "중구", "국밥", 36.30), _mk(2, "오정동", "대덕구", "추어탕", 36.36), _mk(3, "법동", "대덕구", "추어탕", 36.37), _mk(4, "신탄진동", "대덕구", "추어탕", 36.45)]
+_city = [_mk(1, "유천동", "중구", "국밥", 36.30), _mk(2, "오정동", "대덕구", "추어탕", 36.315), _mk(3, "법동", "대덕구", "추어탕", 36.37), _mk(4, "신탄진동", "대덕구", "추어탕", 36.45)]
 _saved = chat._closed_at, chat._walk, chat.to_public
 chat._closed_at, chat._walk, chat.to_public = (lambda r, w: False), (lambda s, r: (None, "대전역", "landmark")), (lambda r: r)
 _s = chat.new_state() | {"menus": ["추어탕"], "area": {"district": "중구", "dong": "유천동"}}
 r = chat.recommend(_s, _city, "")
-assert [(it["criterion"]["label"], it["nopo"]["id"]) for it in r["items"]] == [("음식이 중요하다면", 2), ("음식이 중요하다면", 3), ("거리가 중요하다면", 1)], r["items"]
-assert r["_none"] == "유천동엔 추어탕 노포가 없어유. 음식이 중요하다면 집2·집3, 거리가 중요하다면 집1 어때유?", r["_none"]
+assert [(it["criterion"]["label"], it["nopo"]["id"]) for it in r["items"]] == [("음식이 중요하다면", 2), ("거리가 중요하다면", 1)], r["items"]  # 걸어서 30분 안의 집만
+assert r["_none"] == "유천동 근처엔 추어탕 노포가 없어유. 음식이 중요하다면 집2, 거리가 중요하다면 집1 어때유?", r["_none"]
+_far = chat.recommend(dict(_s, shown_ids=[]), [_city[0], _city[2], _city[3]], "")  # 추어탕집이 다 30분 넘게 멀면 근처에 없는 것이다
+assert [it["nopo"]["id"] for it in _far["items"]] == [1] and _far["_none"].startswith("유천동 근처엔 추어탕 노포가 없어유. 대신 가까운 집1 어때유?"), _far
+_s["last_ids"] = []
 assert chat.recommend(chat.new_state() | {"menus": ["추어탕"], "area": {"dong": "유천동"}, "prefs": ["distance"]}, _city, "")["items"][0]["nopo"]["id"] == 2  # 고른 적이 없으면 둘 다
 _r = chat.recommend(dict(_s, shown_ids=[2, 3, 4]), _city, "", True)  # 추어탕집을 다 넘겼으면 유천동의 다른 집
-assert [it["nopo"]["id"] for it in _r["items"]] == [1] and "추어탕 노포는 다 보여 드렸어유. 거리가 중요하다면 집1" in _r["_none"], _r
+assert [it["nopo"]["id"] for it in _r["items"]] == [1] and "추어탕 노포는 다 보여 드렸어유. 대신 가까운 집1" in _r["_none"], _r
 _t = dict(_s, side="menu", shown_ids=[2, 3, 1])
 assert chat.recommend(_t, _city + [_mk(5, "유천동", "중구", "냉면", 36.30)], "", True)["items"][0]["nopo"]["id"] == 4  # "다른 데"는 다음 추어탕집
 _s["side"] = "distance"
