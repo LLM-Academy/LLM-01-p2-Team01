@@ -22,7 +22,7 @@ function toCourse(c, byId) {
   const stops = c.stops.map((s) => {
     if (s.type !== 'nopo') return { n: s.name, c: s.note, t: s.kind, lat: s.lat, lng: s.lng }
     const n = byId.get(s.id)
-    return n && { n: n.name, c: `노포 · ${n.menu || n.category} · 인허가 기준 ${n.years}년`, t: 'nopo', lat: n.lat, lng: n.lng, nopo: n }
+    return n && { n: n.name, c: `노포 · ${n.menu || n.category}`, t: 'nopo', lat: n.lat, lng: n.lng, nopo: n }
   })
   if (stops.some((s) => !s)) return null
   const nopo = stops.find((s) => s.nopo).nopo

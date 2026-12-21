@@ -31,7 +31,7 @@ export default function DexCard({ nopo, date, big, locked, special, onClick }) {
           {sp && <span className="tc-sp">✦ 스페셜</span>}
         </div>
         <p className="tc-line">
-          {nopo.category} · {nopo.district} {nopo.dong} · 인허가 {nopo.license_year}
+          {nopo.category} · {nopo.district} {nopo.dong}
         </p>
         <div className="tc-mv">
           <small>대표 메뉴</small>
@@ -44,8 +44,7 @@ export default function DexCard({ nopo, date, big, locked, special, onClick }) {
             .join(' ')}
         </p>
         <div className="tc-ft">
-          <span>No.{String(nopo.id).padStart(3, '0')}</span>
-          <span>{locked ? '눌러서 등록' : date ? `${day(date)} 다녀옴` : ''}</span>
+          <span>{locked ? '눌러서 등록' : date ? `${day(date)}${big ? ' 다녀옴' : ''}` : ''}</span>
           <span className="tc-st">{'★'.repeat(STARS[nopo.tier] || 1)}</span>
         </div>
       </div>
@@ -79,7 +78,6 @@ export function DexCardBack({ nopo, photos = {}, date, big }) {
           <b>{nopo.menu || nopo.category}</b>
         </div>
         <div className="tc-ft">
-          <span>No.{String(nopo.id).padStart(3, '0')}</span>
           <span>{date ? `${day(date)} 다녀옴` : ''}</span>
           <span className="tc-st">{'★'.repeat(STARS[nopo.tier] || 1)}</span>
         </div>

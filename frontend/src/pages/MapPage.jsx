@@ -23,7 +23,7 @@ const kakaoRadius = (level) => (level <= 3 ? 10 : level <= 5 ? 8 : 6)
 // 색은 한 계열(주황, 간판 등불 노랑과 고추 빨강 사이. 카카오 지도의 파란 물·초록 공원에 묻히지 않게): 낱개 점이 가장 연하고, 묶음은 수가 많을수록(10곳·40곳 넘으면) 진하게
 const CLUSTER = (size, bg) => ({
   width: `${size}px`, height: `${size}px`, lineHeight: `${size - 4}px`, borderRadius: '50%', textAlign: 'center',
-  background: bg, border: '2px solid #fff', color: '#fff', fontWeight: '700', fontSize: '11.5px',
+  background: bg, border: '2px solid #fff', color: '#fff', fontWeight: '700', fontSize: '12px',
   boxShadow: '0 1px 4px rgba(0,0,0,.3)',
 })
 const DOT = { color: '#fff', weight: 2, fillColor: '#F2A03D', fillOpacity: 0.95 }
@@ -501,7 +501,7 @@ export default function MapPage({ needLogin, openDetail }) {
             {repThumb(n) && <img className="th" src={repThumb(n)} alt="손님이 올린 사진" />}
             <span className="y">{n.license_year}</span>
             <p>
-              {n.district} {n.dong} · {n.menu || n.category} · 인허가 기준 {n.years}년{scoreOf(n)}
+              {n.district} {n.dong} · {n.menu || n.category}{scoreOf(n)}
             </p>
           </div>
         ))}

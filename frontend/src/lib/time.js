@@ -1,6 +1,6 @@
 // 시간 계산 (기획서 5-2 ④ "경기 시간 계산"). AI를 쓰지 않고 규칙으로만 계산한다.
 // 실제 웨이팅 자료가 없어 업종·유명도·시간대로 어림잡은 값이다. 화면에도 "추정"이라고 적는다.
-import { LMK, hav } from './shared.js'
+import { LMK, hav, toMin as walkMinutes } from './shared.js'
 
 // 업종별 식사 시간(분)
 export const EAT = { '밥·국': 25, 면: 20, 분식: 20, 중식: 30, 고기: 60, 해산물: 50, 주점: 90, 제과: 10 }
@@ -67,7 +67,7 @@ export function openState(nopo) {
 function ballparkWalk(nopo) {
   if (nopo.walk_min?.ballpark != null) return nopo.walk_min.ballpark
   const bp = LMK.ballpark
-  return Math.max(1, Math.round((hav(nopo.lat, nopo.lng, bp.lat, bp.lng) * 1.3) / 70))
+  return walkMinutes(hav(nopo.lat, nopo.lng, bp.lat, bp.lng) * 1.3)
 }
 
 // 경기 시각(game, 분)에 맞추려면 몇 시까지 들어가야 하는지

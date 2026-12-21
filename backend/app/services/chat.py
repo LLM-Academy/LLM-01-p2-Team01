@@ -1619,10 +1619,10 @@ def priority_page(state, rows, message):
 # ── 응답 ────────────────────────────────────────────────────────────────────
 
 def _walk_from(lat, lng, row):
-    """직선거리 × 1.3(골목 돌아감) ÷ 분당 75m 로 어림한 걷는 분."""
+    """직선거리 × 1.3(골목 돌아감) ÷ 분당 80m 로 어림한 걷는 분."""
     dy = (row["lat"] - lat) * 111000
     dx = (row["lng"] - lng) * 111000 * math.cos(math.radians(lat))
-    return round(math.hypot(dx, dy) * 1.3 / 75)
+    return round(math.hypot(dx, dy) * 1.3 / WALK_M_PER_MIN)
 
 
 _GEO = {}

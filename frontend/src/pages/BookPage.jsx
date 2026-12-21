@@ -73,11 +73,8 @@ function BookArt({ emblem = true }) {
       {holes.map((y) => (
         <circle key={y} cx="97" cy={y} r="2.4" fill="#4A3524" />
       ))}
-      {/* 제목 띠 (제첨) */}
-      <rect x="15" y="15" width="31" height="94" fill="#FFFDF6" stroke="#4A3524" strokeWidth="2.4" />
-      <rect x="18" y="18" width="25" height="88" fill="none" stroke="#4A3524" strokeWidth="0.9" opacity=".55" />
       {/* 그림 붙이는 동그란 한지 */}
-      {emblem && <circle cx="71" cy="60" r="21" fill="#FFFDF6" stroke="#4A3524" strokeWidth="2.4" />}
+      {emblem && <circle cx="73" cy="60" r="19" fill="#FFFDF6" stroke="#4A3524" strokeWidth="2.4" />}
       {/* 낙관(붉은 도장) */}
       <g transform="rotate(-6 80 130)">
         <rect x="70" y="120" width="20" height="20" rx="2.5" fill="#C2392D" />
@@ -235,7 +232,7 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
             <span>
               <b>{nopo.name}</b>
               <small>
-                {nopo.district} {nopo.dong} · {nopo.tier} · 인허가 기준 {nopo.years}년
+                {nopo.district} {nopo.dong} · {nopo.tier}
               </small>
             </span>
             <button type="button" onClick={() => setNopo(null)}>
@@ -652,7 +649,7 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
             <button
               key={key}
               type="button"
-              className={`bk2${bookDone(key) ? ' done' : ''}`}
+              className={`bk2${bookDone(key) ? ' done' : ''}${setKindKey === 'menu' ? '' : ' mid'}`}
               style={{ '--bc': BOOK_COLORS[i % BOOK_COLORS.length] }}
               aria-label={`${bookName(key)} 도감 열기`}
               onClick={() => enterBook(key)}
