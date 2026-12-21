@@ -73,8 +73,8 @@ export default function NopoCard({ nopo, label, criterion, why, distance, no, sa
         </div>
         {thumb && <img className="th" src={thumb} alt="손님이 올린 사진" onClick={() => onDetail?.(nopo)} />}
         <div className="stamp">
+          <small>since</small>
           <b>{nopo.license_year}</b>
-          <small>인허가</small>
         </div>
       </div>
       <dl>

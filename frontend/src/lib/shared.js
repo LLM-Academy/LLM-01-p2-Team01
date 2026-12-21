@@ -253,7 +253,7 @@ export function buildCourse(nopo, off = 0, start = null, names = null) {
   }
   stops.push({
     n: nopo.name,
-    c: `노포 · ${nopo.menu || nopo.category} · 인허가 기준 ${nopo.years}년`,
+    c: `노포 · ${nopo.menu || nopo.category}`,
     t: 'nopo',
     nopo,
     lat: nopo.lat,
