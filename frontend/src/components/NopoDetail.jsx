@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import CatIcon from './CatIcon.jsx'
 import Ico from './Ico.jsx'
-import { KIND_LABEL, repPhotos } from '../lib/dex.js'
+import { KIND_LABEL, useNopoPhotos } from '../lib/dex.js'
 import { useLike } from '../lib/me.js'
 import { naverWalk } from '../lib/shared.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
@@ -31,7 +31,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
     const el = box.current
     if (el) el.style.height = `${el.offsetHeight}px`
   }, [])
-  const shots = repPhotos(nopo) // 이용자가 도감에 올린 사진 중 가장 최근 것
+  const shots = useNopoPhotos(nopo) // 이용자들이 도감에 올린 사진 모두
 
   const q = encodeURIComponent(`대전 ${nopo.name}`)
   const naver = `https://map.naver.com/p/search/${q}`
@@ -78,26 +78,24 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           {nopo.hygiene && <span className="pd-b g">{nopo.hygiene}</span>}
           {nopo.good_price && <span className="pd-b r">착한가격</span>}
         </div>
-        <div className="pd-ph">
-          {['out', 'menu'].map(
-            (k) =>
-              shots[k] && (
-                <div key={k} className="shot">
-                  <img src={shots[k]} alt={`${nopo.name} ${KIND_LABEL[k]}`} />
-                  <small>손님 사진 · {k === 'out' ? '외부' : '메뉴'}</small>
-                </div>
-              ),
-          )}
-          <div>
+        {/* 맨 앞은 연도와 메뉴를 한 카드에, 그 뒤로 손님 사진을 옆으로 넘겨 본다 */}
+        <div className={`pd-ph${shots.length ? ' has' : ''}`}>
+          <div className="info">
             <div>
               <b>{nopo.license_year}</b>
               <span>인허가 · {nopo.years}년째</span>
             </div>
+            <div className="mn">
+              <CatIcon cat={nopo.category} className="pd-ic" />
+              <span>{nopo.menu || nopo.category}</span>
+            </div>
           </div>
-          <div>
-            <CatIcon cat={nopo.category} className="pd-ic" />
-            <small>{nopo.menu || nopo.category}</small>
-          </div>
+          {shots.map((s, i) => (
+            <div key={`${s.kind}${i}`} className="shot">
+              <img src={s.url} alt={`${nopo.name} ${KIND_LABEL[s.kind]}`} loading={i > 2 ? 'lazy' : undefined} />
+              <small>손님 사진 · {s.kind === 'out' ? '외부' : '메뉴'}</small>
+            </div>
+          ))}
         </div>
         <div className="pd-btn">
           <a className="m" href={naverWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])} target="_blank" rel="noopener noreferrer">

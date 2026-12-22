@@ -122,11 +122,32 @@ def list_nopo(district=None, dong=None, category=None, tags=(), near=None, max_w
         return [to_public(r) for r in conn.execute(query, params).fetchall()]
 
 
-def get_photo(nopo_id, kind):
-    """이용자들이 올린 그 노포 사진 중 가장 최근 것 (image, mime). 누가 올렸는지는 알리지 않는다."""
+MAX_PHOTOS = 30  # 상세 화면에 보여 줄 사진 수 (docs/api.md)
+
+
+def list_photos(nopo_id):
+    """GET /api/nopo/{id}/photos. 이용자들이 올린 사진 모두, 최근 것부터. n 은 그 종류(가게·메뉴)에서 몇 번째로 최근인지."""
+    with connect() as conn:
+        rows = conn.execute(
+            """select kind, floor(extract(epoch from updated_at))::bigint as v,
+                      (updated_at at time zone 'Asia/Seoul')::date as day,
+                      row_number() over (partition by kind order by updated_at desc, user_id) - 1 as n
+                 from card_photo where nopo_id = %s
+                order by updated_at desc, user_id, kind limit %s""",
+            [nopo_id, MAX_PHOTOS],
+        ).fetchall()
+    return [
+        {"kind": r["kind"], "url": f"/api/nopo/{nopo_id}/photos/{r['kind']}/{r['n']}?v={r['v']}", "date": r["day"].isoformat()}
+        for r in rows
+    ]
+
+
+def get_photo(nopo_id, kind, n=0):
+    """이용자들이 올린 그 노포 사진 중 n번째로 최근 것 (image, mime). 0 이 가장 최근. 누가 올렸는지는 알리지 않는다."""
     with connect() as conn:
         row = conn.execute(
-            "select image, mime from card_photo where nopo_id = %s and kind = %s order by updated_at desc limit 1", [nopo_id, kind]
+            "select image, mime from card_photo where nopo_id = %s and kind = %s order by updated_at desc, user_id limit 1 offset %s",
+            [nopo_id, kind, n],
         ).fetchone()
     return (bytes(row["image"]), row["mime"]) if row else None
 
