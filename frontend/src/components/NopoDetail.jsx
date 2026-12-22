@@ -237,7 +237,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
 
         {tab === 'review' && (
           <section className="pd-p">
-            <ReviewList nopoId={nopo.id} />
+            <ReviewList nopo={nopo} />
             <p className="pd-k2">다른 사람들 리뷰는 각 지도 앱에서 볼 수 있어유.</p>
             <div className="pd-out">
               <a className="nv" href={naver} target="_blank" rel="noopener noreferrer">

@@ -2,7 +2,7 @@
 // 서버도 다녀온 집(card)이 아니면 별점을 받지 않는다.
 import { useEffect, useState } from 'react'
 import { api, useMe } from '../lib/me.js'
-import { SAMPLES } from '../lib/sampleReviews.js'
+import { samples } from '../lib/sampleReviews.js'
 
 function useReviews(nopoId) {
   const { me } = useMe()
@@ -15,8 +15,8 @@ function useReviews(nopoId) {
   return data
 }
 
-export function ReviewList({ nopoId }) {
-  const data = useReviews(nopoId)
+export function ReviewList({ nopo }) {
+  const data = useReviews(nopo.id)
   if (!data) return null
   return (
     <div className="rv">
@@ -30,7 +30,7 @@ export function ReviewList({ nopoId }) {
           {r.body && <p>{r.body}</p>}
         </div>
       ))}
-      {SAMPLES[nopoId]?.map(([stars, body]) => (
+      {samples(nopo).map(([stars, body]) => (
         <div key={body} className="rv-item">
           <b>{'★'.repeat(stars)}</b> <em className="rv-ex">예시</em>
           <p>{body}</p>
