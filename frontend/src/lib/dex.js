@@ -76,6 +76,15 @@ export async function saveDexPhoto(id, kind, file) {
   listeners.forEach((fn) => fn())
 }
 
+// 이 기기에 저장한 사진 지우기 (미리 보기에서 카드를 지울 때)
+export function removeDexPhotos(id) {
+  const next = { ...mine }
+  delete next[id]
+  store('dex_photos', next)
+  mine = next
+  listeners.forEach((fn) => fn())
+}
+
 // ── 도감 책(모음) · 스페셜 달수 · 해금 ── (모두 규칙으로만 판정한다. AI 안 씀)
 // 책 id 는 "menu:칼국수", "gu:중구" 처럼 "종류:이름"
 

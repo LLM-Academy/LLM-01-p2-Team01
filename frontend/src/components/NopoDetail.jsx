@@ -6,20 +6,15 @@ import CatIcon from './CatIcon.jsx'
 import Ico from './Ico.jsx'
 import { KIND_LABEL, useNopoPhotos } from '../lib/dex.js'
 import { useLike } from '../lib/me.js'
-import { naverWalk } from '../lib/shared.js'
+import { kakaoWalk } from '../lib/shared.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
 import { ReviewList } from './Review.jsx'
 
 const TABS = [
   ['home', '홈'],
   ['menu', '메뉴'],
-  ['story', '노포 이야기'],
+  ['photo', '사진'],
   ['review', '리뷰'],
-]
-const WALKS = [
-  ['sungsimdang', '성심당'],
-  ['ballpark', '볼파크'],
-  ['daejeon_station', '대전역'],
 ]
 
 export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
@@ -32,6 +27,8 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
     if (el) el.style.height = `${el.offsetHeight}px`
   }, [])
   const shots = useNopoPhotos(nopo) // 이용자들이 도감에 올린 사진 모두
+  const [big, setBig] = useState(null) // 사진 탭에서 크게 보는 사진의 순서. null 이면 닫힘
+  const shot = big != null ? shots[big] : null
 
   const q = encodeURIComponent(`대전 ${nopo.name}`)
   const naver = `https://map.naver.com/p/search/${q}`
@@ -39,15 +36,14 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const baekyeon = nopo.is_baekyeon || nopo.tags?.includes('백년가게')
   const closed = (/연중무휴/.test(nopo.closed_days) ? '' : '휴무 ') + (nopo.closed_days || '').replace(/\s*※/, ' ※') // "휴무 연중무휴"가 되지 않게
   const state = openState(nopo)
-  const walks = WALKS.filter(([k]) => nopo.walk_min?.[k] != null)
   const price = nopo.good_price?.menu
   const menus = nopo.menus || []
 
   async function copyLink(e) {
     e.preventDefault()
     try {
-      await navigator.clipboard.writeText(naver)
-      toast?.('네이버 지도 링크를 복사했어유')
+      await navigator.clipboard.writeText(kakao)
+      toast?.('카카오맵 링크를 복사했어유')
     } catch {
       toast?.('링크를 복사하지 못했어유')
     }
@@ -98,10 +94,10 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           ))}
         </div>
         <div className="pd-btn">
-          <a className="m" href={naverWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])} target="_blank" rel="noopener noreferrer">
+          <a className="m" href={kakaoWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])} target="_blank" rel="noopener noreferrer">
             길찾기
           </a>
-          <a href={naver} target="_blank" rel="noopener noreferrer">
+          <a href={kakao} target="_blank" rel="noopener noreferrer">
             지도
           </a>
           <a href="#" onClick={copyLink}>
@@ -181,6 +177,13 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
                 </div>
               </div>
             )}
+            {nopo.tags?.length > 0 && (
+              <div className="pd-tg">
+                {nopo.tags.map((t) => (
+                  <span key={t}>#{t}</span>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -210,34 +213,26 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           </section>
         )}
 
-        {tab === 'story' && (
+        {tab === 'photo' && (
           <section className="pd-p">
-            {nopo.tags?.length > 0 && (
-              <div className="pd-tg">
-                {nopo.tags.map((t) => (
-                  <span key={t}>#{t}</span>
+            {shots.length > 0 ? (
+              <div className="pd-grid">
+                {shots.map((s, i) => (
+                  <button key={s.url} type="button" aria-label={`${KIND_LABEL[s.kind]} 크게 보기`} onClick={() => setBig(i)}>
+                    <img src={s.url} alt="" loading="lazy" />
+                    <small>{s.kind === 'out' ? '외부' : '메뉴'}</small>
+                  </button>
                 ))}
               </div>
-            )}
-            {walks.length > 0 && (
-              <>
-                <h4 className="pd-h4">여기서 걸어서</h4>
-                <div className="pd-w">
-                  {walks.map(([k, label]) => (
-                    <div key={k}>
-                      <b>{nopo.walk_min[k]}분</b>
-                      {label}
-                    </div>
-                  ))}
-                </div>
-              </>
+            ) : (
+              <p className="pd-k">아직 올라온 사진이 없어유. 도감에서 카드를 받을 때 사진을 올리면 여기에 모여유.</p>
             )}
           </section>
         )}
 
         {tab === 'review' && (
           <section className="pd-p">
-            <ReviewList nopoId={nopo.id} />
+            <ReviewList nopo={nopo} />
             <p className="pd-k2">다른 사람들 리뷰는 각 지도 앱에서 볼 수 있어유.</p>
             <div className="pd-out">
               <a className="nv" href={naver} target="_blank" rel="noopener noreferrer">
@@ -250,6 +245,25 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           </section>
         )}
       </div>
+      {shot && (
+        <div className="pd-big" role="dialog" aria-modal="true" aria-label="사진 크게 보기" onClick={(e) => e.target === e.currentTarget && setBig(null)}>
+          <button type="button" className="x" aria-label="사진 닫기" autoFocus onClick={() => setBig(null)}>
+            ✕
+          </button>
+          <img src={shot.url} alt={`${nopo.name} ${KIND_LABEL[shot.kind]}`} />
+          <div>
+            <button type="button" aria-label="앞 사진" disabled={big === 0} onClick={() => setBig(big - 1)}>
+              ‹
+            </button>
+            <span>
+              손님 사진 · {shot.kind === 'out' ? '외부' : '메뉴'} · {big + 1}/{shots.length}
+            </span>
+            <button type="button" aria-label="다음 사진" disabled={big === shots.length - 1} onClick={() => setBig(big + 1)}>
+              ›
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 // 코스 고르기는 lib/shared.js 의 buildCourse·buildCourses.
 import { useEffect, useRef, useState } from 'react'
 import CardRow from './CardRow.jsx'
-import { ATTR, TILE, kakaoWalk, naverWalk, toMin, walkMin } from '../lib/shared.js'
+import { ATTR, TILE, kakaoWalk, toMin, walkMin } from '../lib/shared.js'
 import { loadKakao } from '../lib/kakao.js'
 import { api, useMe } from '../lib/me.js'
 
@@ -163,8 +163,8 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
           <span>총 도보 시간</span>
           <b>약 {total}분</b>
         </div>
-        <a className="kmap" href={naverWalk(pts)} target="_blank" rel="noopener noreferrer">
-          네이버 지도에서 이 경로 보기 ›
+        <a className="kmap" href={kakaoWalk(pts)} target="_blank" rel="noopener noreferrer">
+          카카오맵에서 이 경로 보기 ›
         </a>
         {course.key && (
           <div className={`act${onOther ? '' : ' one'}`}>
