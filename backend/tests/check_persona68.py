@@ -66,10 +66,14 @@ assert re.search(a.NOT_OLD, "일식")
 
 # AI 말투: 가게를 사람처럼 높이거나 말이 안 되는 문장은 버린다
 from app.agent.speak import _clean_message
-ask = lambda text: _clean_message(text, {"보기": ["9곳", "3곳", "2곳", "13곳"]}, {"type": "question"})
+ask = lambda text: _clean_message(text, {"손님 상황": "부모님과 함께", "보기": ["9곳", "3곳", "2곳", "13곳"]}, {"type": "question"})
 for odd in ("부모님이랑 드실 소고기집이면 연세 있는 집이 좋을 수도 있겠네유.", "동구에 노포가 있으시네유.", "면 노포가 찾아지는 데가 많네유.", "여쭤보긴 그렇지만 찾아 놨어유."):
     assert ask(odd + " 얼마나 오래된 집이 좋아유?") == "얼마나 오래된 집이 좋아유?", odd
 assert ask("9곳, 3곳, 2곳 중에 어떤 분위기가 끌려유?") == "" and ask("분위기를 골라 주세유?") == ""  # 빈 글자면 정해 둔 질문을 그대로 쓴다
 for fine in ("손님 모시고 가시네유. 어떤 게 좋으세유?", "연세 있으신 부모님이랑 가시네유. 얼마나 걸을 수 있으세유?", "봉명동에 13곳 있어유. 뭐가 땡겨유?"):
     assert ask(fine) == fine, ask(fine)
+# 손님이 말하지 않은 어른을 지어내지 않는다 (부모님이라고 했는데 "어머님이랑")
+who = lambda text, said: _clean_message(text, {"손님 상황": said, "손님 조건": {}}, {"type": "result", "items": [], "widened_note": None, "state": c.new_state()})
+assert who("어머님이랑 가신다니 골라 놨어유.", "부모님과 함께") == "" and who("어머님이랑 가신다니 골라 놨어유.", "어머니와 함께") and who("부모님이랑 가신다니 골라 놨어유.", "부모님과 함께")
+assert who("어른이랑 가신다니 골라 놨어유.", "")
 print("ok")

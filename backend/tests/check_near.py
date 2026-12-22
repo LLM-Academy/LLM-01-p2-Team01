@@ -15,7 +15,7 @@ LAT, LNG = 36.35, 127.38
 def shop(i, dong, minutes, year=1990, **more):
     """기준점에서 북쪽으로 걸어서 minutes 분인 집."""
     return {"id": i, "name": f"집{i}", "dong": dong, "district": "서구", "category": "주점", "menu_keyword": None, "tag_names": [], "menus": [],
-            "lat": LAT + minutes * 75 / 1.3 / 111000, "lng": LNG, "license_date": date(year, 1, 1), "is_good_price": False, "is_model_restaurant": False,
+            "lat": LAT + minutes * c.WALK_M_PER_MIN / 1.3 / 111000, "lng": LNG, "license_date": date(year, 1, 1), "is_good_price": False, "is_model_restaurant": False,
             "is_food_safe": False, "good_price_menu": None, "open_hours": None, "closed_days": None, "naver_hours": None, "walk_min_daejeon_station": minutes,
             "walk_min_sungsimdang": None, "walk_min_ballpark": None} | more
 
@@ -69,6 +69,13 @@ assert ids(ask(rows, spot={"walk": 15}, dong="둔산동", menus=["칼국수"], s
 sushi = [shop(1, "둔산동", 5, menus=[{"name": "모듬초밥"}]), shop(2, "둔산동", 5, menus=[{"name": "유부초밥"}])]
 assert ids(ask(sushi, dong="둔산동", menus=["초밥"])) == [1]
 assert re.search(c.DISHES["초밥"], "스시") and not re.search(c.DISHES["초밥"], "유부초밥") and set(c.DISHES) >= {"스파게티", "햄버거"}
+# 동네 이름만 말했을 때: 그 음식 집이 문을 닫았어도 같은 구의 먼 동네 집을 "옆 동네"라며 내밀지 않는다 (궁동 햄버거에 원내동)
+rows = [shop(1, "둔산동", 0, menus=[{"name": "치즈버거"}]), shop(2, "둔산동", 0), shop(3, "봉명동", 80, 1950)]
+c._closed_at = lambda r, when: r["id"] == 1
+assert ids(ask(rows, dong="둔산동", menus=["햄버거"])) == [2]
+c._closed_at = lambda r, when: False
+# 음식까지 넓혀도 30분 안에 아무 집도 없으면 제일 가까운 집이라도 보여 준다
+assert ids(ask([shop(1, "둔산동", 40), shop(2, "둔산동", 90)], spot={}, dong="둔산동", menus=["칼국수"])) == [1]
 # 왜 더 묻는지: 질문에는 남은 집 수를 싣고, 3곳 이하면 묻지 않는다
 st = c.new_state()
 st["area"] = {"district": "서구", "dong": "둔산동"}

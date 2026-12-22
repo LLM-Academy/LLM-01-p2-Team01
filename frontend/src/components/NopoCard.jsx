@@ -3,7 +3,7 @@
 
 import TimeLine from './TimeLine.jsx'
 import { api, setLike, useLike, useMe } from '../lib/me.js'
-import { naverWalk } from '../lib/shared.js'
+import { kakaoWalk } from '../lib/shared.js'
 
 // 기준 → 카드 색 (프로토타입: 걷기 파랑, 가격 빨강, 위생 초록, 메뉴 노랑)
 const KIND = { distance: 'walk', price: 'price', hygiene: 'clean', menu: 'menu', years: 'old' }
@@ -19,12 +19,12 @@ function formatHours(nopo) {
 // 위치: "대전광역시"와 괄호 속 건물 이름은 빼고 동만 붙인다
 const shortAddress = (nopo) => `${nopo.address.replace(/^대전광역시 /, '').replace(/\s*\(.*$/, '')} (${nopo.dong})`
 
-// place: 카카오맵 가게 페이지(id가 없으면 이름으로 검색), route: 네이버 지도 길찾기
+// place: 카카오맵 가게 페이지(id가 없으면 이름으로 검색), route: 카카오맵 길찾기
 function mapLinks(nopo) {
   const place = nopo.kakao_place_id
     ? `https://place.map.kakao.com/${nopo.kakao_place_id}`
     : `https://map.kakao.com/link/search/${encodeURIComponent(`대전 ${nopo.name}`)}`
-  const route = naverWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])
+  const route = kakaoWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])
   return { place, route }
 }
 

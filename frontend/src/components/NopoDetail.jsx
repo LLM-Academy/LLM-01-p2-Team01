@@ -6,7 +6,7 @@ import CatIcon from './CatIcon.jsx'
 import Ico from './Ico.jsx'
 import { KIND_LABEL, useNopoPhotos } from '../lib/dex.js'
 import { useLike } from '../lib/me.js'
-import { naverWalk } from '../lib/shared.js'
+import { kakaoWalk } from '../lib/shared.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
 import { ReviewList } from './Review.jsx'
 
@@ -46,8 +46,8 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   async function copyLink(e) {
     e.preventDefault()
     try {
-      await navigator.clipboard.writeText(naver)
-      toast?.('네이버 지도 링크를 복사했어유')
+      await navigator.clipboard.writeText(kakao)
+      toast?.('카카오맵 링크를 복사했어유')
     } catch {
       toast?.('링크를 복사하지 못했어유')
     }
@@ -98,10 +98,10 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
           ))}
         </div>
         <div className="pd-btn">
-          <a className="m" href={naverWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])} target="_blank" rel="noopener noreferrer">
+          <a className="m" href={kakaoWalk([{ n: nopo.name, lat: nopo.lat, lng: nopo.lng }])} target="_blank" rel="noopener noreferrer">
             길찾기
           </a>
-          <a href={naver} target="_blank" rel="noopener noreferrer">
+          <a href={kakao} target="_blank" rel="noopener noreferrer">
             지도
           </a>
           <a href="#" onClick={copyLink}>
