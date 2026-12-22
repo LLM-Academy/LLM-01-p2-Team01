@@ -351,6 +351,7 @@ select option:checked{background:var(--ink);color:#fff}
 /* 상세 카드 (아래에서 올라오는 화면). 홈 바닥 웅덩이가 .pd 를 써서 바깥 칸 이름은 .pdsheet */
 .pdsheet{position:absolute;inset:0;background:rgba(10,10,10,.4);display:none;align-items:flex-end;z-index:800}
 .pdsheet.on{display:flex}
+/* 높이는 처음 열 때(홈 탭)의 높이로 고정한다 (NopoDetail). 다른 탭 내용이 길면 창 안에서 스크롤 */
 .pd-in{background:#fff;width:100%;max-height:88%;overflow-y:auto;border-radius:24px 24px 0 0;animation:pdUp .22s ease-out}
 @keyframes pdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 .pd-top{display:flex;align-items:center;gap:6px;padding:16px 16px 6px}
@@ -949,7 +950,8 @@ nav.tabs .t-home:active svg{transform:scale(.94)}
 .h-bub p b{color:#17386E;font-weight:400;-webkit-text-stroke-width:.6px;font-size:1.18em;line-height:1;white-space:nowrap}
 .h-bub .past{width:0;min-width:100%;font-size:calc(54*var(--u)*var(--k,1));color:#1D6278;margin-bottom:calc(14*var(--u));padding-bottom:calc(14*var(--u));border-bottom:1.5px dashed #E1DDD2}
 /* 채팅하기: 달수 말풍선 밑에 오는 두 번째 말풍선(내가 대답하는 쪽이라 오른쪽, 뾰족한 귀퉁이도 오른쪽 위) */
-.h-bub button{position:absolute;right:calc(100% - 1045*var(--u));top:calc(100% + 16*var(--u) + var(--s));display:flex;align-items:center;gap:calc(24*var(--u));font-weight:800;font-size:calc(70*var(--u));line-height:1;letter-spacing:-.02em;white-space:nowrap;color:#4A2E05;background:#F8C552;border-radius:calc(56*var(--u)) calc(14*var(--u)) calc(56*var(--u)) calc(56*var(--u));padding:calc(30*var(--u)) calc(66*var(--u)) calc(30*var(--u)) calc(60*var(--u));box-shadow:0 5px 14px rgba(110,75,10,.3);z-index:1}
+/* 높이: 버튼 한가운데가 배경 문의 위쪽 끝(가게 그림 940u)에 걸친다. 말풍선 아래끝이 786u - g - s 라서 그만큼 더한다 */
+.h-bub button{position:absolute;right:calc(100% - 1045*var(--u));top:calc(100% + 89*var(--u) + var(--g) + var(--s));display:flex;align-items:center;gap:calc(24*var(--u));font-weight:800;font-size:calc(70*var(--u));line-height:1;letter-spacing:-.02em;white-space:nowrap;color:#4A2E05;background:#F8C552;border-radius:calc(56*var(--u)) calc(14*var(--u)) calc(56*var(--u)) calc(56*var(--u));padding:calc(30*var(--u)) calc(66*var(--u)) calc(30*var(--u)) calc(60*var(--u));box-shadow:0 5px 14px rgba(110,75,10,.3);z-index:1}
 .h-bub button:before{content:"";position:absolute;inset:-5px -4px}
 .h-bub button:after{content:"";width:calc(25*var(--u));height:calc(25*var(--u));border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg)}
 .h-bub button:active{transform:scale(.97);animation:none}
