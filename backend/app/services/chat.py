@@ -1377,6 +1377,18 @@ def _none_note(state, rows, items, food_done=False):
     return f"{why} 대신 {dongs}에서 {how}골라 봤어유. {OTHER_AREA}"
 
 
+def _far_from(state, rows):
+    """집까지 걷는 시간을 재는 함수. 동네 이름만 말했으면 그 동네 노포들의 한가운데에서 잰다. 동네도 없으면 None."""
+    if based_walk(state):
+        return lambda r: _walk(state, r)[0] if _walk(state, r)[0] is not None else 9999
+    dongs = _dong_names(state)
+    here = [r for r in rows if r["dong"] in dongs and r.get("lat") and r.get("lng")]
+    if not here:
+        return None
+    lat, lng = (sum(r[k] for r in here) / len(here) for k in ("lat", "lng"))
+    return lambda r: _walk_from(lat, lng, r) if r.get("lat") else 9999
+
+
 def _food_or_near(state, rows, rejected, after_another):
     """말한 곳에 그 음식이 없을 때: [같은 음식을 하는 가장 가까운 집들, 근처의 다른 음식 집들]. 둘 다 있어야 견줄 수 있어 하나라도 없으면 None.
     "다른 데"로 한쪽을 다 넘겼으면 남은 쪽만이라도 보여 준다."""
@@ -1468,12 +1480,13 @@ def recommend(state, rows, message, after_another=False):
             relax.append(step)
             labels.append(label)
             more = [r for r in candidates(state, rows, relax=tuple(relax)) if r["id"] not in rejected]
-            if more and state["area"].get("spot"):
+            far_from = _far_from(state, rows)
+            if more and far_from and not state["from"]:
                 # "서구청 근처"를 넓혀도 멀리(걸어서 89분)까지 섞지 않는다. 30분 안, 없으면 제일 가까운 집에서 10분 더까지
                 # 음식을 정했으면 30분 넘는 집은 근처에 없는 것이다. 카이스트에서 칼국수를 넓혀 달라는데 44분 집을 내밀지 않는다
-                food = (state["menus"] or state["categories"]) and state["side"] != "menu"
-                far = DEFAULT_RADIUS if food else max(DEFAULT_RADIUS, min(_walk(state, r)[0] or 9999 for r in more) + 10)
-                more = [r for r in more if (_walk(state, r)[0] or 9999) <= far]
+                food = (state["menus"] or state["categories"]) and state["side"] != "menu" and "food" not in relax  # 음식까지 넓혔는데도 다 멀면(장동) 제일 가까운 집
+                far = DEFAULT_RADIUS if food else max(DEFAULT_RADIUS, min(map(far_from, more)) + 10)
+                more = [r for r in more if far_from(r) <= far]
             tiers.append((label, more))
             if more:
                 break  # 조금만 넓혀도 나오면 거기서 멈춘다. 수를 채우려고 다른 음식까지 섞지 않는다
@@ -2205,7 +2218,7 @@ def _decide(req, state, rows):
     if message and not option_id and state["last_ids"] and _dong_names(state) and _has(NEXT_AREA, message):
         res = recommend(state, rows, "옆 동네까지 넓혀서 다시 골랐어유.", after_another=True)
         by_id, what = {r["id"]: r for r in rows}, "·".join(state["menus"] or state["categories"])
-        if what and res["type"] == "result" and based_walk(state) and not any(_food_ok(state, by_id[it["nopo"]["id"]]) for it in res["items"]):
+        if what and res["type"] == "result" and _far_from(state, rows) and not any(_food_ok(state, by_id[it["nopo"]["id"]]) for it in res["items"]):
             res["_none"] = f"옆 동네까지 봐도 걸어서 {DEFAULT_RADIUS}분 안에 {what} 노포는 더 없어유. 대신 가까운 {'·'.join(it['nopo']['name'] for it in res['items'])} 어때유?"
         return res, ""
     if message and not option_id and _wants_other_area(state, message):

@@ -13,6 +13,8 @@ BAD_TONE = r"구먼|디유|는디|겄|슈|군유|나유[,.]|…|\.\.|[요다][.?
 # 가게를 사람처럼 높이거나("연세 있는 집", "노포가 있으시네유") 말이 안 되는 문장. 시험 대화에서 실제로 나온 것들이다
 ODD = (r"(연세|나이)\S{0,2}\s*(있|드신|많|지긋|드셨)\S*\s*(집|가게|노포|데|곳|식당)|(노포|집|가게|식당)[가이은는도]?\s*(\S+\s*)?(있으시|계시|계셔|많으시)"
        r"|찾아지|찾아\s*볼\s*만한|여쭤보긴|봐\s*보|\d+곳,\s*\d+곳|(주세|골라\s*보세|줘)유\?|있을\s*것\s*같아")
+# 같이 가는 어른. 손님이 말한 사람으로만 부른다 (부모님이라고 했는데 "어머님이랑 가신다니"라고 했다)
+FAMILY = (r"어머|엄마", r"아버|아빠", r"할머", r"할아버", r"부모")
 # 데이터에 없어서 알 수 없는 평가
 UNKNOWN_CLAIM = r"맛있|맛집|조용한|조용히|조용하|넉넉|[시먹]기[는도]? ?(좋|편|괜찮)"
 # #뜨끈한국물 태그를 붙인 기준과 같다 (pipeline/make_tags.py 의 SOUP)
@@ -30,6 +32,8 @@ def speak(resp, options, context, again, rows, session_id):
     data = {"할 일": "question" if resp["type"] == "question" else "again" if again else "result",
             "손님 상황": context, "손님 조건": conditions(state),
             "기본 문장": re.sub(r" 50년 넘은 집도 \d+곳 있고\.", "", resp["message"])}
+    if data["손님 조건"].get("같이 가는 사람") == "부모":  # 할머니·가족이랑 간다고 해도 '부모'로 적혀 있다
+        data["손님 조건"]["같이 가는 사람"] = "어른"
     if resp["type"] == "question":
         data |= {"물을 것": PENDING[state["pending"]], "보기": [o["label"] for o in options]}
     else:
@@ -54,7 +58,7 @@ def speak(resp, options, context, again, rows, session_id):
 def _clean_message(text, data, resp):
     """AI 가 쓴 말에서 어긋난 문장만 빼고 두 문장까지 남긴다. 쓸 만한 게 없으면 빈 글자."""
     text = re.sub(r"(는구먼|구먼|는군|군)유", "네유", text.strip())  # 가시는구먼유 → 가시네유
-    bad = f"{BAD_TONE}|{ODD}|{UNKNOWN_CLAIM}"
+    bad = "|".join([BAD_TONE, ODD, UNKNOWN_CLAIM, *(who for who in FAMILY if not re.search(who, data.get("손님 상황") or ""))])
     if resp["type"] == "question":
         facts = data
     else:
