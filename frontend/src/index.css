@@ -351,6 +351,7 @@ select option:checked{background:var(--ink);color:#fff}
 /* 상세 카드 (아래에서 올라오는 화면). 홈 바닥 웅덩이가 .pd 를 써서 바깥 칸 이름은 .pdsheet */
 .pdsheet{position:absolute;inset:0;background:rgba(10,10,10,.4);display:none;align-items:flex-end;z-index:800}
 .pdsheet.on{display:flex}
+/* 높이는 처음 열 때(홈 탭)의 높이로 고정한다 (NopoDetail). 다른 탭 내용이 길면 창 안에서 스크롤 */
 .pd-in{background:#fff;width:100%;max-height:88%;overflow-y:auto;border-radius:24px 24px 0 0;animation:pdUp .22s ease-out}
 @keyframes pdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 .pd-top{display:flex;align-items:center;gap:6px;padding:16px 16px 6px}

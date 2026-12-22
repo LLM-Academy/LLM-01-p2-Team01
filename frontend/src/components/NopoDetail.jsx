@@ -1,7 +1,7 @@
 // 상세 카드: 노포 카드의 이름이나 "자세히"를 누르면 아래에서 올라오는 화면 (1차 시연 프로토타입과 같은 모양).
 // 다른 집을 열면 처음(홈 탭)부터 보이도록 App 이 key 를 노포 id 로 준다.
 // /api/nopo 가 주는 노포 객체(docs/api.md)에 있는 사실만 보여 주고, 없는 정보는 줄을 아예 그리지 않는다.
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import CatIcon from './CatIcon.jsx'
 import Ico from './Ico.jsx'
 import { KIND_LABEL, repPhotos } from '../lib/dex.js'
@@ -23,6 +23,12 @@ const WALKS = [
 
 export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const [tab, setTab] = useState('home')
+  // 처음 열린 홈 탭의 높이로 창 높이를 고정한다. 메뉴처럼 내용이 긴 탭을 눌러도 창이 위로 커지지 않고 안에서 스크롤된다
+  const box = useRef(null)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (el) el.style.height = `${el.offsetHeight}px`
+  }, [])
   const shots = repPhotos(nopo) // 이용자가 도감에 올린 사진 중 가장 최근 것
 
   const q = encodeURIComponent(`대전 ${nopo.name}`)
@@ -52,7 +58,7 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="pd-in">
+      <div className="pd-in" ref={box}>
         <div className="pd-top">
           <h3>{nopo.name}</h3>
           <button type="button" onClick={() => onSave?.(nopo)}>
