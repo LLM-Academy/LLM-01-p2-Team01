@@ -41,7 +41,7 @@
 | `hygiene` | `is_model_restaurant`, `is_food_safe` | `"모범음식점"` `"안심식당"` `null` |
 | `kakao_place_id` | `kakao_place_id` | 없으면 `null` |
 | `walk_min` | `walk_min_*` | 분 (실제 걷는 길 ÷ 80m/분, `pipeline/make_walks.py`) |
-| `photos` | `card_photo` 표 | 이용자들이 도감에 올린 사진 중 종류별로 가장 최근 것. 없으면 `{}` (12/16 김채연) |
+| `photos` | `card_photo` 표 | 이용자들이 도감에 올린 사진 중 종류별로 가장 최근 것. 없으면 `{}` (12/16 김채연). 목록의 작은 사진용. 모든 사진은 아래 `GET /api/nopo/{id}/photos` |
 | `open_hours`, `closed_days`, `parking` | 같은 이름 | 없으면 `null` |
 
 목 데이터: `frontend/src/mocks/nopo.json` (위 모양으로 맞춘다)
@@ -55,7 +55,23 @@
 ### 한 곳
 `GET /api/nopo/{id}` → 노포 객체 + `"similar": [노포 3개]`
 
-`GET /api/nopo/{id}/photos/{out|menu}` → 이용자가 올린 사진. 로그인 없이도 보이고, 누가 올렸는지는 알리지 않는다
+`GET /api/nopo/{id}/photos/{out|menu}` → 이용자가 올린 사진 중 그 종류의 가장 최근 것. 로그인 없이도 보이고, 누가 올렸는지는 알리지 않는다
+
+`GET /api/nopo/{id}/photos` → 이용자들이 이 가게에 올린 사진 모두 (최근 것부터, 최대 30장). 상세 화면의 사진 줄에서 옆으로 넘겨 본다 (12/21 주소현, 아래 "정할 것" 참고)
+```json
+[ { "kind": "out",  "url": "/api/nopo/12/photos/out/0?v=1766300000", "date": "2026-12-20" },
+  { "kind": "menu", "url": "/api/nopo/12/photos/menu/0?v=1766200000", "date": "2026-12-19" },
+  { "kind": "out",  "url": "/api/nopo/12/photos/out/1?v=1766100000", "date": "2026-12-17" } ]
+```
+- `kind`: `out`(가게) `menu`(메뉴). `date`: 올리거나 바꾼 날 (`card_photo.updated_at`).
+- 누가 올렸는지(`user_id`, 닉네임)는 주지 않는다. 사진이 없으면 `[]`.
+
+`GET /api/nopo/{id}/photos/{out|menu}/{n}` → 그 종류에서 n번째로 최근 사진 (0 = 가장 최근, `…/photos/{out|menu}`와 같다). 없으면 `404`
+- `card_photo`는 사람마다 가게·종류별로 한 장이라 사진 번호가 따로 없다. 그래서 최근 순서(n)로 고른다. 새 사진이 올라오면 순서가 밀리니 주소의 `?v=`(올린 시각)로 바뀐 것을 알아본다.
+
+정할 것 (팀 확인)
+- 12/16에 정한 "노포마다 가장 최근 사진만 모두에게 보인다"(CLAUDE.md 화면 구성)를 "올라온 사진 모두"로 바꾼다.
+- 부적절한 사진 신고·숨기기는 아직 없다 (CLAUDE.md "미정"). 숨긴 사진을 빼는 칸이 생기면 이 목록에서도 뺀다.
 
 ## 추천 챗봇
 규칙: 기획서 **4-1 챗봇**, **5-1 입력 → 처리 → 결과**(추천 전·후, 다 넘겼을 때), **5-2 ④ 기준별 추천**과 예상 거리의 기준, **5-4 예외 상황**.
