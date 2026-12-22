@@ -6,7 +6,6 @@ import { PRIO, api, onLike, setLike, shrinkImage, useMe } from '../lib/me.js'
 import { avatar, useNopo } from '../lib/shared.js'
 import Ico from '../components/Ico.jsx'
 import { SavedCourses } from './CoursePage.jsx'
-import { ReviewEditor } from '../components/Review.jsx'
 
 // 선 그림 (하단 메뉴와 같은 모양)
 const CATS = [
@@ -26,10 +25,9 @@ const when = (iso) => {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${'일월화수목금토'[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-// reviewId: 도감에서 카드를 받고 리뷰를 쓰러 온 노포. 다녀온 곳을 바로 열고 그 집의 리뷰 칸을 펼쳐 둔다
-export default function MyPage({ toast, reviewId, openDetail }) {
+export default function MyPage({ toast, openDetail }) {
   const { me, setMe, needLogin, refreshMe } = useMe()
-  const [view, setView] = useState(reviewId ? 'visited' : 'home')
+  const [view, setView] = useState('home')
   const [askOut, setAskOut] = useState(false) // 로그아웃 확인 창
   const top = useRef(null)
 
@@ -128,7 +126,7 @@ export default function MyPage({ toast, reviewId, openDetail }) {
           {view === 'taste' && <TasteDetail me={me} onPref={() => go('pref')} />}
           {view === 'favorites' && <NopoList kind="favorites" toast={toast} openDetail={openDetail} empty="아직 저장한 노포가 없어유. 추천 카드의 ♡를 눌러 보세요." />}
           {view === 'courses' && <SavedCourses openDetail={openDetail} />}
-          {view === 'visited' && <NopoList kind="cards" toast={toast} openDetail={openDetail} empty="다녀온 노포를 표시하면 도감이 채워져유." book reviewId={reviewId} />}
+          {view === 'visited' && <NopoList kind="cards" toast={toast} openDetail={openDetail} empty="도감에서 사진과 후기를 올리면 여기에 모여유." book />}
           {view === 'history' && <HistoryList toast={toast} openDetail={openDetail} />}
           {view === 'pref' && <PrefForm toast={toast} />}
           {view === 'profile' && <ProfileForm toast={toast} />}
@@ -231,15 +229,10 @@ function useLoad(path) {
   return [data, setData, err, reload]
 }
 
-function NopoRow({ n, onOpen, onHeart, onVisit, onReview, toast, writing }) {
-  const [rate, setRate] = useState(writing)
-  const row = useRef(null)
-  useEffect(() => {
-    if (writing) row.current.scrollIntoView({ block: 'center' })
-  }, [writing])
+function NopoRow({ n, onOpen, onHeart, onUnreview }) {
+  const [sure, setSure] = useState(false) // 후기 삭제를 한 번 눌러 다시 묻는 중인지
   return (
-    <>
-    <div className={`myrow${onOpen ? ' tap' : ''}`} ref={row}>
+    <div className={`myrow${onOpen ? ' tap' : ''}`}>
       <div className={`th t-${tier(n.years)}`}>
         {n.license_year}
         <small>{tier(n.years)}</small>
@@ -261,23 +254,18 @@ function NopoRow({ n, onOpen, onHeart, onVisit, onReview, toast, writing }) {
         <button type="button" className={`heart${n.saved ? ' on' : ''}`} onClick={() => onHeart(n)} aria-label="찜">
           {n.saved ? '♥' : '♡'} <i>{n.likes}</i>
         </button>
-        <button type="button" className={`visit${n.visited ? ' on' : ''}`} onClick={() => onVisit(n)}>
-          {n.visited ? '✓ 다녀옴' : '다녀왔어요'}
-        </button>
-        {n.visited && (
-          <button type="button" className={`visit${rate ? ' on' : ''}`} onClick={() => setRate(!rate)}>
-            {n.reviewed ? '★ 후기 수정·삭제' : '☆ 후기 쓰기'}
+        {/* 후기는 도감 카드를 받을 때만 쓴다. 여기서는 지우기만 한다 */}
+        {n.reviewed && (
+          <button type="button" className="visit" onBlur={() => setSure(false)} onClick={() => (sure ? onUnreview(n) : setSure(true))}>
+            {sure ? '정말 지울까유?' : '후기 삭제'}
           </button>
         )}
       </div>
     </div>
-    {/* 별점은 다녀온 집에만 (서버도 확인) */}
-    {rate && n.visited && <ReviewEditor nopoId={n.id} toast={toast} onDone={(stars) => (onReview(n, stars > 0), setRate(false))} />}
-    </>
   )
 }
 
-function NopoList({ kind, toast, empty, book, reviewId, openDetail }) {
+function NopoList({ kind, toast, empty, book, openDetail }) {
   const { list: all } = useNopo() // 상세 창에는 노포 목록의 전체 정보가 필요하다
   const { me, refreshMe } = useMe()
   const [list, setList, err] = useLoad(`/${kind}`)
@@ -288,13 +276,23 @@ function NopoList({ kind, toast, empty, book, reviewId, openDetail }) {
   if (err) return <p className="mynote">{err}</p>
   if (!list) return <p className="mynote">불러오는 중…</p>
 
-  async function flip(n, table, field) {
-    const on = !n[field]
+  async function heart(n) {
+    const saved = !n.saved
     try {
-      const r = await api(`/${table}/${n.id}`, { method: on ? 'POST' : 'DELETE' })
-      setList((l) => l.map((x) => (x.id === n.id ? { ...x, [field]: on, likes: r.likes } : x)))
-      setLike(n.id, { likes: r.likes, saved: field === 'saved' ? on : n.saved })
+      const { likes } = await api(`/favorites/${n.id}`, { method: saved ? 'POST' : 'DELETE' })
+      setList((l) => l.map((x) => (x.id === n.id ? { ...x, saved, likes } : x)))
+      setLike(n.id, { likes, saved })
       refreshMe()
+    } catch (e) {
+      toast(e.message)
+    }
+  }
+
+  async function unreview(n) {
+    try {
+      await api(`/reviews/${n.id}`, { method: 'DELETE' })
+      setList((l) => l.map((x) => (x.id === n.id ? { ...x, reviewed: false } : x)))
+      toast('후기를 삭제했어유')
     } catch (e) {
       toast(e.message)
     }
@@ -319,8 +317,7 @@ function NopoList({ kind, toast, empty, book, reviewId, openDetail }) {
       ) : (
         <div className="mybox list">
           {list.map((n) => (
-            <NopoRow key={n.id} n={n} onOpen={openDetail && all?.some((x) => x.id === n.id) && (() => openDetail(all.find((x) => x.id === n.id)))} toast={toast} writing={n.id === reviewId} onHeart={(x) => flip(x, 'favorites', 'saved')} onVisit={(x) => flip(x, 'cards', 'visited')}
-              onReview={(x, on) => setList((l) => l.map((y) => (y.id === x.id ? { ...y, reviewed: on } : y)))} />
+            <NopoRow key={n.id} n={n} onOpen={openDetail && all?.some((x) => x.id === n.id) && (() => openDetail(all.find((x) => x.id === n.id)))} onHeart={heart} onUnreview={unreview} />
           ))}
         </div>
       )}

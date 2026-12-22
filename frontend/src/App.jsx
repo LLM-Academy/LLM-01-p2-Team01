@@ -76,7 +76,6 @@ export default function App() {
   const [homeChat, setHomeChat] = useState(false) // 홈에서 "채팅하기"를 눌러 대화 중인지
   const [sheet, setSheet] = useState(false)
   const [detail, setDetail] = useState(null) // 상세 카드에 띄운 노포: { nopo, game }
-  const [reviewId, setReviewId] = useState(null) // 도감에서 "그래유"를 눌러 리뷰를 쓰러 온 노포 id
   const [toastText, setToastText] = useState('')
   const [toastOn, setToastOn] = useState(false)
   const toastTimer = useRef(null)
@@ -114,7 +113,6 @@ export default function App() {
       if (!e.state?.tab) return
       setHomeChat(e.state.homeChat)
       if (e.state.tab === tab) return
-      setReviewId(null)
       setTab(e.state.tab)
     }
     addEventListener('popstate', onPop)
@@ -167,7 +165,6 @@ export default function App() {
   function goTab(key, toFirst) {
     if (toFirst) setHomeChat(false)
     else if (key === 'home' && tab === 'home') setHomeChat(true)
-    setReviewId(null)
     if (key !== tab) forget('book_preview', 'book_story') // 다른 탭에 다녀오면 첫 화면부터
     setTab(key)
   }
@@ -213,8 +210,7 @@ export default function App() {
       )}
       {tab === 'book' && meReady && (
         <section className="view on" id="v-book">
-          <BookPage needLogin={needLogin} openDetail={openDetail} toast={toast}
-            onReview={(id) => { setReviewId(id); setTab('me') }} />
+          <BookPage needLogin={needLogin} openDetail={openDetail} toast={toast} />
         </section>
       )}
 
@@ -222,7 +218,7 @@ export default function App() {
       {tab === 'me' && meReady &&
         (me ? (
           <section className="view on" id="v-me">
-            <MyPage toast={toast} reviewId={reviewId} openDetail={openDetail} />
+            <MyPage toast={toast} openDetail={openDetail} />
           </section>
         ) : (
           <section className="view on" id="v-me">

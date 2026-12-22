@@ -10,9 +10,10 @@ import { useEffect, useRef, useState } from 'react'
 import CatIcon from '../components/CatIcon.jsx'
 import Ico from '../components/Ico.jsx'
 import DexCard, { DexCardBack } from '../components/DexCard.jsx'
+import { ReviewFields } from '../components/Review.jsx'
 import mock from '../mocks/book.json'
 import { api, useMe } from '../lib/me.js'
-import { skinImg, skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, uploadCard, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
+import { removeDexPhotos, skinImg, skinOf, saveDexPhoto, skinUnlocked, specialsFor, stageOf, stagesOf, uploadCard, useDexPhotos, useSkin, wearSkin } from '../lib/dex.js'
 import { avatar, store, useKept, useNopo } from '../lib/shared.js'
 
 // 업력 등급 (기획서 4-3 노포 도감). 한정판(모은 노포가 문을 닫았을 때)은 아직 해당 노포가 없어 모은 현황에서 뺐다
@@ -101,15 +102,18 @@ const KINDS = [
 ]
 
 // 카드 발급 화면: 가게 고르기 → 가게 사진·메뉴 사진 올리기 → 달수가 확인 → 카드 발급
+// 후기는 여기에서만 쓴다. 별점과 글을 둘 다 써야 카드를 받는다
 // onDone(nopo, files) 는 발급 결과 { special, skins } 를 주거나, 저장에 실패하면 null
-function Register({ me, list, favorites, got, first, onDone, onReview, onClose }) {
+function Register({ me, list, favorites, got, first, toast, onDone, onClose }) {
   const [nopo, setNopo] = useState(first || null)
   const [q, setQ] = useState('')
   const [files, setFiles] = useState({}) // { out: File, menu: File }
   const [views, setViews] = useState({}) // 고른 사진 미리 보기 주소
   const [step, setStep] = useState('form') // 'form' 사진 넣기 | 'check' 달수가 확인 중 | 'done' 발급 완료
   const [result, setResult] = useState(null) // 발급 결과 { special, skins }
-  const [askReview, setAskReview] = useState(false) // "리뷰도 남기시겠어유?" 창
+  const [stars, setStars] = useState(0) // 후기 별점. 0 이면 아직 안 누른 것
+  const [body, setBody] = useState('') // 후기 글
+  const [unsaved, setUnsaved] = useState(false) // 카드는 나왔는데 후기 저장만 실패했는지
   // 사진 넣기: 안드로이드는 카메라·갤러리를 먼저 고른다. 아이폰은 자기 메뉴(보관함·찍기·파일)가 늘 떠서 바로 열고, 컴퓨터는 파일 창을 연다
   const [ask, setAsk] = useState(null) // 카메라·갤러리를 고르는 중인 사진 칸 ('out' | 'menu'). null 이면 닫힘
   const cameraRef = useRef(null)
@@ -122,6 +126,28 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
     viewsRef.current = views
   }, [views])
   useEffect(() => () => Object.values(viewsRef.current).forEach((u) => URL.revokeObjectURL(u)), [])
+
+  // 가게를 바꾸면 후기 칸을 비운다. 이미 카드가 있는 집(사진 다시 넣기)이면 전에 쓴 후기를 채워 둔다
+  const nopoId = nopo?.id
+  const again = Boolean(me && nopoId && got[nopoId])
+  useEffect(() => {
+    setStars(0)
+    setBody('')
+    if (!again) return
+    let alive = true
+    api(`/reviews/${nopoId}`)
+      .then(({ mine }) => {
+        if (!alive || !mine) return
+        setStars(mine.stars)
+        setBody(mine.body)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+    // 카드를 받는 순간 again 이 바뀌어도 쓴 후기를 지우지 않게, 가게가 바뀔 때만 한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nopoId])
 
   const [drop, setDrop] = useState(false) // 드롭다운이 열려 있는지
   const word = q.trim()
@@ -153,11 +179,26 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
 
   const ready = nopo && (files.out || files.menu)
 
+  // 서버는 카드가 있는 집에만 후기를 받는다. 그래서 카드가 나온 다음에 저장한다
+  async function saveReview() {
+    try {
+      await api(`/reviews/${nopo.id}`, { method: 'PUT', body: { stars, body } })
+      setUnsaved(false)
+      return true
+    } catch {
+      setUnsaved(true)
+      return false
+    }
+  }
+
   async function submit() {
+    if (!stars) return toast?.('별점을 눌러 줘유')
+    if (!body.trim()) return toast?.('후기를 적어 줘유')
     setStep('check')
     // 서버의 사진 확인을 기다린다. 빨리 끝나도 화면이 번쩍이지 않게 잠깐은 보여 준다
     const [res] = await Promise.all([onDone(nopo, files), new Promise((r) => setTimeout(r, 1600))])
     if (!res) return setStep('form')
+    if (me) await saveReview()
     setResult(res)
     setStep('done')
   }
@@ -188,29 +229,22 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
                   <Ico name="gift" /> <b>{bookName(k.split(':')[1])} 달수 옷</b>이 열렸어유. 달수 옷장에서 입혀 봐유.
                 </p>
               ))}
+              {unsaved && (
+                <p className="unlock">
+                  후기는 저장하지 못했어유.{' '}
+                  <button type="button" className="retry" onClick={async () => toast?.((await saveReview()) ? '후기를 저장했어유' : '아직 저장이 안 돼유. 잠시 뒤 다시 눌러 줘유')}>
+                    다시 저장하기
+                  </button>
+                </p>
+              )}
               <div className="dxact">
-                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={() => (result.isNew && me ? setAskReview(true) : onClose())}>
+                <button type="button" className="go" style={{ gridColumn: '1 / -1' }} onClick={onClose}>
                   도감에 넣기
                 </button>
               </div>
             </>
           )}
         </div>
-        {askReview && (
-          <div className="pickway">
-            <div role="dialog" aria-modal="true" aria-label="리뷰 남기기">
-              <b>{nopo.name} 리뷰도 남기시겠어유?</b>
-              <div className="yn">
-                <button type="button" className="yes" autoFocus onClick={() => onReview(nopo.id)}>
-                  그래유
-                </button>
-                <button type="button" onClick={onClose}>
-                  나중에 할게유
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     )
   }
@@ -224,7 +258,7 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
     >
       <div className="dxreg">
         <h3>도감 카드 받기</h3>
-        <p className="muted">다녀온 노포를 고르고 가게 사진이나 메뉴 사진을 올려 주셔유. {me ? '달수가 확인하고 카드를 줘유.' : '미리 보기라서 사진은 확인하지 않아유.'}</p>
+        <p className="muted">다녀온 노포를 고르고 가게 사진이나 메뉴 사진을 올려 주셔유.{me && ' 달수가 확인하고 카드를 줘유.'}</p>
 
         <b className="lb">1. 어느 집이에유?</b>
         {nopo ? (
@@ -290,11 +324,13 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pickFile} />
         <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickFile} />
 
-        {me && (
-          <p className="pubnote">
-            <b>올린 사진은 노포지도에서 다른 사람에게도 보여유.</b> 내 이름은 안 나와유. 다른 사람 얼굴이 나오지 않은, 직접 찍은 사진만 올려 주셔유. 가게·메뉴 사진이 맞는지는 AI(미국 Anthropic)가 확인해유.
-          </p>
-        )}
+        <b className="lb">3. 후기 쓰기</b>
+        <ReviewFields stars={stars} body={body} onStars={setStars} onBody={setBody} />
+        <p className="pubnote">
+          {me
+            ? '사진과 후기(닉네임)는 모두에게 보여유. 직접 찍은, 얼굴 없는 사진만 올려 줘유. 사진은 AI(미국 Anthropic)가 확인해유.'
+            : '미리 보기라서 후기는 저장되지 않아유. 로그인하면 남길 수 있어유.'}
+        </p>
         <div className="dxact two">
           <button
             type="button"
@@ -332,7 +368,7 @@ function Register({ me, list, favorites, got, first, onDone, onReview, onClose }
   )
 }
 
-export default function BookPage({ needLogin, openDetail, toast, onReview }) {
+export default function BookPage({ needLogin, openDetail, toast }) {
   const [preview, setPreview] = useKept('book_preview', false)
   const [story, setStory] = useKept('book_story', false) // 달수 이야기 펼치기
   const { me } = useMe()
@@ -348,6 +384,8 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
   const devicePhotos = useDexPhotos() // 이 기기에만 있는 사진 (미리 보기, 서버 저장이 생기기 전에 올린 것)
   const photosOf = (id) => myPhotos?.[id] || devicePhotos[id]
   const [open, setOpen] = useState(null) // 크게 보는 카드의 노포 id
+  const [askDel, setAskDel] = useState(false) // "카드를 지울까유?" 창
+  const [deleting, setDeleting] = useState(false) // 지우는 중 (두 번 눌리지 않게)
   const [flipped, setFlipped] = useState(false) // 크게 보는 카드가 뒷면인지
   const skin = useSkin() // 입고 있는 달수 옷 (홈 화면 달수에 적용)
   const [reg, setReg] = useState(null) // 등록 화면: null 닫힘 | { first: 미리 고른 노포 }
@@ -425,6 +463,35 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
     })
   }
 
+  // 카드 지우기: 카드·사진·후기를 함께 지운다. 서버는 후기가 남은 카드를 지우지 않아서 후기부터 지운다
+  async function removeCard(nopo) {
+    setDeleting(true)
+    try {
+      if (me) {
+        await api(`/reviews/${nopo.id}`, { method: 'DELETE' })
+        await api(`/cards/${nopo.id}`, { method: 'DELETE' })
+        setMyPhotos((p) => {
+          const next = { ...p }
+          delete next[nopo.id]
+          return next
+        })
+        // 노포지도의 대표 사진: 내 사진이 빠졌으니 남은 것 중 가장 최근 사진으로 바꾼다
+        const left = await api(`/nopo/${nopo.id}/photos`).catch(() => [])
+        nopo.photos = Object.fromEntries(['out', 'menu'].map((k) => [k, left.find((x) => x.kind === k)?.url]).filter(([, url]) => url))
+      } else removeDexPhotos(nopo.id)
+      const next = { ...got }
+      delete next[nopo.id]
+      if (!me) store('dex_got', next)
+      setGot(next)
+      setAskDel(false)
+      setOpen(null)
+      toast?.('카드를 지웠어유')
+    } catch (e) {
+      toast?.(e.message)
+    }
+    setDeleting(false)
+  }
+
   // 카드 발급: 사진을 저장하고 카드를 만든다. 성공하면 { special, skins }, 실패하면 null
   async function register(nopo, files) {
     try {
@@ -442,7 +509,7 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
     setGot(next)
     // 이번 카드로 새로 열린 달수 옷 (책 id 목록)
     const skins = books.filter((b) => !skinUnlocked(haveIn(b), b.ids.length) && skinUnlocked(haveIn(b, next), b.ids.length)).map((b) => b.id)
-    return { special: specialIds.has(nopo.id), skins, date: next[nopo.id], isNew: !got[nopo.id] }
+    return { special: specialIds.has(nopo.id), skins, date: next[nopo.id] }
   }
 
   return (
@@ -739,10 +806,29 @@ export default function BookPage({ needLogin, openDetail, toast, onReview }) {
                 닫기
               </button>
             </div>
+            <button type="button" className="dxdel" onClick={() => setAskDel(true)}>
+              카드 지우기
+            </button>
           </div>
+          {askDel && (
+            <div className="pickway">
+              <div role="dialog" aria-modal="true" aria-label="카드 지우기">
+                <b>{opened.name} 카드를 지울까유?</b>
+                <p className="muted">{me ? '올린 사진과 후기도 모두 지워지고 되돌릴 수 없어유.' : '올린 사진도 모두 지워지고 되돌릴 수 없어유.'}</p>
+                <div>
+                  <button type="button" disabled={deleting} onClick={() => removeCard(opened)}>
+                    {deleting ? '지우는 중…' : '지우기'}
+                  </button>
+                  <button type="button" autoFocus disabled={deleting} onClick={() => setAskDel(false)}>
+                    그냥 두기
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
-      {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} onDone={register} onReview={onReview} onClose={() => setReg(null)} />}
+      {reg && <Register me={me} list={list} favorites={favorites} got={got} first={reg.first} toast={toast} onDone={register} onClose={() => setReg(null)} />}
     </div>
   )
 }
