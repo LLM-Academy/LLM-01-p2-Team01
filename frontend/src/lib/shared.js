@@ -82,19 +82,12 @@ export function getForecast() {
 export const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const ATTR = '&copy; OpenStreetMap contributors'
 
-// 네이버 지도 걷는 길찾기 주소 (출발/도착/경유). 한 곳만 주면 도착지만 채우고 출발지는 비워 둔다
-// shortcut: 네이버가 공식으로 안내하는 주소 형식이 아니다, 링크가 안 열리면 여기만 고친다
-export function naverWalk(stops) {
-  const at = (p) => `${p.lng},${p.lat},${encodeURIComponent(p.n.replace(/[,/:]/g, ' '))},,`
-  const from = stops.length > 1 ? at(stops[0]) : '-'
-  const via = stops.slice(1, -1).map(at).join(':') || '-'
-  return `https://map.naver.com/p/directions/${from}/${at(stops.at(-1))}/${via}/walk`
-}
-
 // 카카오맵 걷는 길찾기 주소 (출발 → 경유 → 도착 순서). 폰에서는 카카오맵 앱이나 모바일 지도로 열린다
+// 한 곳만 주면 도착지만 채운다 (by/walk 에 한 곳만 넣으면 카카오가 출발지로 잡는다)
 // 이름 안의 , / 는 주소 구분자라 빈칸으로 바꾼다
 export function kakaoWalk(stops) {
   const at = (p) => `${encodeURIComponent(p.n.replace(/[,/]/g, ' '))},${p.lat},${p.lng}`
+  if (stops.length === 1) return `https://map.kakao.com/link/to/${at(stops[0])}`
   return `https://map.kakao.com/link/by/walk/${stops.map(at).join('/')}`
 }
 
