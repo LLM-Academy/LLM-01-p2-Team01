@@ -252,10 +252,10 @@ export default function App() {
           nopo={detail.nopo}
           game={detail.game}
           onClose={closeDetail}
-          onSave={(n) =>
+          onSave={(n, on) =>
             me
-              ? api(`/favorites/${n.id}`, { method: 'POST' })
-                  .then((r) => (setLike(n.id, { likes: r.likes, saved: true }), toast('저장했어유')))
+              ? api(`/favorites/${n.id}`, { method: on ? 'POST' : 'DELETE' })
+                  .then((r) => (setLike(n.id, { likes: r.likes, saved: r.on }), toast(r.on ? '저장했어유' : '저장을 뺐어유'), refreshMe()))
                   .catch((e) => toast(e.message))
               : needLogin()
           }

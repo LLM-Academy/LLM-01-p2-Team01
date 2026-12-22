@@ -82,9 +82,7 @@ function CourseMap({ stops, walks }) {
   return (
     <div className="cmap-wrap">
       <div className="cmap" ref={ref} />
-      <a className="cmap-big" href={kakaoWalk(stops)} target="_blank" rel="noopener noreferrer" aria-label="카카오맵에서 이 코스 크게 보기">
-        <span>카카오맵에서 크게 보기 ↗</span>
-      </a>
+      <a className="cmap-big" href={kakaoWalk(stops)} target="_blank" rel="noopener noreferrer" aria-label="카카오맵에서 이 코스 크게 보기" />
     </div>
   )
 }

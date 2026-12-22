@@ -1,7 +1,7 @@
 // 도감 사진: 카드를 발급받을 때 가게(외부) 사진이나 메뉴 사진을 올린다. 한 장만 있어도 된다.
 // 로그인했으면 서버에 저장하고(uploadCard), 로그인 없이 미리 볼 때만 이 기기의 브라우저에 저장한다(saveDexPhoto).
 // 브라우저 저장 공간이 작아서 사진은 긴 쪽 720px 의 JPEG 로 줄여서 넣는다.
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { api } from './me.js'
 import { store } from './shared.js'
 
@@ -22,10 +22,28 @@ export function useDexPhotos() {
 
 // ── 대표 사진: 모든 사용자에게 보이는 사진 ──
 // 로그인한 이용자들이 도감에 올린 사진 중 가장 최근 것. 서버가 노포 객체의 photos 칸({ out, menu })으로 준다.
-// 노포지도 목록·노포 카드·상세 카드에 나온다.
+// 노포지도 목록·노포 카드에 나온다. 상세 카드는 아래 useNopoPhotos 로 올라온 사진을 모두 보여 준다.
 export const repPhotos = (nopo) => nopo.photos || {}
 // 목록에 작게 보여 줄 대표 사진: 외부 사진이 먼저, 없으면 메뉴 사진
 export const repThumb = (nopo) => repPhotos(nopo).out || repPhotos(nopo).menu || null
+
+// 상세 카드: 이용자들이 이 집에 올린 사진 모두 [{ kind, url }], 최근 것부터.
+// 목록이 올 때까지(또는 못 받으면) 이미 알고 있는 가장 최근 사진을 먼저 보여 준다
+export function useNopoPhotos(nopo) {
+  const [all, setAll] = useState(null)
+  useEffect(() => {
+    let alive = true
+    api(`/nopo/${nopo.id}/photos`)
+      .then((l) => alive && setAll(l))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [nopo.id])
+  if (all) return all
+  const time = (p) => Number(p.url.split('v=')[1]) // 올린 시각. 목록이 왔을 때 순서가 바뀌어 보이지 않게 최근 것부터 놓는다
+  return ['out', 'menu'].filter((k) => repPhotos(nopo)[k]).map((k) => ({ kind: k, url: repPhotos(nopo)[k] })).sort((a, b) => time(b) - time(a))
+}
 
 async function shrink(file, max = 720) {
   const bmp = await createImageBitmap(file)

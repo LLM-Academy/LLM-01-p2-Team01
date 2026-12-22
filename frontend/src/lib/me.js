@@ -55,7 +55,13 @@ const listeners = new Set()
 
 export function setLike(id, value) {
   likeCache.set(id, value)
-  listeners.forEach((f) => f())
+  listeners.forEach((f) => f(id, value))
+}
+
+// 하트가 바뀔 때마다 fn(노포 id, { likes, saved })를 부른다. 돌려주는 함수를 부르면 그만 듣는다
+export function onLike(fn) {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
 }
 
 export function useLike(id) {
