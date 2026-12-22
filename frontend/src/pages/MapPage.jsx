@@ -81,6 +81,9 @@ export default function MapPage({ needLogin, openDetail }) {
   const [noMap, setNoMap] = useState(false)
   const mapEl = useRef(null)
   const mapRef = useRef(null)
+  const headRef = useRef(null) // 검색·찜·지역 줄과 업종 그림 메뉴 (목록을 내려도 화면 위에 붙어 있다)
+  const catRef = useRef(null) // 업종 그림 메뉴 (한 줄, 옆으로 넘긴다)
+  const listRef = useRef(null)
   const topRef = useRef(null) // 지도 바로 위 자리 표시 (지도가 원래 어디 있는지 재는 데 쓴다)
   const sheetRef = useRef(null) // 아래에서 올라오는 카드 창
   const courseRef = useRef(null)
@@ -91,6 +94,12 @@ export default function MapPage({ needLogin, openDetail }) {
   useEffect(() => {
     if (me && favOnly) api('/favorites').then((r) => setMyFavs(new Set(r.map((n) => n.id)))).catch(() => setMyFavs(new Set()))
   }, [me?.id, favOnly])
+  // 고른 업종이 가운데로 오게 옆으로 넘긴다 (다른 필터가 '전체'로 되돌릴 때도)
+  useEffect(() => {
+    const row = catRef.current
+    const on = row?.querySelector('.on')
+    if (on) row.scrollTo({ left: on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' })
+  }, [cat])
   useEffect(() => setLimit(30), [gu, cat, favOnly, sort, found])
 
   async function changeSort(next) {
@@ -134,7 +143,7 @@ export default function MapPage({ needLogin, openDetail }) {
     dots.current.forEach((paint, id) => paint(id === pickedId.current, r))
   }
 
-  // 집을 고르면 카드가 아래에서 올라온다. 지도는 늘 화면 위에 붙어 있고, 보던 목록 자리는 그대로 둔다.
+  // 집을 고르면 카드가 아래에서 올라온다. 그동안만 지도가 화면 위에 붙고, 보던 목록 자리는 그대로 둔다.
   // 지도보다 위를 보고 있을 때만(지도가 화면 중간에 있을 때) 지도가 맨 위에 오게 조금 내려간다
   function pick(n) {
     pickedId.current = n.id
@@ -156,6 +165,20 @@ export default function MapPage({ needLogin, openDetail }) {
     setCourse(null)
   }
 
+  // 목록의 첫 줄이 위에 붙은 메뉴 바로 아래에 오게 옮긴다
+  function toListTop(behavior, onlyUp) {
+    const view = listRef.current?.closest('.view')
+    if (!view) return
+    const top = listRef.current.offsetTop - view.offsetTop - headRef.current.offsetHeight
+    if (!onlyUp || view.scrollTop > top) view.scrollTo({ top, behavior })
+  }
+  // 업종을 바꾼다. 목록을 내려 보던 중이면 새 목록의 처음부터 보여 준다
+  function changeCat(c) {
+    unpick()
+    setCat(c)
+    toListTop('auto', true)
+  }
+
   function goTo(n) {
     mapRef.current?.focus(n.lat, n.lng)
     pick(n)
@@ -169,6 +192,8 @@ export default function MapPage({ needLogin, openDetail }) {
 
   // 검색은 대전 전체에서 찾도록 다른 필터를 푼다
   function openSearch() {
+    unpick()
+    toListTop('auto', true)
     setGu('전체')
     setCat('전체')
     setFavOnly(false)
@@ -191,6 +216,7 @@ export default function MapPage({ needLogin, openDetail }) {
   function showAll() {
     if (!hits.length) return
     setDrop(false)
+    toListTop('auto', true)
     document.activeElement?.blur()
     setPicked(null) // 앞서 고른 집 카드를 치운다
     pickedId.current = null
@@ -380,6 +406,8 @@ export default function MapPage({ needLogin, openDetail }) {
           </div>
         )}
       </div>
+      {/* 목록을 내려도 검색·찜·지역 줄과 업종 그림 메뉴는 화면 위에 붙어 있다 */}
+      <div className="mhead" ref={headRef}>
       {q !== null ? (
         <form className="mfind" role="search" onSubmit={submitSearch} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setDrop(false)}>
           <Ico name="search" />
@@ -439,6 +467,7 @@ export default function MapPage({ needLogin, openDetail }) {
           aria-pressed={favOnly}
           onClick={() => {
             unpick() // 목록이 바뀌면 앞서 고른 집 카드를 치운다
+            toListTop('auto', true)
             if (!favOnly) {
               setGu('전체')
               setCat('전체')
@@ -448,7 +477,7 @@ export default function MapPage({ needLogin, openDetail }) {
         >
           ♥ 찜한 곳
         </button>
-        <select className={gu === '전체' ? '' : 'on'} aria-label="지역" value={gu} onChange={(e) => (unpick(), setGu(e.target.value))}>
+        <select className={gu === '전체' ? '' : 'on'} aria-label="지역" value={gu} onChange={(e) => (unpick(), setGu(e.target.value), toListTop('auto', true))}>
           {GUS.map((g) => (
             <option key={g} value={g}>
               {g === '전체' ? '대전 전체' : g}
@@ -457,17 +486,18 @@ export default function MapPage({ needLogin, openDetail }) {
         </select>
       </div>
       )}
-      {/* 업종 그림 메뉴 (배달앱처럼 그림을 눌러 고른다) */}
-      <div className="catg">
+      {/* 업종 그림 메뉴 (배달앱처럼 그림을 눌러 고른다). 한 줄이고 옆으로 밀어 넘긴다 */}
+      <div className="catg" ref={catRef}>
         {CATS.map((c) => (
-          <button key={c} type="button" className={c === cat ? 'on' : ''} onClick={() => (unpick(), setCat(c))}>
+          <button key={c} type="button" className={c === cat ? 'on' : ''} onClick={() => changeCat(c)}>
             <CatIcon cat={c} />
             {c}
           </button>
         ))}
       </div>
+      </div>
       <div ref={topRef} />
-      {/* 지도는 목록을 내려도 화면 위에 붙어 있다. 지도 라이브러리가 지도 칸의 위치 속성을 직접 바꾸므로, 붙이는 일은 바깥 칸이 맡는다 */}
+      {/* 집을 골랐을 때만(on) 지도가 화면 위에 붙는다. 평소에는 목록과 같이 올라간다. 지도 라이브러리가 지도 칸의 위치 속성을 직접 바꾸므로, 붙이는 일은 바깥 칸이 맡는다 */}
       <div className={`mpin${picked ? ' on' : ''}`}>
         {/* 지도 라이브러리가 이 칸을 통째로 쓰므로 React 는 안을 건드리지 않는다 */}
         <div className="lmap" ref={mapEl} />
@@ -477,10 +507,10 @@ export default function MapPage({ needLogin, openDetail }) {
           지도를 불러오지 못했어유. 아래 목록에서 골라 주셔유.
         </p>
       )}
-      <div className="mlist">
-        {/* 수를 누르면 목록이 화면 맨 위로 오게 내려가고, 오른쪽에서 정렬 순서를 고른다 */}
+      <div className="mlist" ref={listRef}>
+        {/* 수를 누르면 목록이 위에 붙은 메뉴 바로 아래로 오게 내려가고, 오른쪽에서 정렬 순서를 고른다 */}
         <div className="sec">
-          <button type="button" onClick={(e) => e.currentTarget.closest('.mlist').scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          <button type="button" onClick={() => toListTop('smooth')}>
             {list ? `${found ? `'${found.q}' ` : favOnly ? '찜한 곳 ' : ''}${shown.length}곳` : error ? '목록을 못 불러왔어유' : '불러오는 중…'} {favOnly && !me && <small>예시</small>}
           </button>
           <select aria-label="정렬 순서" value={sort} onChange={(e) => changeSort(e.target.value)}>
