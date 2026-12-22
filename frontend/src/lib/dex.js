@@ -40,7 +40,9 @@ export function useNopoPhotos(nopo) {
       alive = false
     }
   }, [nopo.id])
-  return all || ['out', 'menu'].filter((k) => repPhotos(nopo)[k]).map((k) => ({ kind: k, url: repPhotos(nopo)[k] }))
+  if (all) return all
+  const time = (p) => Number(p.url.split('v=')[1]) // 올린 시각. 목록이 왔을 때 순서가 바뀌어 보이지 않게 최근 것부터 놓는다
+  return ['out', 'menu'].filter((k) => repPhotos(nopo)[k]).map((k) => ({ kind: k, url: repPhotos(nopo)[k] })).sort((a, b) => time(b) - time(a))
 }
 
 async function shrink(file, max = 720) {

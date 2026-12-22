@@ -36,9 +36,14 @@ def list_photos(nopo_id: int):
 
 
 @router.get("/nopo/{nopo_id}/photos/{kind}")
+def get_latest_photo(nopo_id: int, kind: Literal["out", "menu"]):
+    """이용자가 도감에 올린 사진 중 가장 최근 것. 로그인 없이도 보인다."""
+    return get_photo(nopo_id, kind, 0)
+
+
 @router.get("/nopo/{nopo_id}/photos/{kind}/{n}")
-def get_photo(nopo_id: int, kind: Literal["out", "menu"], n: int = Path(default=0, ge=0, lt=nopo_service.MAX_PHOTOS)):
-    """이용자가 도감에 올린 사진 한 장 (n번째로 최근, 없으면 가장 최근). 로그인 없이도 보인다."""
+def get_photo(nopo_id: int, kind: Literal["out", "menu"], n: int = Path(ge=0, lt=nopo_service.MAX_PHOTOS)):
+    """이용자가 도감에 올린 사진 중 n번째로 최근 것 (0 = 가장 최근). 로그인 없이도 보인다."""
     found = nopo_service.get_photo(nopo_id, kind, n)
     if found is None:
         raise HTTPException(status_code=404)

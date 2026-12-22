@@ -133,7 +133,7 @@ def list_photos(nopo_id):
                       (updated_at at time zone 'Asia/Seoul')::date as day,
                       row_number() over (partition by kind order by updated_at desc, user_id) - 1 as n
                  from card_photo where nopo_id = %s
-                order by updated_at desc, user_id, kind limit %s""",
+                order by updated_at desc, user_id, kind desc limit %s""",
             [nopo_id, MAX_PHOTOS],
         ).fetchall()
     return [
