@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import CatIcon from './CatIcon.jsx'
 import Ico from './Ico.jsx'
 import { KIND_LABEL, repPhotos } from '../lib/dex.js'
+import { useLike } from '../lib/me.js'
 import { naverWalk } from '../lib/shared.js'
 import { eatMin, nowMin, openState, waitEst } from '../lib/time.js'
 import { ReviewList } from './Review.jsx'
@@ -23,6 +24,7 @@ const WALKS = [
 
 export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
   const [tab, setTab] = useState('home')
+  const like = useLike(nopo.id) // 카드 목록의 하트와 같은 값 (찜한 사람 수, 내가 찜했는지)
   // 처음 열린 홈 탭의 높이로 창 높이를 고정한다. 메뉴처럼 내용이 긴 탭을 눌러도 창이 위로 커지지 않고 안에서 스크롤된다
   const box = useRef(null)
   useLayoutEffect(() => {
@@ -61,8 +63,10 @@ export default function NopoDetail({ nopo, game, onClose, onSave, toast }) {
       <div className="pd-in" ref={box}>
         <div className="pd-top">
           <h3>{nopo.name}</h3>
-          <button type="button" onClick={() => onSave?.(nopo)}>
-            저장
+          {/* 카드 목록(NopoCard)과 같은 하트: 왼쪽에 찜 수, 다시 누르면 찜을 뺀다 */}
+          <button type="button" className={`heart${like.saved ? ' on' : ''}`} aria-label={`${like.saved ? '찜함' : '찜하기'}, ${like.likes}명이 찜함`} onClick={() => onSave?.(nopo, !like.saved)}>
+            <i>{like.likes}</i>
+            {like.saved ? '♥' : '♡'}
           </button>
           <button type="button" className="pd-x" aria-label="닫기" onClick={onClose}>
             ✕

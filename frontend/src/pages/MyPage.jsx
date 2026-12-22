@@ -2,7 +2,7 @@
 // 카테고리: 저장한 노포 · 저장한 코스 · 추천받은 기록 · 다녀온 곳(도감) · 취향 설정 · 내 정보 수정 · 계정
 // 로그인한 사용자만 (CLAUDE.md). 데이터는 /api/me* (docs/api.md "마이페이지")
 import { useEffect, useRef, useState } from 'react'
-import { PRIO, api, setLike, shrinkImage, useMe } from '../lib/me.js'
+import { PRIO, api, onLike, setLike, shrinkImage, useMe } from '../lib/me.js'
 import { avatar, useNopo } from '../lib/shared.js'
 import Ico from '../components/Ico.jsx'
 import { SavedCourses } from './CoursePage.jsx'
@@ -279,8 +279,12 @@ function NopoRow({ n, onOpen, onHeart, onVisit, onReview, toast, writing }) {
 
 function NopoList({ kind, toast, empty, book, reviewId, openDetail }) {
   const { list: all } = useNopo() // 상세 창에는 노포 목록의 전체 정보가 필요하다
-  const { refreshMe } = useMe()
+  const { me, refreshMe } = useMe()
   const [list, setList, err] = useLoad(`/${kind}`)
+  // 상세 창에서 하트를 누르면 뒤에 있는 이 목록의 하트도 같이 바뀐다 (예시 화면의 가짜 사용자 id 0 은 빼고)
+  useEffect(() => {
+    if (me?.id) return onLike((id, v) => setList((l) => l?.map((x) => (x.id === id ? { ...x, ...v } : x))))
+  }, [me?.id, setList])
   if (err) return <p className="mynote">{err}</p>
   if (!list) return <p className="mynote">불러오는 중…</p>
 
