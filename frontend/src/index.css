@@ -384,12 +384,18 @@ select option:checked{background:var(--ink);color:#fff}
 .pd-r .ico{width:20px;height:20px;flex:none;color:var(--ink2)}
 .pd-r small{color:var(--sub);font-size:12.5px}
 .pd-k2{margin-top:6px;color:var(--ink2)}
-.pd-h4{font-size:14.5px;margin-top:6px}
 .pd-open{color:var(--green);font-weight:700}.pd-close{color:var(--red);font-weight:700}
 .pd-tg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pd-tg span{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:4px 10px}
-.pd-w{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0 12px}
-.pd-w div{border:1px solid var(--line);border-radius:10px;padding:9px 4px;text-align:center;font-size:13px;color:var(--sub)}
-.pd-w b{display:block;font:22px/1.1 var(--disp);color:var(--ink)}
+/* 사진 탭: 올라온 사진을 두 줄로 모아 보고, 누르면 크게 본다 */
+.pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pd-grid button{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#EFEBE0;padding:0}
+.pd-grid img{width:100%;height:100%;object-fit:cover;display:block}
+.pd-grid small{position:absolute;left:7px;bottom:6px;font-size:12px;color:var(--ink2);background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px}
+.pd-big{position:absolute;inset:0;z-index:2;background:rgba(10,10,10,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff}
+.pd-big img{max-width:100%;max-height:72%;object-fit:contain}
+.pd-big>div{display:flex;align-items:center;gap:12px;font-size:13.5px}
+.pd-big button{color:#fff;font-size:28px;line-height:1;padding:8px 16px}.pd-big button:disabled{opacity:.3}
+.pd-big .x{position:absolute;top:10px;right:6px;font-size:22px}
 .pd-out{display:flex;gap:7px;margin:12px 0}.pd-out a{flex:1;text-align:center;text-decoration:none;padding:11px 4px;border-radius:10px;font-weight:700;font-size:13.5px}
 .pd-out .nv{background:#03C75A;color:#fff}.pd-out .kk{background:#FEE500;color:#191919}
 .card .nm.link{cursor:pointer}
