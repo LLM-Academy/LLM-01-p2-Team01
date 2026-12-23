@@ -45,7 +45,7 @@ export function SavedCourses({ openDetail }) {
     const c = data.courses.find((x) => TAG + x.id === r.spots[0])
     return { ...r, title: c?.title, course: c && toCourse(c, byId) }
   }).filter((r) => r.course)
-  if (!list.length) return <p className="muted">아직 저장한 코스가 없어유. 채팅이나 노포지도에서 코스를 만들고 "코스 저장"을 눌러 봐유.</p>
+  if (!list.length) return <p className="muted">아직 저장한 코스가 없어유. 채팅이나 노포지도에서 코스를 만들고 이름 옆 ♡를 눌러 봐유.</p>
   return (
     <CardRow what="코스">
       {list.map((r) => (
@@ -54,7 +54,6 @@ export function SavedCourses({ openDetail }) {
           course={r.course}
           title={r.title}
           savedId={r.id}
-          onRemove={() => setRows((prev) => prev.filter((x) => x.id !== r.id))}
           onPick={openDetail}
         />
       ))}
@@ -74,7 +73,7 @@ export default function CoursePage({ needLogin, openDetail }) {
       .map((c) => ({ ...c, course: toCourse(c, byId) }))
       .filter((c) => c.course)
   }, [list, area])
-  // 이미 저장한 인기 코스는 "저장됨"으로. 못 불러오면 "코스 저장"으로 두어도 같은 코스가 두 번 저장되지는 않는다
+  // 이미 저장한 인기 코스는 꽉 찬 하트로. 못 불러와서 빈 하트로 두어도 같은 코스가 두 번 저장되지는 않는다
   const [saved, setSaved] = useState({}) // 이름표 → 저장 번호
   useEffect(() => {
     if (!me) return setSaved({})

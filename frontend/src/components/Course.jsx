@@ -80,16 +80,19 @@ function CourseMap({ stops, walks }) {
   }, [stops, walks])
   // 작은 지도를 누르면 카카오맵이 이 코스 걷는 길을 크게 보여 준다
   return (
-    <div className="cmap-wrap">
-      <div className="cmap" ref={ref} />
-      <a className="cmap-big" href={kakaoWalk(stops)} target="_blank" rel="noopener noreferrer" aria-label="카카오맵에서 이 코스 크게 보기" />
-    </div>
+    <>
+      <div className="cmap-wrap">
+        <div className="cmap" ref={ref} />
+        <a className="cmap-big" href={kakaoWalk(stops)} target="_blank" rel="noopener noreferrer" aria-label="카카오맵에서 이 코스 크게 보기" />
+      </div>
+      <p className="cmap-tip">지도를 누르면 카카오맵으로 이동해유</p>
+    </>
   )
 }
 
-// "코스 저장": 로그인한 사람만. 한 번 더 누르면 저장을 푼다. 다른 코스로 바뀌면 새로 그리도록 부르는 쪽이 key 를 준다
-// id: 저장한 코스 목록에서 이미 저장된 코스의 번호, onRemove: 지운 뒤 목록에서 빼기
-function SaveCourse({ course, id, onRemove }) {
+// 코스 이름 옆 하트: 로그인한 사람만 저장한다. 한 번 더 누르면 저장을 푼다. 다른 코스로 바뀌면 새로 그리도록 부르는 쪽이 key 를 준다
+// id: 이미 저장된 코스의 번호. 저장한 코스 목록에서 하트를 풀어도 카드는 남겨 둔다 (잘못 눌렀으면 다시 누르면 된다)
+function SaveCourse({ course, id }) {
   const { me, needLogin, toast } = useMe()
   const [savedId, setSavedId] = useState(id ?? null)
   const [busy, setBusy] = useState(false)
@@ -101,8 +104,7 @@ function SaveCourse({ course, id, onRemove }) {
       if (savedId != null) {
         await api(`/me/courses/${savedId}`, { method: 'DELETE' })
         setSavedId(null)
-        toast('저장한 코스를 지웠어유')
-        onRemove?.()
+        toast('코스 저장을 풀었어유')
       } else {
         setSavedId((await api('/me/courses', { method: 'POST', body: course.key })).id)
         toast('저장했어유. 코스 탭에서 볼 수 있어유')
@@ -114,8 +116,8 @@ function SaveCourse({ course, id, onRemove }) {
   }
   const on = me && savedId != null
   return (
-    <button type="button" data-csave aria-pressed={!!on} disabled={busy} onClick={click}>
-      {busy ? '잠깐만유…' : onRemove ? '저장한 코스 지우기' : on ? '저장됨 ✓' : '코스 저장'}
+    <button type="button" className="heart" aria-label="코스 저장" aria-pressed={!!on} disabled={busy} onClick={click}>
+      {on ? '♥' : '♡'}
     </button>
   )
 }
@@ -133,7 +135,7 @@ export function CourseSwipe({ courses }) {
   )
 }
 
-export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemove, onPick }) {
+export function CourseReceipt({ course, title, onOther, noOther, savedId, onPick }) {
   const pts = course.stops
   const { walks } = course // 미리 계산해 둔 실제 걷는 길 (pipeline/make_walks.py)
   const legs = pts.map((p, i) =>
@@ -143,7 +145,10 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
   return (
     <div className="rcpt">
       <div className="course">
-        <b className="hd">{title || (pts[0].t === 'start' ? `${pts[0].n}에서 출발하는 코스` : `${course.nopo.name}에서 시작하는 코스`)}</b>
+        <div className="hdr">
+          <b className="hd">{title || (pts[0].t === 'start' ? `${pts[0].n}에서 출발하는 코스` : `${course.nopo.name}에서 시작하는 코스`)}</b>
+          {course.key && <SaveCourse course={course} id={savedId} />}
+        </div>
         <CourseMap stops={pts} walks={walks} />
         <div className="th">
           <span>코스</span>
@@ -163,17 +168,11 @@ export function CourseReceipt({ course, title, onOther, noOther, savedId, onRemo
           <span>총 도보 시간</span>
           <b>약 {total}분</b>
         </div>
-        <a className="kmap" href={kakaoWalk(pts)} target="_blank" rel="noopener noreferrer">
-          카카오맵에서 이 경로 보기 ›
-        </a>
-        {course.key && (
-          <div className={`act${onOther ? '' : ' one'}`}>
-            {onOther && (
-              <button type="button" disabled={noOther} onClick={onOther}>
-                다른 코스
-              </button>
-            )}
-            <SaveCourse course={course} id={savedId} onRemove={onRemove} />
+        {course.key && onOther && (
+          <div className="act">
+            <button type="button" disabled={noOther} onClick={onOther}>
+              다른 코스
+            </button>
           </div>
         )}
         {/* 길 데이터 사용 조건(ODbL)이라 지우면 안 된다 */}
