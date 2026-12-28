@@ -1,4 +1,4 @@
-// 마이페이지: 첫 화면은 네 묶음(내 정보 · 나의 노포 취향 · 나의 기록 · 계정), 누르면 그 내용이 열린다.
+// 마이페이지: 첫 화면은 다섯 묶음(내 정보 · 나의 노포 취향 · 나의 기록 · 고객센터 · 계정), 누르면 그 내용이 열린다.
 // 카테고리: 저장한 노포 · 저장한 코스 · 추천받은 기록 · 다녀온 곳(도감) · 취향 설정 · 내 정보 수정 · 계정
 // 로그인한 사용자만 (CLAUDE.md). 데이터는 /api/me* (docs/api.md "마이페이지")
 import { useEffect, useRef, useState } from 'react'
@@ -6,6 +6,7 @@ import { PRIO, api, onLike, setLike, shrinkImage, useMe } from '../lib/me.js'
 import { avatar, useNopo } from '../lib/shared.js'
 import Ico from '../components/Ico.jsx'
 import { SavedCourses } from './CoursePage.jsx'
+import { About, Faq } from './HelpCenter.jsx'
 
 // 선 그림 (하단 메뉴와 같은 모양)
 const CATS = [
@@ -15,6 +16,8 @@ const CATS = [
   { key: 'visited', icon: 'M6.5 3.5H19v17H6.5A2.5 2.5 0 0 1 4 18V6a2.5 2.5 0 0 1 2.5-2.5zM4 18a2.5 2.5 0 0 1 2.5-2.5H19M9 9.2l2 2 3.8-3.8', label: '다녀온 곳', count: (m) => m.counts.visited },
   { key: 'pref', icon: 'M4 7h8M18 7h2M4 17h2M12 17h8M15 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM9 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z', label: '취향 설정', sub: '좋아하는 것 · 자주 가는 동네' },
   { key: 'profile', icon: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4.5 20c.8-3.6 3.8-5 7.5-5s6.7 1.4 7.5 5', label: '내 정보 수정', sub: '닉네임 · 프로필 사진' },
+  { key: 'faq', icon: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM9.6 9.6a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.1.9-1.1 1.8M12 16.4v.1', label: '자주 묻는 질문', sub: '노포 기준 · 추천 · 도감 · 계정' },
+  { key: 'about', icon: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 11v5.5M12 7.6v.1', label: '서비스 안내', sub: '정보 출처 · 만든 사람들' },
   { key: 'account', icon: 'M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM9 12l2 2 4-4', label: '내 계정', sub: '로그인 정보 · 개인정보 · 탈퇴' },
 ]
 const TITLE = { taste: '나의 노포 취향', ...Object.fromEntries(CATS.map((c) => [c.key, c.label])) }
@@ -88,6 +91,12 @@ export default function MyPage({ toast, openDetail }) {
             ))}
           </div>
           <div className="mycard">
+            <h3>고객센터</h3>
+            {['faq', 'about'].map((k) => (
+              <Row key={k} cat={k} go={go} />
+            ))}
+          </div>
+          <div className="mycard">
             <h3>계정</h3>
             <Row cat="account" go={go} />
             <button type="button" className="myline" onClick={() => setAskOut(true)}>
@@ -130,6 +139,8 @@ export default function MyPage({ toast, openDetail }) {
           {view === 'history' && <HistoryList toast={toast} openDetail={openDetail} />}
           {view === 'pref' && <PrefForm toast={toast} />}
           {view === 'profile' && <ProfileForm toast={toast} />}
+          {view === 'faq' && <Faq />}
+          {view === 'about' && <About />}
           {view === 'account' && <Account toast={toast} />}
         </>
       )}
