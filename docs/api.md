@@ -217,6 +217,30 @@ DB: `users.nickname`, `user_avatar`, `user_pref`, `rec_history` (`db/init/006_my
 - 로그인 쿠키: `nopo_uid` (서명, httponly). 소셜 로그인 콜백도 이 쿠키를 만들면 된다
 - 로컬 테스트 로그인: `GET /api/auth/config` → `{ "dev_login": true }`, `POST /api/me/dev-login` `{ "nickname" }`. **`DEV_LOGIN=1`일 때만** 열림, 배포에는 넣지 않는다
 
+## 문의 게시판 (초안, 팀 확인 전 · 아직 구현 안 됨)
+마이페이지 → 고객센터 → 문의하기. 이용자가 글을 올리면 팀이 답글을 단다. 글 하나에 답글은 하나다.
+DB: 새 표 `inquiry` (`db/init/`의 새 번호 파일, 김채연). 필요한 칸: `id`, `user_id`, `kind`, `title`, `body`, `secret`, `hidden`(신고받아 팀이 숨긴 글), `created_at`, `reply`, `replied_at`
+- 문의 객체
+  ```json
+  { "id": 7, "kind": "가게 정보", "title": "영업시간이 바뀌었어유", "body": "저녁에 갔는데 일찍 닫았어유.",
+    "secret": false, "mine": true, "nickname": "채연", "date": "2026-12-28",
+    "replied": true, "reply": { "body": "확인해서 고쳐 둘게유.", "date": "2026-12-29" } }
+  ```
+  - `kind`는 `가게 정보`·`사진·후기`·`오류`·`내 정보`·`기타` 중 하나
+  - `replied`는 답글이 달렸는지(화면의 '답변 완료'/'답변 대기'). `reply`는 답글이 없으면 `null`
+  - **남이 쓴 비밀글**은 `title`·`body`·`nickname`·`reply`를 `null`로 준다. 가리는 일은 화면이 아니라 서버가 한다
+- `GET /api/inquiries` → `[문의]` 최근 것부터. 내 글은 모두, 남의 글은 최근 50개, 숨긴 글 제외. 로그인 없이도 됨(이때 `mine`은 모두 false)
+- `POST /api/inquiries` `{ "kind", "title": "1~40자", "body": "1~500자", "secret": false }` → 위 목록과 같음. 로그인 필요(`401`), 칸이 틀리면 `422`, 한 사람이 하루 5개를 넘기면 `429`
+- `DELETE /api/inquiries/{id}` → 위 목록과 같음. 내 글만 지울 수 있고, 없거나 남의 글이면 `404`. 답글도 같이 지워진다
+- 고치기는 없다. 지우고 다시 쓴다
+- 답글: API를 만들지 않는다. 팀이 DB의 `reply`·`replied_at`에 직접 적는다(부적절한 사진을 지울 때와 같은 방식)
+- 탈퇴하면 문의와 답글도 지워진다(CASCADE). 후기와 달리 남기지 않는다. 개인정보가 적혀 있을 수 있어서다
+
+팀이 정할 것
+- 위의 숫자(하루 5개, 최근 50개)와 탈퇴하면 지우는 규칙이 괜찮은지
+- 답글을 누가, 얼마나 자주 확인하고 달지 (새 글 알림은 없다)
+- 배포 전에 개인정보처리방침에 '문의' 항목을 더한다 (모으는 것, 공개 범위, 보관 기간)
+
 ## 홈 날씨
 - `GET /api/weather?code=55&temp=4.6` → `{ "slot": "2026-12-17-11", "line": { "menu": "동태찌개", "text": "손 시린 날엔 동태찌개 앞에 앉아야쥬." } | null, "why": "" }`
   날씨는 화면이 Open-Meteo에서 받아 `code`(weather_code)와 `temp`(기온)로 보낸다. AI가 하루 4번(7·11·17·21시) 새로 쓰고, 같은 시간대에 날씨가 같으면 모두 같은 문구다. `line`이 null이면(까닭은 `why`) 화면이 정해 둔 문구를 쓴다.
